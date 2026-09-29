@@ -1,6 +1,8 @@
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Toaster } from "sonner";
 import { AppProvider, useApp } from "@/lib/store";
+import { I18nProvider } from "@/lib/i18n";
+import { ThemeProvider, useTheme } from "@/lib/theme";
 import { Sidebar } from "@/components/Sidebar";
 import Dashboard from "@/pages/Dashboard";
 import Games from "@/pages/Games";
@@ -31,13 +33,22 @@ function Shell() {
   );
 }
 
+function ThemedToaster() {
+  const { resolved } = useTheme();
+  return <Toaster position="bottom-right" theme={resolved} />;
+}
+
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <AppProvider>
-        <Shell />
-        <Toaster position="bottom-right" />
-      </AppProvider>
+      <ThemeProvider>
+        <I18nProvider>
+          <AppProvider>
+            <Shell />
+            <ThemedToaster />
+          </AppProvider>
+        </I18nProvider>
+      </ThemeProvider>
     </MotionConfig>
   );
 }

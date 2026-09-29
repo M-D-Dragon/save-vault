@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { useApp } from "@/lib/store";
 import { errMsg } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { GameCard } from "@/components/GameCard";
 import { BackupsDialog } from "@/components/BackupsDialog";
@@ -11,6 +12,7 @@ import { ImportDialog } from "@/components/ImportDialog";
 
 export default function Games() {
   const { games, scanning, rescan, backupGame, openEditor, settings, updateSettings } = useApp();
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [importing, setImporting] = useState<api.DetectedGame | null>(null);
   const [history, setHistory] = useState<api.DetectedGame | null>(null);
@@ -24,10 +26,10 @@ export default function Games() {
     try {
       const p = await api.pickPath("folder");
       if (!p) return;
-      if (settings.customPaths.includes(p)) return toast.info("Ce dossier est déjà suivi.");
+      if (settings.customPaths.includes(p)) return toast.info(t("games.alreadyTracked"));
       updateSettings({ customPaths: [...settings.customPaths, p] }); // déclenche un nouveau scan
     } catch (e) {
-      toast.error("Ajout impossible", { description: errMsg(e) });
+      toast.error(t("games.addFailed"), { description: errMsg(e) });
     }
   };
 
@@ -35,23 +37,23 @@ export default function Games() {
     <div className="flex h-full flex-col">
       <header className="mb-6 flex items-center gap-3">
         <div className="mr-auto">
-          <h1 className="font-display text-2xl font-semibold">Mes Jeux</h1>
-          <p className="text-sm text-zinc-400">Les dossiers de sauvegarde trouvés sur ce PC.</p>
+          <h1 className="font-display text-2xl font-semibold">{t("games.title")}</h1>
+          <p className="text-sm text-fg-muted">{t("games.subtitle")}</p>
         </div>
         <div className="relative">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint" />
           <input
             className="field-input w-64 pl-9"
-            placeholder="Rechercher un jeu"
+            placeholder={t("games.search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Rechercher un jeu"
+            aria-label={t("games.search")}
           />
         </div>
         <Button variant="glass" onClick={addFolder}>
-          <FolderPlus size={16} /> Ajouter un dossier
+          <FolderPlus size={16} /> {t("games.addFolder")}
         </Button>
-        <Button variant="glass" size="icon" onClick={() => void rescan()} aria-label="Relancer l'analyse" title="Relancer l'analyse">
+        <Button variant="glass" size="icon" onClick={() => void rescan()} aria-label={t("games.rescan")} title={t("games.rescan")}>
           <RefreshCw size={16} className={scanning ? "animate-spin" : ""} />
         </Button>
       </header>
@@ -60,16 +62,14 @@ export default function Games() {
         {filtered.length === 0 && !scanning ? (
           <div className="glass mx-auto mt-16 max-w-md rounded-2xl p-8 text-center">
             <p className="font-display text-lg font-semibold">
-              {games.length === 0 ? "Aucun jeu détecté" : "Aucun résultat"}
+              {games.length === 0 ? t("games.none") : t("games.noResult")}
             </p>
-            <p className="mt-2 text-sm text-zinc-400">
-              {games.length === 0
-                ? "Ajoutez le dossier de sauvegarde d'un jeu pour commencer à le suivre."
-                : "Essayez un autre nom."}
+            <p className="mt-2 text-sm text-fg-muted">
+              {games.length === 0 ? t("games.noneBody") : t("games.noResultBody")}
             </p>
             {games.length === 0 && (
-              <Button variant="neon" className="mt-5" onClick={addFolder}>
-                <FolderPlus size={16} /> Ajouter un dossier
+              <Button variant="primary" className="mt-5" onClick={addFolder}>
+                <FolderPlus size={16} /> {t("games.addFolder")}
               </Button>
             )}
           </div>

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { toast } from "sonner";
 import * as api from "./api";
 import { errMsg } from "./utils";
+import { tr } from "./i18n";
 
 export type Page = "dashboard" | "games" | "editor" | "settings";
 
@@ -56,7 +57,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       setGames(await api.scanGames(settings.customPaths));
     } catch (e) {
-      toast.error("Analyse impossible", { description: errMsg(e) });
+      toast.error(tr("toast.scanFailed"), { description: errMsg(e) });
     } finally {
       setScanning(false);
     }
@@ -82,10 +83,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (game: api.DetectedGame, label = "manuel") => {
       try {
         const info = await api.createBackup(game, label, settings.maxBackups);
-        toast.success("Backup créé", { description: `${game.name} · ${info.id.replace(".zip", "")}` });
+        toast.success(tr("toast.backupCreated"), { description: `${game.name} · ${info.id.replace(".zip", "")}` });
         return true;
       } catch (e) {
-        toast.error("Backup impossible", { description: errMsg(e) });
+        toast.error(tr("toast.backupFailed"), { description: errMsg(e) });
         return false;
       }
     },

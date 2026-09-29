@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import * as D from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface Props {
   open: boolean;
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function Dialog({ open, onOpenChange, title, description, children, className }: Props) {
+  const { t } = useI18n();
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
@@ -27,12 +29,12 @@ export function Dialog({ open, onOpenChange, title, description, children, class
             <div>
               <D.Title className="font-display text-lg font-semibold">{title}</D.Title>
               {description ? (
-                <D.Description className="mt-1 text-sm text-zinc-400">{description}</D.Description>
+                <D.Description className="mt-1 text-sm text-fg-muted">{description}</D.Description>
               ) : (
                 <D.Description className="sr-only">{title}</D.Description>
               )}
             </div>
-            <D.Close className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white" aria-label="Fermer">
+            <D.Close className="rounded-lg p-1.5 text-fg-muted hover:bg-ink/10 hover:text-fg" aria-label={t("common.close")}>
               <X size={18} />
             </D.Close>
           </div>

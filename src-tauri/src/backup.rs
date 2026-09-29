@@ -3,7 +3,7 @@
 use crate::error::{msg, AppError, Result};
 use serde::Serialize;
 use std::collections::HashSet;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::{fs, time::UNIX_EPOCH};
 use walkdir::WalkDir;
@@ -334,4 +334,22 @@ pub fn import_save(
     } else {
         msg("Source d'import introuvable.")
     }
+}
+
+/// Lit un fichier précis à l'intérieur d'un backup (pour la comparaison avant/après).
+pub fn read_entry(root: &Path, game_id: &str, backup_id: &str, rel: &str) -> Result<Vec<u8>> {
+    let zip_path = backup_file(root, game_id, backup_id)?;
+    let mut archive = ZipArchive::new(fs::File::open(zip_path)?)?;
+    for i in 0..archive.len() {
+        let f = archive.by_index(i)?;
+        let Some(p) = f.enclosed_name() else { continue };
+        let name = p.to_string_lossy().replace('\\', "/");
+        if f.is_file() && name.eq_ignore_ascii_case(rel) {
+            let mut out = Vec::new();
+            let mut limited = f.take(crate::editor::MAX_BYTES * 2);
+            limited.read_to_end(&mut out)?;
+            return Ok(out);
+        }
+    }
+    msg("Ce fichier n'existe pas dans ce backup.")
 }

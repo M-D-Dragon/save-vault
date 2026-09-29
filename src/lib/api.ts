@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 
 export type GameSource = "known" | "heuristic" | "custom";
 
@@ -26,7 +26,7 @@ export interface BackupInfo {
 export interface EditableFile {
   path: string;
   relative: string;
-  format: "json" | "ini";
+  format: string;
   sizeBytes: number;
   modified: number | null;
 }
@@ -38,13 +38,36 @@ export interface Field {
   value: unknown;
 }
 export interface SaveDocument {
-  format: "json" | "ini";
+  format: "json" | "ini" | "binary";
+  /** Couches retirées automatiquement : gzip, zlib, base64, lzstring */
+  layers: string[];
   fields: Field[];
   truncated: boolean;
+  sizeBytes: number;
 }
 export interface FieldChange {
   path: string[];
   value: unknown;
+}
+export interface FieldDiff {
+  path: string[];
+  before: unknown | null;
+  after: unknown | null;
+}
+export type NumKind = "i32" | "i64" | "f32" | "f64";
+export interface ScanHit {
+  offset: number;
+  value: number;
+}
+export interface ScanResult {
+  hits: ScanHit[];
+  total: number;
+  truncated: boolean;
+}
+export interface BinaryEdit {
+  offset: number;
+  kind: NumKind;
+  value: number;
 }
 
 // --- Mode démo : permet de prévisualiser l'interface dans un simple navigateur (npm run dev) ---
@@ -58,6 +81,8 @@ const demoGames: DetectedGame[] = [
 ];
 const demoDoc: SaveDocument = {
   format: "json",
+  layers: ["gzip", "base64"],
+  sizeBytes: 2048,
   truncated: false,
   fields: [
     { path: ["player", "name"], kind: "string", value: "Aria" },
@@ -76,6 +101,8 @@ const demo: Record<string, unknown> = {
   list_backups: [],
   list_editable_files: [{ path: "demo/save.json", relative: "slot1/save.json", format: "json", sizeBytes: 4200, modified: now }],
   read_save_file: demoDoc,
+  compare_with_backup: [{ path: ["player", "gold"], before: 9000, after: 12450 }],
+  scan_binary: { hits: [{ offset: 4096, value: 100 }, { offset: 8212, value: 100 }], total: 2, truncated: false },
 };
 const call = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
   inTauri ? invoke<T>(cmd, args) : Promise.resolve((demo[cmd] ?? null) as T);
@@ -94,8 +121,20 @@ export const importSave = (game: DetectedGame, sourcePath: string, maxBackups: n
   call<void>("import_save", { gameId: game.id, sourcePath, savePath: game.savePath, maxBackups });
 export const listEditableFiles = (savePath: string) => call<EditableFile[]>("list_editable_files", { savePath });
 export const readSaveFile = (path: string) => call<SaveDocument>("read_save_file", { path });
-export const writeSaveFile = (path: string, changes: FieldChange[]) =>
-  call<void>("write_save_file", { path, changes });
+export const writeSaveFile = (path: string, changes: FieldChange[], dest?: string) =>
+  call<void>("write_save_file", { path, changes, dest: dest ?? null });
+export const compareWithBackup = (game: DetectedGame, backupId: string, path: string) =>
+  call<FieldDiff[]>("compare_with_backup", { gameId: game.id, backupId, savePath: game.savePath, path });
+export const scanBinary = (path: string, kind: NumKind, value: number, restrict?: number[]) =>
+  call<ScanResult>("scan_binary", { path, kind, value, restrict: restrict ?? null });
+export const writeBinaryValues = (path: string, edits: BinaryEdit[], dest?: string) =>
+  call<void>("write_binary_values", { path, edits, dest: dest ?? null });
+
+/** Boîte « Enregistrer sous… » native. */
+export async function pickSavePath(defaultName: string): Promise<string | null> {
+  if (!inTauri) return "C:/Users/demo/Downloads/" + defaultName;
+  return (await save({ defaultPath: defaultName })) ?? null;
+}
 
 /** Ouvre le sélecteur de fichier/dossier natif. */
 export async function pickPath(kind: "folder" | "zip" | "file"): Promise<string | null> {

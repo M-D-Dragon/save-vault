@@ -1,10 +1,13 @@
 mod backup;
+mod binary;
+mod codec;
 mod editor;
 mod error;
 mod games;
 
 use backup::BackupInfo;
-use editor::{EditableFile, FieldChange, SaveDocument};
+use binary::{BinaryEdit, NumKind, ScanResult};
+use editor::{EditableFile, FieldChange, FieldDiff, SaveDocument};
 use error::{AppError, Result};
 use games::DetectedGame;
 use std::path::PathBuf;
@@ -125,8 +128,35 @@ async fn read_save_file(path: String) -> Result<SaveDocument> {
 }
 
 #[tauri::command]
-async fn write_save_file(path: String, changes: Vec<FieldChange>) -> Result<()> {
-    blocking(move || editor::write_save_file(&path, &changes)).await
+async fn write_save_file(path: String, changes: Vec<FieldChange>, dest: Option<String>) -> Result<()> {
+    blocking(move || editor::write_save_file(&path, &changes, dest.as_deref())).await
+}
+
+#[tauri::command]
+async fn compare_with_backup(
+    app: tauri::AppHandle,
+    game_id: String,
+    backup_id: String,
+    save_path: String,
+    path: String,
+) -> Result<Vec<FieldDiff>> {
+    let root = backups_root(&app)?;
+    blocking(move || editor::compare_with_backup(&root, &game_id, &backup_id, &save_path, &path)).await
+}
+
+#[tauri::command]
+async fn scan_binary(
+    path: String,
+    kind: NumKind,
+    value: f64,
+    restrict: Option<Vec<u64>>,
+) -> Result<ScanResult> {
+    blocking(move || binary::scan(&path, kind, value, restrict.as_deref())).await
+}
+
+#[tauri::command]
+async fn write_binary_values(path: String, edits: Vec<BinaryEdit>, dest: Option<String>) -> Result<()> {
+    blocking(move || binary::write_binary(&path, &edits, dest.as_deref())).await
 }
 
 pub fn run() {
@@ -142,7 +172,10 @@ pub fn run() {
             import_save,
             list_editable_files,
             read_save_file,
-            write_save_file
+            write_save_file,
+            compare_with_backup,
+            scan_binary,
+            write_binary_values
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de SaveVault");

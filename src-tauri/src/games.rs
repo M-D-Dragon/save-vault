@@ -13,7 +13,9 @@ const SAVE_EXT: &[&str] = &[
     "sav", "save", "sl2", "ess", "fos", "rsav", "sr", "savegame", "dat", "profile", "zsav",
 ];
 /// Extensions que l'éditeur sait lire/écrire.
-pub const EDITABLE_EXT: &[&str] = &["json", "ini"];
+pub const EDITABLE_EXT: &[&str] = &[
+    "json", "ini", "sav", "save", "dat", "rpgsave", "rmmzsave", "es3", "sol", "gz",
+];
 /// Dossiers système / moteurs à ignorer pendant l'heuristique.
 const IGNORED: &[&str] = &[
     "unity", "crashreports", "crashes", "temp", "cache", "logs", "microsoft", "nvidia",

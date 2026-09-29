@@ -8,10 +8,10 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        neon: "bg-gradient-to-br from-neon to-[#6d3fe0] text-white shadow-glow hover:brightness-110",
-        glass: "border border-white/10 bg-white/[0.06] text-zinc-100 hover:bg-white/[0.12]",
-        ghost: "text-zinc-300 hover:bg-white/[0.08] hover:text-white",
-        danger: "border border-rose-500/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20",
+        primary: "bg-gradient-to-br from-accent to-accent-strong text-white shadow-glow hover:brightness-110",
+        glass: "border border-ink/10 bg-ink/[0.06] text-fg hover:bg-ink/[0.12]",
+        ghost: "text-fg-soft hover:bg-ink/[0.08] hover:text-fg",
+        danger: "border border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-200 hover:bg-rose-500/20",
       },
       size: { sm: "h-8 px-3", md: "h-10 px-4", icon: "h-9 w-9" },
     },

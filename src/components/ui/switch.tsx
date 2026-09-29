@@ -5,7 +5,7 @@ export function Switch({ className, ...props }: S.SwitchProps) {
   return (
     <S.Root
       className={cn(
-        "relative h-6 w-11 shrink-0 rounded-full border border-white/10 bg-white/10 transition-colors data-[state=checked]:bg-neon",
+        "relative h-6 w-11 shrink-0 rounded-full border border-ink/10 bg-ink/10 transition-colors data-[state=checked]:bg-accent",
         className,
       )}
       {...props}
