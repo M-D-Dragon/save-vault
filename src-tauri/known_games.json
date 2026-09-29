@@ -1,0 +1,21 @@
+[
+  { "name": "The Witcher 3", "paths": ["{Documents}/The Witcher 3/gamesaves"] },
+  { "name": "Skyrim Special Edition", "paths": ["{Documents}/My Games/Skyrim Special Edition/Saves"] },
+  { "name": "Fallout 4", "paths": ["{Documents}/My Games/Fallout4/Saves"] },
+  { "name": "Stardew Valley", "paths": ["{AppData}/StardewValley/Saves"] },
+  { "name": "Terraria", "paths": ["{Documents}/My Games/Terraria/Players"] },
+  { "name": "Elden Ring", "paths": ["{AppData}/EldenRing"] },
+  { "name": "Sekiro", "paths": ["{AppData}/Sekiro"] },
+  { "name": "Dark Souls III", "paths": ["{AppData}/DarkSoulsIII"] },
+  { "name": "Dark Souls Remastered", "paths": ["{Documents}/NBGI/DARK SOULS REMASTERED"] },
+  { "name": "Cyberpunk 2077", "paths": ["{SavedGames}/CD Projekt Red/Cyberpunk 2077"] },
+  { "name": "Hollow Knight", "paths": ["{LocalLow}/Team Cherry/Hollow Knight"] },
+  { "name": "Cuphead", "paths": ["{AppData}/Cuphead"] },
+  { "name": "Baldur's Gate 3", "paths": ["{LocalAppData}/Larian Studios/Baldur's Gate 3/PlayerProfiles"] },
+  { "name": "Hades", "paths": ["{SavedGames}/Hades"] },
+  { "name": "Hades II", "paths": ["{SavedGames}/Hades II"] },
+  { "name": "Don't Starve Together", "paths": ["{Documents}/Klei/DoNotStarveTogether"] },
+  { "name": "Factorio", "paths": ["{AppData}/Factorio/saves"] },
+  { "name": "Minecraft Java", "paths": ["{AppData}/.minecraft/saves"] },
+  { "name": "Vampire Survivors", "paths": ["{AppData}/Vampire_Survivors"] }
+]

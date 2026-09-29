@@ -1,0 +1,30 @@
+[package]
+name = "save-vault"
+version = "0.1.0"
+description = "Save Manager & Editor pour jeux PC"
+edition = "2021"
+
+[lib]
+name = "save_vault_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+# preserve_order : conserve l'ordre des clés JSON à la réécriture
+serde_json = { version = "1", features = ["preserve_order"] }
+dirs = "5"
+walkdir = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+chrono = "0.4"
+rust-ini = "0.21"
+thiserror = "1"
+
+[profile.release]
+lto = true
+opt-level = "s"
+strip = true

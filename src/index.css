@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+
+html, body, #root { height: 100%; }
+
+body {
+  @apply bg-void font-sans text-zinc-100 antialiased;
+  overflow: hidden;
+  background-image:
+    radial-gradient(900px 600px at 8% -10%, rgba(139, 92, 246, 0.22), transparent 60%),
+    radial-gradient(800px 600px at 105% 110%, rgba(34, 211, 238, 0.14), transparent 60%);
+  background-attachment: fixed;
+}
+
+@layer components {
+  .glass {
+    @apply border border-white/10 bg-white/[0.045] shadow-glass backdrop-blur-xl;
+  }
+  .glass-strong {
+    @apply border border-white/[0.14] bg-[#14121f]/80 shadow-glass backdrop-blur-2xl;
+  }
+  .field-input {
+    @apply w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-zinc-100
+      outline-none transition-colors placeholder:text-zinc-500
+      focus:border-neon/70 focus:ring-2 focus:ring-neon/25;
+  }
+}
+
+*:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.22); background-clip: content-box; border: 2px solid transparent; }
+
+/* Toasts sonner : version "néon" */
+[data-sonner-toast] {
+  backdrop-filter: blur(18px);
+  background: rgba(20, 18, 31, 0.85) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #f4f4f5 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.8) !important;
+}
+[data-sonner-toast][data-type="success"] { border-color: rgba(139, 92, 246, 0.55) !important; box-shadow: 0 0 0 1px rgba(139,92,246,.25), 0 16px 40px -12px rgba(139,92,246,.45) !important; }
+[data-sonner-toast][data-type="error"] { border-color: rgba(244, 63, 94, 0.55) !important; }
+[data-sonner-toast] [data-description] { color: #a1a1aa !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

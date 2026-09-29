@@ -1,0 +1,105 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import * as api from "./api";
+import { errMsg } from "./utils";
+
+export type Page = "dashboard" | "games" | "editor" | "settings";
+
+export interface Settings {
+  backupBeforeEdit: boolean;
+  /** 0 = illimité */
+  maxBackups: number;
+  customPaths: string[];
+}
+
+const DEFAULTS: Settings = { backupBeforeEdit: true, maxBackups: 20, customPaths: [] };
+const KEY = "savevault.settings";
+
+function loadSettings(): Settings {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+interface Ctx {
+  games: api.DetectedGame[];
+  scanning: boolean;
+  rescan: () => Promise<void>;
+  page: Page;
+  setPage: (p: Page) => void;
+  editorGameId: string | null;
+  openEditor: (gameId: string | null) => void;
+  settings: Settings;
+  updateSettings: (patch: Partial<Settings>) => void;
+  backupGame: (game: api.DetectedGame, label?: string) => Promise<boolean>;
+}
+
+const AppContext = createContext<Ctx | null>(null);
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error("useApp doit être utilisé dans <AppProvider>");
+  return ctx;
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [games, setGames] = useState<api.DetectedGame[]>([]);
+  const [scanning, setScanning] = useState(true);
+  const [page, setPage] = useState<Page>("dashboard");
+  const [editorGameId, setEditorGameId] = useState<string | null>(null);
+  const [settings, setSettings] = useState<Settings>(loadSettings);
+
+  const rescan = useCallback(async () => {
+    setScanning(true);
+    try {
+      setGames(await api.scanGames(settings.customPaths));
+    } catch (e) {
+      toast.error("Analyse impossible", { description: errMsg(e) });
+    } finally {
+      setScanning(false);
+    }
+  }, [settings.customPaths]);
+
+  useEffect(() => {
+    void rescan();
+  }, [rescan]);
+
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {
+        /* stockage indisponible : les réglages restent valables pour la session */
+      }
+      return next;
+    });
+  }, []);
+
+  const backupGame = useCallback(
+    async (game: api.DetectedGame, label = "manuel") => {
+      try {
+        const info = await api.createBackup(game, label, settings.maxBackups);
+        toast.success("Backup créé", { description: `${game.name} · ${info.id.replace(".zip", "")}` });
+        return true;
+      } catch (e) {
+        toast.error("Backup impossible", { description: errMsg(e) });
+        return false;
+      }
+    },
+    [settings.maxBackups],
+  );
+
+  const openEditor = useCallback((gameId: string | null) => {
+    setEditorGameId(gameId);
+    setPage("editor");
+  }, []);
+
+  const value = useMemo<Ctx>(
+    () => ({ games, scanning, rescan, page, setPage, editorGameId, openEditor, settings, updateSettings, backupGame }),
+    [games, scanning, rescan, page, editorGameId, openEditor, settings, updateSettings, backupGame],
+  );
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
