@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------ */
-/*  Thème. Les valeurs sont des triplets « r g b » (opacité Tailwind). */
-/*  Sombre = défaut ; .light les remplace. L'accent (--accent*) est    */
-/*  écrit par src/lib/theme.tsx selon la palette choisie.              */
+/* Thème. Les valeurs sont des triplets « r g b » (opacité Tailwind). */
+/* Sombre = défaut ; .light les remplace. L'accent (--accent*) est    */
+/* écrit par src/lib/theme.tsx selon la palette choisie.              */
 /* ------------------------------------------------------------------ */
 :root {
   color-scheme: dark;
@@ -55,14 +55,23 @@
   --glow-2: 0.1;
 }
 
-html, body, #root { height: 100%; }
+html,
+body,
+#root {
+  height: 100%;
+}
 
 body {
-  @apply bg-void font-sans text-fg antialiased;
+  @apply bg-void font-sans antialiased;
+  color: rgb(var(--fg));
   overflow: hidden;
   background-image:
-    radial-gradient(900px 600px at 8% -10%, rgb(var(--accent) / var(--glow-1)), transparent 60%),
-    radial-gradient(800px 600px at 105% 110%, rgb(var(--accent-2) / var(--glow-2)), transparent 60%);
+    radial-gradient(900px 600px at 8% -10%,
+      rgb(var(--accent) / var(--glow-1)),
+      transparent 60%),
+    radial-gradient(800px 600px at 105% 110%,
+      rgb(var(--accent-2) / var(--glow-2)),
+      transparent 60%);
   background-attachment: fixed;
 }
 
@@ -72,23 +81,54 @@ body {
     background: var(--glass-bg);
     @apply shadow-glass backdrop-blur-xl;
   }
+
   .glass-strong {
     border: 1px solid var(--glass-strong-border);
     background: var(--glass-strong-bg);
     @apply shadow-glass backdrop-blur-2xl;
   }
+
   .field-input {
-    @apply w-full rounded-lg border border-ink/10 bg-well-strong px-3 py-2 text-sm text-fg
-      outline-none transition-colors placeholder:text-fg-faint
-      focus:border-accent/70 focus:ring-2 focus:ring-accent/25;
+    border: 1px solid rgb(var(--ink) / 0.1);
+    background: var(--well-strong);
+
+    @apply w-full rounded-lg px-3 py-2 text-sm outline-none transition-colors;
+
+    color: rgb(var(--fg));
+  }
+
+  .field-input::placeholder {
+    color: rgb(var(--fg-faint));
+  }
+
+  .field-input:focus {
+    border-color: rgb(var(--accent) / 0.7);
+    box-shadow: 0 0 0 2px rgb(var(--accent) / 0.25);
   }
 }
 
-*:focus-visible { outline: 2px solid rgb(var(--accent-soft)); outline-offset: 2px; }
+*:focus-visible {
+  outline: 2px solid rgb(var(--accent-soft));
+  outline-offset: 2px;
+}
 
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: rgb(var(--ink) / .14); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background: rgb(var(--ink) / .26); background-clip: content-box; border: 2px solid transparent; }
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--ink) / 0.14);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--ink) / 0.26);
+  background-clip: content-box;
+  border: 2px solid transparent;
+}
 
 /* Toasts sonner : suivent le thème */
 [data-sonner-toast] {
@@ -99,10 +139,28 @@ body {
   border-radius: 14px !important;
   box-shadow: var(--shadow-glass) !important;
 }
-[data-sonner-toast][data-type="success"] { border-color: rgb(var(--accent) / 0.55) !important; box-shadow: 0 0 0 1px rgb(var(--accent) / .25), 0 16px 40px -12px rgb(var(--accent) / .4) !important; }
-[data-sonner-toast][data-type="error"] { border-color: rgb(244 63 94 / 0.55) !important; }
-[data-sonner-toast] [data-description] { color: rgb(var(--fg-muted)) !important; }
+
+[data-sonner-toast][data-type="success"] {
+  border-color: rgb(var(--accent) / 0.55) !important;
+  box-shadow:
+    0 0 0 1px rgb(var(--accent) / 0.25),
+    0 16px 40px -12px rgb(var(--accent) / 0.4) !important;
+}
+
+[data-sonner-toast][data-type="error"] {
+  border-color: rgb(244 63 94 / 0.55) !important;
+}
+
+[data-sonner-toast] [data-description] {
+  color: rgb(var(--fg-muted)) !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
