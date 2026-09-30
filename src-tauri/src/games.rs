@@ -78,6 +78,8 @@ const PUBLISHERS: &[&str] = &[
 struct KnownGame {
     name: String,
     paths: Vec<String>,
+    #[serde(default)]
+    steam_app_id: Option<u32>,
 }
 
 #[derive(Serialize, Clone)]
@@ -94,6 +96,8 @@ pub struct DetectedGame {
     pub editable_count: usize,
     /// Vrai si le dossier n'existe plus mais qu'il reste des backups (sauvegarde supprimée).
     pub missing: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steam_app_id: Option<u32>,
 }
 
 pub fn slugify(s: &str) -> String {
@@ -242,6 +246,20 @@ fn is_account_id(name: &str) -> bool {
     let n = name.to_lowercase();
     (n.len() == 17 && n.starts_with("7656119") && n.bytes().all(|b| b.is_ascii_digit()))
         || (n.len() == 32 && n.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// Extrait un App ID Steam d'un chemin (ex. Steam/userdata/<compte>/<appid>).
+fn extract_steam_app_id(path: &Path) -> Option<u32> {
+    for comp in path.components() {
+        let s = comp.as_os_str().to_string_lossy();
+        if let Ok(id) = s.parse::<u32>() {
+            // Un App ID Steam valide est généralement compris entre 10 et 10 000 000.
+            if id > 10 && id < 10_000_000 {
+                return Some(id);
+            }
+        }
+    }
+    None
 }
 
 /// slot1, save_02, profile 3, 12345… : des sous-dossiers de parties, pas des noms de jeux.
@@ -478,6 +496,7 @@ struct Entry {
     path: PathBuf,
     source: &'static str,
     st: Stats,
+    steam_app_id: Option<u32>,
 }
 
 fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<DetectedGame> {
@@ -494,7 +513,16 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 let st = stats(&p);
                 if st.files > 0 {
                     claimed.push(p.clone());
-                    entries.push(Entry { id_base: g.name.clone(), name: g.name.clone(), label: None, path: p, source: "known", st });
+                    let steam_app_id = g.steam_app_id.or_else(|| extract_steam_app_id(&p));
+                    entries.push(Entry {
+                        id_base: g.name.clone(),
+                        name: g.name.clone(),
+                        label: None,
+                        path: p,
+                        source: "known",
+                        st,
+                        steam_app_id,
+                    });
                     break 'game;
                 }
             }
@@ -513,7 +541,16 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
             .unwrap_or_else(|| "Jeu personnalisé".into());
         let st = stats(&p);
         claimed.push(p.clone());
-        entries.push(Entry { name: friendly_name(&p), id_base, label: None, path: p, source: "custom", st });
+        let steam_app_id = extract_steam_app_id(&p);
+        entries.push(Entry {
+            name: friendly_name(&p),
+            id_base,
+            label: None,
+            path: p,
+            source: "custom",
+            st,
+            steam_app_id,
+        });
     }
 
     // 3) Heuristique
@@ -527,7 +564,16 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 continue;
             }
             claimed.push(c.path.clone());
-            entries.push(Entry { id_base: c.name.clone(), name: c.name, label: Some(c.label), path: c.path, source: "heuristic", st });
+            let steam_app_id = extract_steam_app_id(&c.path);
+            entries.push(Entry {
+                id_base: c.name.clone(),
+                name: c.name,
+                label: Some(c.label),
+                path: c.path,
+                source: "heuristic",
+                st,
+                steam_app_id,
+            });
         }
     }
 
@@ -562,6 +608,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
             last_modified: e.st.modified,
             editable_count: e.st.editable,
             missing: false,
+            steam_app_id: e.steam_app_id,
         });
     }
     games.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
@@ -689,5 +736,14 @@ mod tests {
         assert!(games.iter().any(|g| g.name == "Alpha (AppData Local)"));
         assert_ne!(games[0].id, games[1].id);
         let _ = fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn detection_steam_app_id() {
+        let p: PathBuf = ["Users", "demo", "Steam", "userdata", "12345678", "1245620", "remote"].iter().collect();
+        assert_eq!(extract_steam_app_id(&p), Some(1245620));
+
+        let non_steam: PathBuf = ["Users", "demo", "Documents", "MyGame"].iter().collect();
+        assert_eq!(extract_steam_app_id(&non_steam), None);
     }
 }

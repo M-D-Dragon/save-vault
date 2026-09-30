@@ -28,7 +28,7 @@ export default function Dashboard() {
 
       {last ? (
         <section className="glass relative overflow-hidden rounded-3xl">
-          <Cover name={last.name} className="absolute inset-0 opacity-70 [&_span]:hidden" />
+          <Cover name={last.name} steamAppId={last.steamAppId} className="absolute inset-0 opacity-70 [&_span]:hidden" />
           <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/80 to-transparent" />
           <div className="relative max-w-xl p-8">
             <p className="text-sm text-accent-soft">{t("dash.lastPlayed", { when: timeAgo(last.lastModified) })}</p>
@@ -79,7 +79,7 @@ export default function Dashboard() {
           <div className="glass divide-y divide-ink/5 rounded-2xl">
             {recent.slice(1, 6).map((g) => (
               <div key={g.id} className="flex items-center gap-4 px-4 py-3">
-                <Cover name={g.name} className="h-10 w-10 shrink-0 rounded-lg [&_span]:text-sm" />
+                <Cover name={g.name} steamAppId={g.steamAppId} className="h-10 w-10 shrink-0 rounded-lg [&_span]:text-sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{g.name}</p>
                   <p className="text-xs text-fg-muted">

@@ -46,9 +46,15 @@ Ajoutez une entrée dans `src-tauri/known_games.json` avec les jetons
 ## Ajouter un format d'éditeur (TOML, XML…)
 Dans `editor.rs` : une variante de `Parsed` (détectée par `parse()`), sa lecture dans `fields_of()` / `read_save_file()` et son écriture.
 
-## Éditeur : comment identifier une valeur
-- **Fichier lisible (JSON/INI)** : cherchez par nom *ou par valeur* (ex. votre montant d'or). Onglet *Changements* : « Instantané », jouez, sauvegardez en jeu, « Recharger » → seules les valeurs qui ont bougé s'affichent. Vous pouvez aussi comparer avec n'importe quel backup.
-- **Fichier binaire** : onglet *Scanner de valeurs*. Cherchez la valeur vue en jeu, changez-la en jeu, sauvegardez, « Recharger », puis « Affiner » avec la nouvelle valeur.
+## Éditeur : fonctionnalités et astuces
+- **Jaquettes officielles & accès direct** : les cartes affichent la jaquette Steam du jeu et un bouton directement sur la jaquette pour ouvrir le dossier de sauvegarde dans l'explorateur Windows.
+- **Fichier lisible (JSON/INI)** :
+  - *Onglet Champs* : filtres par type (Nombres, Textes, Booléens, Modifiés), actions rapides sur les valeurs clés (+1k, +10k, x2, Max), et bouton « Ajouter un champ ».
+  - *Onglet Code / Texte brut* : éditeur complet avec numéros de lignes, validation JSON en direct et bouton « Formater le JSON ».
+  - *Onglet Changements* : « Instantané » avant de jouer pour isoler ce qui change en jeu, ou comparaison avec n'importe quel backup.
+- **Fichier binaire** :
+  - *Scanner de valeurs* : recherche et affinage successif (i32, i64, f32, f64).
+  - *Inspecteur hexadécimal* : visualisation paginée des octets, adresses et décodeur ASCII.
 - **Enregistrer sous…** écrit une copie sans toucher à l'original.
 
 ## Limites connues

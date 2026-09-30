@@ -49,10 +49,11 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/src/error.rs` | `AppError`, `Result`, helper `msg()` |
 | `src-tauri/src/lib.rs` | Commandes Tauri (toutes via `spawn_blocking`) |
 | `src/lib/api.ts` | Types + appels `invoke` + **mode démo** (navigateur sans Tauri) |
+| `src/lib/steam.ts` | Récupération et mise en cache des jaquettes officielles Steam |
 | `src/lib/store.tsx` | État global (jeux, page, réglages) |
 | `src/lib/i18n.tsx` | Traductions FR / EN / ES, pluriels, formats |
 | `src/lib/theme.tsx` | Thème clair/sombre + palettes d'accent (variables CSS) |
-| `src/components/` | `GameCard`, `BackupsDialog`, `ImportDialog`, `DeleteSaveDialog`, `Sidebar`, `ui/*` |
+| `src/components/` | `GameCard`, `BackupsDialog`, `ImportDialog`, `DeleteSaveDialog`, `Sidebar`, `editor/*`, `ui/*` |
 | `src/pages/` | `Dashboard`, `Games`, `Editor`, `SettingsPage` |
 
 ---
@@ -164,6 +165,12 @@ Flux voulu (ne pas le raccourcir) :
 ## 8. Éditeur
 
 - Formats : JSON, INI, binaire ; couches gzip / zlib / base64 / LZString retirées puis **remises à l'identique** à l'écriture.
+- **Deux modes pour les fichiers texte** :
+  - **Mode Champs (Formulaire)** : filtres par type (Tous, Nombres, Textes, Booléens, Modifiés), actions rapides sur les valeurs clés (+1k, +10k, x2, Max), et ajout de nouvelles propriétés (`AddFieldDialog`).
+  - **Mode Code / Texte brut** : affichage complet avec numéros de lignes, validation syntaxique JSON en direct et bouton de formatage (« Prettify »).
+- **Fichiers binaires** :
+  - **Scanner de valeurs** (recherche de valeurs typées i32, i64, f32, f64, avec affinage successif).
+  - **Inspecteur hexadécimal** : affichage paginé des octets par blocs de 16, adresses mémoires en hexadécimal, décodeur ASCII et saut direct à une adresse.
 - Avant toute écriture : copie `.savevault.bak` + backup `avant-edition` (réglage « backup avant édition »), puis **écriture atomique**.
 - « Enregistrer sous… » n'écrit jamais sur l'original.
 - Un nouveau format = une variante dans `Parsed` (détectée par `parse()`), sa lecture dans `fields_of()` / `read_save_file()` et son écriture dans le chemin d'écriture de `editor.rs`. Lire ces fonctions avant de commencer.

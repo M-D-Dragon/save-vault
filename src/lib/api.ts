@@ -14,6 +14,8 @@ export interface DetectedGame {
   editableCount: number;
   /** Vrai si la sauvegarde a été supprimée mais qu'il reste des backups (restaurables). */
   missing?: boolean;
+  /** Identifiant d'application Steam pour la jaquette officielle. */
+  steamAppId?: number;
 }
 
 export interface BackupInfo {
@@ -46,6 +48,7 @@ export interface SaveDocument {
   fields: Field[];
   truncated: boolean;
   sizeBytes: number;
+  rawText?: string;
 }
 export interface FieldChange {
   path: string[];
@@ -71,14 +74,19 @@ export interface BinaryEdit {
   kind: NumKind;
   value: number;
 }
+export interface HexChunk {
+  offset: number;
+  totalSize: number;
+  bytes: number[];
+}
 
 // --- Mode démo : permet de prévisualiser l'interface dans un simple navigateur (npm run dev) ---
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const now = Math.floor(Date.now() / 1000);
 const demoGames: DetectedGame[] = [
-  { id: "elden-ring", name: "Elden Ring", savePath: "C:/Users/demo/AppData/Roaming/EldenRing", source: "known", fileCount: 6, sizeBytes: 28_400_000, lastModified: now - 3600, editableCount: 1 },
-  { id: "stardew-valley", name: "Stardew Valley", savePath: "C:/Users/demo/AppData/Roaming/StardewValley/Saves", source: "known", fileCount: 14, sizeBytes: 3_900_000, lastModified: now - 86400 * 2, editableCount: 2 },
-  { id: "hollow-knight", name: "Hollow Knight", savePath: "C:/Users/demo/AppData/LocalLow/Team Cherry/Hollow Knight", source: "known", fileCount: 8, sizeBytes: 1_100_000, lastModified: now - 86400 * 9, editableCount: 0 },
+  { id: "elden-ring", name: "Elden Ring", savePath: "C:/Users/demo/AppData/Roaming/EldenRing", source: "known", fileCount: 6, sizeBytes: 28_400_000, lastModified: now - 3600, editableCount: 1, steamAppId: 1245620 },
+  { id: "stardew-valley", name: "Stardew Valley", savePath: "C:/Users/demo/AppData/Roaming/StardewValley/Saves", source: "known", fileCount: 14, sizeBytes: 3_900_000, lastModified: now - 86400 * 2, editableCount: 2, steamAppId: 413150 },
+  { id: "hollow-knight", name: "Hollow Knight", savePath: "C:/Users/demo/AppData/LocalLow/Team Cherry/Hollow Knight", source: "known", fileCount: 8, sizeBytes: 1_100_000, lastModified: now - 86400 * 9, editableCount: 0, steamAppId: 367520 },
   { id: "old-quest", name: "Old Quest", savePath: "C:/Users/demo/Documents/Old Quest/Saves", source: "heuristic", fileCount: 0, sizeBytes: 0, lastModified: null, editableCount: 0, missing: true },
   { id: "my-indie", name: "Lantern Drift", savePath: "C:/Users/demo/Saved Games/Lantern Drift", source: "heuristic", fileCount: 3, sizeBytes: 220_000, lastModified: now - 86400 * 30, editableCount: 1 },
 ];
@@ -87,6 +95,15 @@ const demoDoc: SaveDocument = {
   layers: ["gzip", "base64"],
   sizeBytes: 2048,
   truncated: false,
+  rawText: JSON.stringify(
+    {
+      player: { name: "Aria", gold: 12450, level: 27, hardcore: false },
+      stats: { kills: 812, playTime: 93211.5 },
+      settings: { difficulty: "normal" },
+    },
+    null,
+    2
+  ),
   fields: [
     { path: ["player", "name"], kind: "string", value: "Aria" },
     { path: ["player", "gold"], kind: "number", value: 12450 },
@@ -106,8 +123,11 @@ const demo: Record<string, unknown> = {
   delete_all_backups: 0,
   list_editable_files: [{ path: "demo/save.json", relative: "slot1/save.json", format: "json", sizeBytes: 4200, modified: now }],
   read_save_file: demoDoc,
+  write_raw_save_file: null,
   compare_with_backup: [{ path: ["player", "gold"], before: 9000, after: 12450 }],
   scan_binary: { hits: [{ offset: 4096, value: 100 }, { offset: 8212, value: 100 }], total: 2, truncated: false },
+  read_binary_chunk: { offset: 0, totalSize: 256, bytes: Array.from({ length: 256 }, (_, i) => (i * 7) % 256) },
+  open_save_folder: null,
 };
 const call = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
   inTauri ? invoke<T>(cmd, args) : Promise.resolve((demo[cmd] ?? null) as T);
@@ -139,12 +159,17 @@ export const listEditableFiles = (savePath: string) => call<EditableFile[]>("lis
 export const readSaveFile = (path: string) => call<SaveDocument>("read_save_file", { path });
 export const writeSaveFile = (path: string, changes: FieldChange[], dest?: string) =>
   call<void>("write_save_file", { path, changes, dest: dest ?? null });
+export const writeRawSaveFile = (path: string, content: string, dest?: string) =>
+  call<void>("write_raw_save_file", { path, content, dest: dest ?? null });
 export const compareWithBackup = (game: DetectedGame, backupId: string, path: string) =>
   call<FieldDiff[]>("compare_with_backup", { gameId: game.id, backupId, savePath: game.savePath, path });
 export const scanBinary = (path: string, kind: NumKind, value: number, restrict?: number[]) =>
   call<ScanResult>("scan_binary", { path, kind, value, restrict: restrict ?? null });
 export const writeBinaryValues = (path: string, edits: BinaryEdit[], dest?: string) =>
   call<void>("write_binary_values", { path, edits, dest: dest ?? null });
+export const readBinaryChunk = (path: string, offset: number, length: number) =>
+  call<HexChunk>("read_binary_chunk", { path, offset, length });
+export const openSaveFolder = (path: string) => call<void>("open_save_folder", { path });
 
 /** Boîte « Enregistrer sous… » native. */
 export async function pickSavePath(defaultName: string): Promise<string | null> {

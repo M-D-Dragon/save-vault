@@ -124,3 +124,25 @@ pub fn write_binary(path: &str, edits: &[BinaryEdit], dest: Option<&str>) -> Res
     let out = codec::wrap(&l.layers, l.inner)?;
     editor::commit(&l.path, dest, &out)
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HexChunk {
+    pub offset: u64,
+    pub total_size: usize,
+    pub bytes: Vec<u8>,
+}
+
+/// Lit un extrait d'octets d'un fichier binaire pour affichage dans l'inspecteur hexadécimal.
+pub fn read_chunk(path: &str, offset: u64, length: usize) -> Result<HexChunk> {
+    let l = editor::load(path)?;
+    let total = l.inner.len();
+    let start = (offset as usize).min(total);
+    let end = (start + length).min(total);
+    let bytes = l.inner[start..end].to_vec();
+    Ok(HexChunk {
+        offset: start as u64,
+        total_size: total,
+        bytes,
+    })
+}

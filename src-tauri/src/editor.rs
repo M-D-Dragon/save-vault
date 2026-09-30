@@ -47,6 +47,8 @@ pub struct SaveDocument {
     pub fields: Vec<Field>,
     pub truncated: bool,
     pub size_bytes: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub raw_text: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -299,32 +301,54 @@ pub fn read_save_file(path: &str) -> Result<SaveDocument> {
         Parsed::Binary => "binary",
     };
     let (fields, truncated) = fields_of(&parsed);
+    let raw_text = codec::text_of(&l.inner).map(|t| t.to_string());
     Ok(SaveDocument {
         format: format.into(),
         layers: l.layers.iter().map(|x| x.label().to_string()).collect(),
         fields,
         truncated,
         size_bytes: l.inner.len(),
+        raw_text,
     })
 }
 
 // ---------- modifications (écriture) ----------
 
-fn navigate<'a>(mut cur: &'a mut Value, path: &[String]) -> Result<&'a mut Value> {
-    for seg in path {
+fn navigate_or_insert<'a>(mut cur: &'a mut Value, path: &[String]) -> Result<&'a mut Value> {
+    if path.is_empty() {
+        return Ok(cur);
+    }
+    for (i, seg) in path.iter().enumerate() {
+        let is_last = i == path.len() - 1;
         cur = match cur {
-            Value::Object(m) => m.get_mut(seg),
-            Value::Array(a) => seg.parse::<usize>().ok().and_then(|i| a.get_mut(i)),
-            _ => None,
-        }
-        .ok_or_else(|| AppError::Msg(format!("Champ introuvable : {}", path.join(" › "))))?;
+            Value::Object(m) => {
+                if !m.contains_key(seg) {
+                    if is_last {
+                        m.insert(seg.clone(), Value::Null);
+                    } else {
+                        m.insert(seg.clone(), Value::Object(serde_json::Map::new()));
+                    }
+                }
+                m.get_mut(seg).unwrap()
+            }
+            Value::Array(a) => {
+                let idx = seg.parse::<usize>().map_err(|_| {
+                    AppError::Msg(format!("Indice de tableau invalide : {seg}"))
+                })?;
+                if idx >= a.len() {
+                    a.resize(idx + 1, Value::Null);
+                }
+                &mut a[idx]
+            }
+            _ => return msg(format!("Impossible d'insérer dans {}", path[..i].join(" › "))),
+        };
     }
     Ok(cur)
 }
 
 fn apply_json(root: &mut Value, changes: &[FieldChange]) -> Result<()> {
     for ch in changes {
-        let target = navigate(root, &ch.path)?;
+        let target = navigate_or_insert(root, &ch.path)?;
         let compatible = match (&*target, &ch.value) {
             (Value::Number(_), Value::Number(_))
             | (Value::String(_), Value::String(_))
@@ -392,6 +416,18 @@ pub fn write_save_file(path: &str, changes: &[FieldChange], dest: Option<&str>) 
     commit(&l.path, dest, &out)
 }
 
+/// Écrit directement un texte brut (JSON complet, INI, configuration).
+/// Si le format d'origine était JSON, valide la syntaxe avant d'écrire pour éviter la corruption.
+pub fn write_raw_save_file(path: &str, content: &str, dest: Option<&str>) -> Result<()> {
+    let l = load(path)?;
+    if let Parsed::Json(_) = parse(&l.inner) {
+        let _: Value = serde_json::from_str(content)
+            .map_err(|e| AppError::Msg(format!("JSON invalide : {e}")))?;
+    }
+    let out = codec::wrap(&l.layers, content.as_bytes().to_vec())?;
+    commit(&l.path, dest, &out)
+}
+
 // ---------- comparaison ----------
 
 pub fn diff_fields(before: &[Field], after: &[Field]) -> Vec<FieldDiff> {
@@ -442,4 +478,32 @@ pub fn compare_with_backup(
         return msg("La comparaison n'est disponible que pour les fichiers JSON et INI.");
     }
     Ok(diff_fields(&old_fields, &new_fields))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn insertion_nouveau_champ_json() {
+        let mut v = json!({
+            "player": {
+                "name": "Alex"
+            }
+        });
+        let changes = vec![
+            FieldChange {
+                path: vec!["player".into(), "gold".into()],
+                value: json!(9999),
+            },
+            FieldChange {
+                path: vec!["stats".into(), "kills".into()],
+                value: json!(42),
+            },
+        ];
+        apply_json(&mut v, &changes).expect("insertion de champ");
+        assert_eq!(v["player"]["gold"], 9999);
+        assert_eq!(v["stats"]["kills"], 42);
+    }
 }

@@ -255,6 +255,7 @@ pub fn sync_games(root: &Path, games: &mut Vec<DetectedGame>) {
             last_modified: None,
             editable_count: 0,
             missing: true,
+            steam_app_id: None,
         });
     }
 }

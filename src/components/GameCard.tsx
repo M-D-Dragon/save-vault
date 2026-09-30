@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, History, PencilLine, ShieldPlus, Trash2 } from "lucide-react";
-import type { DetectedGame, GameSource } from "@/lib/api";
-import { hashString } from "@/lib/utils";
+import { Download, FolderOpen, History, PencilLine, ShieldPlus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { openSaveFolder, type DetectedGame, type GameSource } from "@/lib/api";
+import { errMsg, hashString } from "@/lib/utils";
 import { formatBytes, timeAgo, useI18n, type TKey } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
+import { useSteamCover } from "@/lib/steam";
 import { Button } from "@/components/ui/button";
 
 const SOURCE_KEY: Record<GameSource, TKey> = {
@@ -13,10 +15,25 @@ const SOURCE_KEY: Record<GameSource, TKey> = {
   custom: "card.source.custom",
 };
 
-/** Couverture provisoire : dégradé + monogramme dérivés du nom du jeu. */
-export function Cover({ name, className = "" }: { name: string; className?: string }) {
+/** Couverture : jaquette officielle Steam avec repli sur le dégradé + monogramme. */
+export function Cover({
+  name,
+  steamAppId,
+  className = "",
+}: {
+  name: string;
+  steamAppId?: number | null;
+  className?: string;
+}) {
   const { resolved } = useTheme();
   const light = resolved === "light";
+  const coverUrl = useSteamCover(name, steamAppId);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [coverUrl]);
+
   const hue = hashString(name) % 360;
   const initials = name
     .split(/\s+/)
@@ -25,6 +42,22 @@ export function Cover({ name, className = "" }: { name: string; className?: stri
     .map((w) => w[0])
     .join("")
     .toUpperCase();
+
+  if (coverUrl && !imgFailed) {
+    return (
+      <div className={`relative overflow-hidden bg-void ${className}`}>
+        <img
+          src={coverUrl}
+          alt={name}
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          onError={() => setImgFailed(true)}
+          loading="lazy"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-surface via-surface/60 to-transparent" />
+      </div>
+    );
+  }
+
   return (
     <div
       className={`relative grid place-items-center overflow-hidden ${className}`}
@@ -62,6 +95,22 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const missing = !!game.missing; // sauvegarde supprimée : il ne reste que les backups
+  const folderName =
+    game.savePath.split(/[\\/]/).filter(Boolean).pop() || t("card.openFolder");
+
+  const openFolder = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (missing) {
+      toast.info(t("card.openFolderMissing"));
+      return;
+    }
+    try {
+      await openSaveFolder(game.savePath);
+    } catch (err) {
+      toast.error(t("card.openFolderFailed"), { description: errMsg(err) });
+    }
+  };
+
   const backup = async () => {
     setBusy(true);
     try {
@@ -79,7 +128,11 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
       className="glass group overflow-hidden rounded-2xl transition-shadow hover:shadow-glow-lg"
     >
       <div className="relative">
-        <Cover name={game.name} className={missing ? "h-36 opacity-60 grayscale" : "h-36"} />
+        <Cover
+          name={game.name}
+          steamAppId={game.steamAppId}
+          className={missing ? "h-36 opacity-60 grayscale" : "h-36"}
+        />
         <span
           className={`glass absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-medium ${
             missing ? "text-amber-600 dark:text-amber-300" : "text-fg"
@@ -87,6 +140,16 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
         >
           {missing ? t("card.missing") : t(SOURCE_KEY[game.source])}
         </span>
+        <button
+          type="button"
+          onClick={openFolder}
+          className="glass absolute right-3 top-3 flex max-w-[170px] items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg shadow-sm transition-all hover:bg-surface hover:text-accent-soft focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          title={t("card.openFolderTitle", { path: game.savePath })}
+          aria-label={t("card.openFolder")}
+        >
+          <FolderOpen size={13} className="shrink-0 text-accent-soft" />
+          <span className="truncate">{folderName}</span>
+        </button>
       </div>
 
       <div className="-mt-6 relative p-4 pt-0">

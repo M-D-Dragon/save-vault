@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, FileJson, FolderOpen, RefreshCw, Save, SaveAll, Search, Sparkles } from "lucide-react";
+import { AlertTriangle, FileJson, FolderOpen, Plus, RefreshCw, Save, SaveAll, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { useApp } from "@/lib/store";
@@ -10,11 +10,15 @@ import { Cover } from "@/components/GameCard";
 import { FieldRow } from "@/components/editor/FieldRow";
 import { ChangesPanel, type PendingChange } from "@/components/editor/ChangesPanel";
 import { BinaryScanner, type BinEdit } from "@/components/editor/BinaryScanner";
+import { HexInspector } from "@/components/editor/HexInspector";
+import { RawTextEditor } from "@/components/editor/RawTextEditor";
+import { AddFieldDialog } from "@/components/editor/AddFieldDialog";
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
 const LAYER_LABEL: Record<string, string> = { gzip: "GZIP", zlib: "ZLIB", base64: "Base64", lzstring: "LZString" };
-type Tab = "fields" | "changes" | "scanner";
+type Tab = "fields" | "raw" | "changes" | "scanner" | "hex";
+type FilterKind = "all" | "number" | "string" | "boolean" | "modified";
 
 function diffLocal(a: api.Field[], b: api.Field[]): api.FieldDiff[] {
   const before = new Map(a.map((f) => [keyOf(f.path), f]));
@@ -40,9 +44,12 @@ export default function Editor() {
   const [files, setFiles] = useState<api.EditableFile[]>([]);
   const [file, setFile] = useState<api.EditableFile | null>(null);
   const [doc, setDoc] = useState<api.SaveDocument | null>(null);
+  const [rawText, setRawText] = useState("");
   const [edits, setEdits] = useState<Record<string, unknown>>({});
   const [binEdits, setBinEdits] = useState<Record<number, BinEdit>>({});
   const [tab, setTab] = useState<Tab>("fields");
+  const [filterKind, setFilterKind] = useState<FilterKind>("all");
+  const [addFieldOpen, setAddFieldOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [snapshot, setSnapshot] = useState<{ path: string; fields: api.Field[] } | null>(null);
@@ -55,25 +62,27 @@ export default function Editor() {
     try {
       const d = await api.readSaveFile(f.path);
       setDoc(d);
+      setRawText(d.rawText ?? "");
       setEdits({});
       setBinEdits({});
       return d;
     } catch (e) {
       setDoc(null);
+      setRawText("");
       toast.error(tr("editor.unreadable"), { description: errMsg(e) });
       return null;
     }
   }, []);
 
   const select = useCallback(async (f: api.EditableFile) => {
-    setFile(f); setQuery(""); setBackupId(""); setBackupDiff(null); setSnapshot(null);
+    setFile(f); setQuery(""); setBackupId(""); setBackupDiff(null); setSnapshot(null); setFilterKind("all");
     const d = await load(f);
     if (d) setTab(d.format === "binary" ? "scanner" : "fields");
   }, [load]);
 
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
   useEffect(() => {
-    setFile(null); setDoc(null); setEdits({}); setBinEdits({}); setFiles([]);
+    setFile(null); setDoc(null); setRawText(""); setEdits({}); setBinEdits({}); setFiles([]);
     if (!game) return;
     setStandalone(null);
     api.listEditableFiles(game.savePath).then(setFiles).catch((e) => toast.error(tr("editor.readFailed"), { description: errMsg(e) }));
@@ -100,39 +109,84 @@ export default function Editor() {
     }
   };
 
-  const closeFile = () => { setStandalone(null); setFile(null); setDoc(null); openEditor(null); };
+  const closeFile = () => { setStandalone(null); setFile(null); setDoc(null); setRawText(""); openEditor(null); };
 
   const labelOf = (f: api.Field) => (f.path.length > 1 ? f.path.slice(1).join(" › ") : f.path[0] || t("editor.rootValue"));
   const groupOf = (f: api.Field) => (f.path.length > 1 ? f.path[0] : doc?.format === "ini" ? f.path[0] || t("editor.general") : t("editor.general"));
 
+  const isBinary = doc?.format === "binary";
+
+  const changes: api.FieldChange[] = useMemo(() => {
+    return (doc?.fields ?? [])
+      .filter((f) => keyOf(f.path) in edits && edits[keyOf(f.path)] !== f.value)
+      .map((f) => ({ path: f.path, value: edits[keyOf(f.path)] }));
+  }, [doc, edits]);
+
+  const pending: PendingChange[] = useMemo(() => {
+    return (doc?.fields ?? [])
+      .filter((f) => keyOf(f.path) in edits && edits[keyOf(f.path)] !== f.value)
+      .map((f) => ({ key: keyOf(f.path), path: f.path, before: f.value, after: edits[keyOf(f.path)] }));
+  }, [doc, edits]);
+
   const { keyFields, groups } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    // La recherche porte sur le nom du champ ET sur sa valeur.
-    const shown = (doc?.fields ?? []).filter((f) => !q || `${f.path.join(" ")} ${String(f.value)}`.toLowerCase().includes(q));
-    const key = shown.filter((f) => f.kind === "number" && KEY_RE.test(f.path[f.path.length - 1] ?? "")).slice(0, 12);
+    const filtered = (doc?.fields ?? []).filter((f) => {
+      if (q && !`${f.path.join(" ")} ${String(f.value)}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      if (filterKind === "number") return f.kind === "number";
+      if (filterKind === "string") return f.kind === "string";
+      if (filterKind === "boolean") return f.kind === "boolean";
+      if (filterKind === "modified") {
+        const k = keyOf(f.path);
+        return k in edits && edits[k] !== f.value;
+      }
+      return true;
+    });
+
+    const key = filtered.filter((f) => f.kind === "number" && KEY_RE.test(f.path[f.path.length - 1] ?? "")).slice(0, 12);
     const keySet = new Set(key.map((f) => keyOf(f.path)));
     const g = new Map<string, api.Field[]>();
-    for (const f of shown) {
+    for (const f of filtered) {
       if (keySet.has(keyOf(f.path))) continue;
       const name = groupOf(f);
       g.set(name, [...(g.get(name) ?? []), f]);
     }
     return { keyFields: key, groups: [...g.entries()] };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, query, t]);
+  }, [doc, query, filterKind, edits, t]);
 
-  const changes: api.FieldChange[] = (doc?.fields ?? [])
-    .filter((f) => keyOf(f.path) in edits && edits[keyOf(f.path)] !== f.value)
-    .map((f) => ({ path: f.path, value: edits[keyOf(f.path)] }));
+  const existingSections = useMemo(() => {
+    const s = new Set<string>();
+    for (const f of doc?.fields ?? []) {
+      if (f.path.length > 1) s.add(f.path[0]);
+    }
+    return [...s];
+  }, [doc]);
 
-  const pending: PendingChange[] = (doc?.fields ?? [])
-    .filter((f) => keyOf(f.path) in edits && edits[keyOf(f.path)] !== f.value)
-    .map((f) => ({ key: keyOf(f.path), path: f.path, before: f.value, after: edits[keyOf(f.path)] }));
+  const handleAddField = (path: string[], kind: api.FieldKind, value: unknown) => {
+    if (!doc) return;
+    const newField: api.Field = { path, kind, value };
+    const k = keyOf(path);
+    setDoc({
+      ...doc,
+      fields: [...doc.fields, newField],
+    });
+    setEdits((p) => ({ ...p, [k]: value }));
+    toast.success(t("editor.fieldAdded", { name: path.join(" › ") }));
+  };
 
+  const rawChanged = tab === "raw" && rawText !== (doc?.rawText ?? "");
   const snapshotDiff = snapshot && file && snapshot.path === file.path && doc ? diffLocal(snapshot.fields, doc.fields) : [];
-  const isBinary = doc?.format === "binary";
-  const count = isBinary ? Object.keys(binEdits).length : changes.length;
-  const activeTab: Tab = isBinary ? "scanner" : tab === "scanner" ? "fields" : tab;
+  const count = isBinary
+    ? Object.keys(binEdits).length
+    : tab === "raw"
+    ? (rawChanged ? 1 : 0)
+    : changes.length;
+
+  const activeTab: Tab = isBinary
+    ? (tab === "hex" ? "hex" : "scanner")
+    : (tab === "scanner" || tab === "hex" ? "fields" : tab);
 
   const save = async (asCopy: boolean) => {
     if (!file || !doc || count === 0) return;
@@ -148,6 +202,8 @@ export default function Editor() {
       }
       if (isBinary) {
         await api.writeBinaryValues(file.path, Object.entries(binEdits).map(([o, e]) => ({ offset: Number(o), kind: e.kind, value: e.value })), dest);
+      } else if (activeTab === "raw") {
+        await api.writeRawSaveFile(file.path, rawText, dest);
       } else {
         await api.writeSaveFile(file.path, changes, dest);
       }
@@ -176,12 +232,13 @@ export default function Editor() {
     }
   };
 
-  const row = (f: api.Field, label: string) => {
+  const row = (f: api.Field, label: string, isKey = false) => {
     const k = keyOf(f.path);
     const changed = k in edits && edits[k] !== f.value;
     return (
       <FieldRow
         key={k} field={f} label={label} current={k in edits ? edits[k] : f.value} changed={changed}
+        isKey={isKey}
         onChange={(v) => setEdits((p) => ({ ...p, [k]: v }))}
         onReset={() => setEdits((p) => { const n = { ...p }; delete n[k]; return n; })}
       />
@@ -207,7 +264,7 @@ export default function Editor() {
           <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
             {editable.map((g) => (
               <button key={g.id} onClick={() => openEditor(g.id)} className="glass flex items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:border-accent/50">
-                <Cover name={g.name} className="h-12 w-12 shrink-0 rounded-xl [&_span]:text-lg" />
+                <Cover name={g.name} steamAppId={g.steamAppId} className="h-12 w-12 shrink-0 rounded-xl [&_span]:text-lg" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{g.name}</p>
                   <p className="text-xs text-fg-muted">{t("editor.filesEditable", { count: g.editableCount })}</p>
@@ -221,14 +278,27 @@ export default function Editor() {
   }
 
   const tabs: { id: Tab; label: string }[] = isBinary
-    ? [{ id: "scanner", label: t("editor.tabScanner") }]
-    : [{ id: "fields", label: t("editor.tabFields") }, { id: "changes", label: `${t("editor.tabChanges")}${pending.length ? ` (${pending.length})` : ""}` }];
+    ? [
+        { id: "scanner", label: t("editor.tabScanner") },
+        { id: "hex", label: t("editor.tabHex") },
+      ]
+    : [
+        { id: "fields", label: t("editor.tabFields") },
+        { id: "raw", label: t("editor.tabRaw") },
+        { id: "changes", label: `${t("editor.tabChanges")}${pending.length ? ` (${pending.length})` : ""}` },
+      ];
 
   // --- Étape 2 : éditeur ---
   return (
     <div className="flex h-full flex-col">
       <header className="mb-4 flex items-center gap-3">
-        {game ? <Cover name={game.name} className="h-11 w-11 rounded-xl [&_span]:text-base" /> : <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent-soft"><FileJson size={20} /></div>}
+        {game ? (
+          <Cover name={game.name} steamAppId={game.steamAppId} className="h-11 w-11 rounded-xl [&_span]:text-base" />
+        ) : (
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent-soft">
+            <FileJson size={20} />
+          </div>
+        )}
         <div className="mr-auto min-w-0">
           <h1 className="truncate font-display text-xl font-semibold">{game ? game.name : standalone?.relative}</h1>
           <button className="text-xs text-accent-soft hover:underline" onClick={game ? () => openEditor(null) : closeFile}>
@@ -236,7 +306,7 @@ export default function Editor() {
           </button>
         </div>
         {game && <Button variant="glass" size="sm" onClick={openFile}><FolderOpen size={15} /> {t("editor.openFile")}</Button>}
-        {!isBinary && (
+        {!isBinary && activeTab === "fields" && (
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint" />
             <input className="field-input w-64 pl-9" placeholder={t("editor.searchPh")} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("editor.searchAria")} />
@@ -265,9 +335,9 @@ export default function Editor() {
             <>
               <div className="flex items-center gap-3 border-b border-ink/10 px-3 py-2">
                 <div className="flex gap-1">
-                  {tabs.map((t) => (
-                    <button key={t.id} onClick={() => setTab(t.id)} className={cn("rounded-lg px-3 py-1.5 text-sm transition-colors", activeTab === t.id ? "bg-accent/20 text-fg" : "text-fg-muted hover:text-fg")}>
-                      {t.label}
+                  {tabs.map((tabItem) => (
+                    <button key={tabItem.id} onClick={() => setTab(tabItem.id)} className={cn("rounded-lg px-3 py-1.5 text-sm transition-colors", activeTab === tabItem.id ? "bg-accent/20 text-fg" : "text-fg-muted hover:text-fg")}>
+                      {tabItem.label}
                     </button>
                   ))}
                 </div>
@@ -289,6 +359,18 @@ export default function Editor() {
               <div className="flex-1 overflow-y-auto p-3">
                 {activeTab === "scanner" && <BinaryScanner key={file.path} path={file.path} edits={binEdits} onEdits={setBinEdits} />}
 
+                {activeTab === "hex" && <HexInspector key={file.path} path={file.path} />}
+
+                {activeTab === "raw" && (
+                  <RawTextEditor
+                    key={file.path}
+                    format={doc.format}
+                    initialText={doc.rawText ?? ""}
+                    value={rawText}
+                    onChange={setRawText}
+                  />
+                )}
+
                 {activeTab === "changes" && (
                   <ChangesPanel
                     pending={pending}
@@ -309,21 +391,64 @@ export default function Editor() {
 
                 {activeTab === "fields" && (
                   <>
-                    {keyFields.length > 0 && (
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(
+                          [
+                            { id: "all", label: t("editor.filterAll") },
+                            { id: "number", label: t("editor.filterNumbers") },
+                            { id: "string", label: t("editor.filterStrings") },
+                            { id: "boolean", label: t("editor.filterBooleans") },
+                            { id: "modified", label: `${t("editor.filterModified")}${pending.length ? ` (${pending.length})` : ""}` },
+                          ] as const
+                        ).map((pill) => (
+                          <button
+                            key={pill.id}
+                            onClick={() => setFilterKind(pill.id)}
+                            className={cn(
+                              "rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
+                              filterKind === pill.id
+                                ? "border-accent bg-accent/20 text-fg"
+                                : "border-ink/10 text-fg-muted hover:bg-ink/[0.04] hover:text-fg"
+                            )}
+                          >
+                            {pill.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <Button
+                        variant="glass"
+                        size="sm"
+                        onClick={() => setAddFieldOpen(true)}
+                        title={t("editor.addFieldTitle")}
+                      >
+                        <Plus size={14} className="text-accent-soft" />
+                        {t("editor.addField")}
+                      </Button>
+                    </div>
+
+                    {keyFields.length > 0 && filterKind === "all" && (
                       <section className="mb-4 rounded-xl border border-accent/30 bg-accent/[0.06] p-2">
-                        <h3 className="mb-1 flex items-center gap-2 px-2 pt-1 font-display text-sm font-semibold"><Sparkles size={14} className="text-accent-soft" /> {t("editor.keyValues")}</h3>
-                        {keyFields.map((f) => row(f, f.path.join(" › ")))}
+                        <h3 className="mb-1 flex items-center gap-2 px-2 pt-1 font-display text-sm font-semibold">
+                          <Sparkles size={14} className="text-accent-soft" /> {t("editor.keyValues")}
+                        </h3>
+                        {keyFields.map((f) => row(f, f.path.join(" › "), true))}
                       </section>
                     )}
+
                     {groups.map(([name, fields]) => (
-                      <details key={name} open={doc.fields.length <= 200 || !!query} className="mb-2 rounded-xl border border-ink/10 bg-well">
+                      <details key={name} open={doc.fields.length <= 200 || !!query || filterKind !== "all"} className="mb-2 rounded-xl border border-ink/10 bg-well">
                         <summary className="cursor-pointer select-none px-4 py-2.5 font-display text-sm font-semibold">
                           {name} <span className="ml-1 text-xs font-normal text-fg-faint">{fields.length}</span>
                         </summary>
-                        <div className="px-2 pb-2">{fields.map((f) => row(f, labelOf(f)))}</div>
+                        <div className="px-2 pb-2">{fields.map((f) => row(f, labelOf(f), false))}</div>
                       </details>
                     ))}
-                    {keyFields.length === 0 && groups.length === 0 && <p className="p-6 text-center text-sm text-fg-muted">{t("editor.noMatch")}</p>}
+
+                    {keyFields.length === 0 && groups.length === 0 && (
+                      <p className="p-6 text-center text-sm text-fg-muted">{t("editor.noMatch")}</p>
+                    )}
                   </>
                 )}
               </div>
@@ -333,7 +458,17 @@ export default function Editor() {
                   {count === 0 ? t("editor.noChanges") : t("editor.pending", { count })}
                 </span>
                 <div className="flex gap-2">
-                  <Button variant="ghost" disabled={count === 0} onClick={() => { setEdits({}); setBinEdits({}); }}>{t("editor.undo")}</Button>
+                  <Button
+                    variant="ghost"
+                    disabled={count === 0}
+                    onClick={() => {
+                      setEdits({});
+                      setBinEdits({});
+                      if (doc.rawText !== undefined) setRawText(doc.rawText);
+                    }}
+                  >
+                    {t("editor.undo")}
+                  </Button>
                   <Button variant="glass" disabled={count === 0 || saving} onClick={() => void save(true)} title={t("editor.saveAsTitle")}>
                     <SaveAll size={16} /> {t("editor.saveAs")}
                   </Button>
@@ -346,6 +481,16 @@ export default function Editor() {
           )}
         </div>
       </div>
+
+      {doc && (
+        <AddFieldDialog
+          open={addFieldOpen}
+          onOpenChange={setAddFieldOpen}
+          format={doc.format}
+          existingSections={existingSections}
+          onAdd={handleAddField}
+        />
+      )}
     </div>
   );
 }

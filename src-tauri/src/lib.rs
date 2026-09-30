@@ -201,6 +201,49 @@ async fn write_binary_values(path: String, edits: Vec<BinaryEdit>, dest: Option<
     blocking(move || binary::write_binary(&path, &edits, dest.as_deref())).await
 }
 
+#[tauri::command]
+async fn open_save_folder(path: String) -> Result<()> {
+    blocking(move || {
+        let p = PathBuf::from(&path);
+        if !p.exists() {
+            return error::msg("Le dossier de sauvegarde est introuvable.");
+        }
+        #[cfg(target_os = "windows")]
+        {
+            std::process::Command::new("explorer")
+                .arg(&p)
+                .spawn()
+                .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir l'explorateur : {e}")))?;
+        }
+        #[cfg(target_os = "macos")]
+        {
+            std::process::Command::new("open")
+                .arg(&p)
+                .spawn()
+                .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le dossier : {e}")))?;
+        }
+        #[cfg(target_os = "linux")]
+        {
+            std::process::Command::new("xdg-open")
+                .arg(&p)
+                .spawn()
+                .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le dossier : {e}")))?;
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn write_raw_save_file(path: String, content: String, dest: Option<String>) -> Result<()> {
+    blocking(move || editor::write_raw_save_file(&path, &content, dest.as_deref())).await
+}
+
+#[tauri::command]
+async fn read_binary_chunk(path: String, offset: u64, length: usize) -> Result<binary::HexChunk> {
+    blocking(move || binary::read_chunk(&path, offset, length)).await
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -217,9 +260,12 @@ pub fn run() {
             list_editable_files,
             read_save_file,
             write_save_file,
+            write_raw_save_file,
             compare_with_backup,
             scan_binary,
-            write_binary_values
+            write_binary_values,
+            read_binary_chunk,
+            open_save_folder
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de SaveVault");
