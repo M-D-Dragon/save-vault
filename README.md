@@ -1,5 +1,7 @@
 # SaveVault — Save Manager & Editor (Tauri 2 + React)
 
+> **Agents / contributeurs : lisez `AGENTS.md`** (règles de sécurité des sauvegardes, détection, traductions, thème).
+
 ## Prérequis
 - Node 18+ et Rust stable (https://rustup.rs)
 - Windows : WebView2 (inclus dans Windows 11) et Build Tools C++ ; Linux : `libwebkit2gtk-4.1-dev` et dépendances Tauri
@@ -15,7 +17,7 @@ npm run tauri build    # installeur
 ## Architecture
 | Fichier | Rôle |
 |---|---|
-| `src-tauri/src/games.rs` | Scan : base `known_games.json`, heuristique (My Games, Saved Games, LocalLow), dossiers perso |
+| `src-tauri/src/games.rs` | Détection : base `known_games.json`, dossiers perso, heuristique (Documents, My Games, Saved Games, LocalLow, AppData). Tests intégrés |
 | `src-tauri/src/backup.rs` | Backup zip, restauration, import (zip / dossier / fichier). Échange par renommage, backup auto avant remplacement, protection zip-slip |
 | `src-tauri/src/codec.rs` | Détection/retrait des couches gzip, zlib, base64, LZString (RPG Maker) et ré-encodage à l'identique |
 | `src-tauri/src/editor.rs` | Détection JSON / INI / binaire, champs plats, réécriture ciblée, comparaison avec un backup, `.savevault.bak` + écriture atomique |
@@ -33,9 +35,16 @@ Réglables dans **Paramètres → Apparence**, et rapidement depuis le bas de la
 - **Ajouter une couleur d'accent** : une entrée dans `PALETTES` (`src/lib/theme.tsx`) + son nom `settings.accent.<id>` dans chaque dictionnaire.
 - **Écrire de nouveaux écrans** : pas de couleurs en dur (`text-zinc-*`, `bg-white/…`). Utiliser les jetons Tailwind `text-fg`, `text-fg-muted`, `border-ink/10`, `bg-well`, `bg-accent`, `text-accent-soft`… ils suivent automatiquement le mode et l'accent.
 
+## Détection des jeux
+Les jeux sont cherchés dans **Documents** (y compris les dossiers d'éditeurs comme `KoeiTecmo\<Jeu>\SAVEDATA` et les dossiers par identifiant Steam comme `Marvel's Spider-Man Remastered\<steamid>`), Documents publics, My Games, Saved Games, LocalLow et AppData (mode strict). Détails et règles : voir `AGENTS.md` §6. Un jeu introuvable s'ajoute avec **Ajouter un dossier**.
+
 ## Ajouter un jeu connu
 Ajoutez une entrée dans `src-tauri/known_games.json` avec les jetons
-`{Documents}`, `{AppData}`, `{LocalAppData}`, `{LocalLow}`, `{SavedGames}`, `{Home}`.
+`{Documents}`, `{PublicDocuments}`, `{AppData}`, `{LocalAppData}`, `{LocalLow}`, `{SavedGames}`, `{Home}`.
+Le premier chemin existant gagne ; `*` remplace un sous-dossier quelconque (identifiant Steam) ; `"each": true` traite chaque sous-dossier comme un jeu (dossier d'éditeur).
+
+## Tests
+`cd src-tauri && cargo test` : la détection est testée sur de faux profils utilisateur (Spider-Man, KoeiTecmo, faux positifs Office/Firefox…).
 
 ## Ajouter un format d'éditeur (TOML, XML…)
 Dans `editor.rs` : une fonction de lecture → `SaveDocument`, une d'écriture → `Vec<u8>`, et une ligne dans `format_of`.

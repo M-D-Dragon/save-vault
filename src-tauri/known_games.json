@@ -17,5 +17,22 @@
   { "name": "Don't Starve Together", "paths": ["{Documents}/Klei/DoNotStarveTogether"] },
   { "name": "Factorio", "paths": ["{AppData}/Factorio/saves"] },
   { "name": "Minecraft Java", "paths": ["{AppData}/.minecraft/saves"] },
-  { "name": "Vampire Survivors", "paths": ["{AppData}/Vampire_Survivors"] }
+  { "name": "Vampire Survivors", "paths": ["{AppData}/Vampire_Survivors"] },
+  { "name": "Marvel's Spider-Man Remastered", "paths": ["{Documents}/Marvel's Spider-Man Remastered/*", "{Documents}/Marvel's Spider-Man Remastered"] },
+  { "name": "Marvel's Spider-Man: Miles Morales", "paths": ["{Documents}/Marvel's Spider-Man Miles Morales/*", "{Documents}/Marvel's Spider-Man Miles Morales"] },
+  { "name": "Attack on Titan 2", "paths": ["{Documents}/KoeiTecmo/Attack on Titan2_AOT2/SAVEDATA", "{Documents}/KoeiTecmo/Attack on Titan2_AOT2"] },
+  { "name": "Fairy Tail 2", "paths": ["{Documents}/KoeiTecmo/FAIRY TAIL 2/SAVEDATA", "{Documents}/KoeiTecmo/FAIRY TAIL 2"] },
+  { "name": "KoeiTecmo (autres jeux)", "paths": ["{Documents}/KoeiTecmo"], "each": true },
+  { "name": "Grand Theft Auto V", "paths": ["{Documents}/Rockstar Games/GTA V/Profiles"] },
+  { "name": "Red Dead Redemption 2", "paths": ["{Documents}/Rockstar Games/Red Dead Redemption 2/Profiles"] },
+  { "name": "The Sims 4", "paths": ["{Documents}/Electronic Arts/The Sims 4/saves"] },
+  { "name": "Horizon Zero Dawn", "paths": ["{Documents}/Horizon Zero Dawn/Saved Game"] },
+  { "name": "God of War", "paths": ["{SavedGames}/God of War"] },
+  { "name": "Kingdom Come: Deliverance", "paths": ["{SavedGames}/kingdomcome/saves"] },
+  { "name": "The Witcher 2", "paths": ["{Documents}/Witcher 2/gamesaves"] },
+  { "name": "Borderlands 3", "paths": ["{Documents}/My Games/Borderlands 3/Saved/SaveGames"] },
+  { "name": "Dragon Age: Inquisition", "paths": ["{Documents}/BioWare/Dragon Age Inquisition/Save"] },
+  { "name": "Mass Effect Legendary Edition", "paths": ["{Documents}/BioWare/Mass Effect Legendary Edition/Save"] },
+  { "name": "Dark Souls II", "paths": ["{AppData}/DarkSoulsII"] },
+  { "name": "Undertale", "paths": ["{LocalAppData}/UNDERTALE"] }
 ]
