@@ -20,10 +20,10 @@ const COMMON_ALIASES: Record<string, number> = {
   "bloons td 6": 960090,
   "bloons td6": 960090,
   "bloonstd6": 960090,
-  "attack on titan 2": 630050,
-  "attack on titan2 aot2": 630050,
-  "attack on titan 2 - a.o.t.2": 630050,
-  "fairy tail 2": 2479810,
+  "attack on titan 2": 601050,
+  "attack on titan2 aot2": 601050,
+  "attack on titan 2 - a.o.t.2": 601050,
+  "fairy tail 2": 3002850,
   "marvel's spider-man remastered": 1817070,
   "marvel's spider-man miles morales": 1817190,
   "spider-man miles morales": 1817190,
@@ -43,6 +43,24 @@ const COMMON_ALIASES: Record<string, number> = {
   "lies of p": 1627720,
   "celeste": 504230,
   "slay the spire": 646570,
+  "gtav": 271590,
+  "gta v": 271590,
+  "gta 5": 271590,
+  "rdr2": 1174180,
+  "rdr 2": 1174180,
+  "bg3": 1086940,
+  "cp2077": 1091500,
+  "er": 1245620,
+  "ddlc": 1388880,
+  "ddlc plus": 1388880,
+  "re2": 883710,
+  "re3": 952060,
+  "re4": 2050650,
+  "re7": 418370,
+  "re8": 1196590,
+  "p5r": 1687950,
+  "p4g": 1113000,
+  "p3r": 2161700,
 };
 
 function getCachedApps(): Record<string, number | null> {
@@ -95,6 +113,55 @@ function findAliasAppId(name: string): number | null {
   return null;
 }
 
+/** Recherche Steam multi-sources : Store Search officiel puis recherche communautaire floue. */
+async function searchSteamAppId(cleanName: string): Promise<number | null> {
+  // 1. Recherche officielle Steam Store API
+  try {
+    const res = await fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(cleanName)}&l=english&cc=US`);
+    if (res.ok) {
+      const data: { total?: number; items?: Array<{ id: number }> } = await res.json();
+      if (data && data.total && data.items && data.items.length > 0) {
+        return data.items[0].id;
+      }
+    }
+  } catch {
+    // Continue vers le repli
+  }
+
+  // 2. Recherche tolérante Steam Community SearchApps
+  try {
+    const res = await fetch(`https://steamcommunity.com/actions/SearchApps/${encodeURIComponent(cleanName)}`);
+    if (res.ok) {
+      const items: Array<{ appid: string }> = await res.json();
+      if (Array.isArray(items) && items.length > 0 && items[0].appid) {
+        const id = parseInt(items[0].appid, 10);
+        if (Number.isFinite(id) && id > 0) return id;
+      }
+    }
+  } catch {
+    // Continue vers le repli sur mot principal
+  }
+
+  // 3. Repli sur le premier mot significatif (ex: "Bramble TMK" -> "Bramble")
+  const firstWord = cleanName.split(/\s+/)[0];
+  if (firstWord && firstWord.length > 3 && firstWord.toLowerCase() !== cleanName.toLowerCase()) {
+    try {
+      const res = await fetch(`https://steamcommunity.com/actions/SearchApps/${encodeURIComponent(firstWord)}`);
+      if (res.ok) {
+        const items: Array<{ appid: string }> = await res.json();
+        if (Array.isArray(items) && items.length > 0 && items[0].appid) {
+          const id = parseInt(items[0].appid, 10);
+          if (Number.isFinite(id) && id > 0) return id;
+        }
+      }
+    } catch {
+      // Échec complet
+    }
+  }
+
+  return null;
+}
+
 export function useSteamCoverUrls(gameName: string, steamAppId?: number | null) {
   const [urls, setUrls] = useState<{ coverUrl: string | null; fallbackUrl: string | null }>(() => {
     const id = steamAppId || findAliasAppId(gameName);
@@ -109,13 +176,13 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null) 
   });
 
   useEffect(() => {
+    const key = gameName.toLowerCase().trim();
     const directId = steamAppId || findAliasAppId(gameName);
     if (directId) {
+      setCachedApp(key, directId);
       setUrls({ coverUrl: getSteamCapsuleUrl(directId), fallbackUrl: getSteamHeaderUrl(directId) });
       return;
     }
-
-    const key = gameName.toLowerCase().trim();
     const cached = getCachedApps();
     if (typeof cached[key] === "number") {
       const id = cached[key]!;
@@ -126,42 +193,14 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null) 
     let active = true;
     const cleanName = cleanGameName(gameName);
 
-    fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(cleanName)}&l=english&cc=US`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Erreur de recherche Steam");
-        return res.json();
-      })
-      .then((data: { total?: number; items?: Array<{ id: number; name: string }> }) => {
+    searchSteamAppId(cleanName)
+      .then((id) => {
         if (!active) return;
-        if (data && data.total && data.items && data.items.length > 0) {
-          const matched = data.items[0];
-          setCachedApp(key, matched.id);
-          setUrls({ coverUrl: getSteamCapsuleUrl(matched.id), fallbackUrl: getSteamHeaderUrl(matched.id) });
+        setCachedApp(key, id);
+        if (id) {
+          setUrls({ coverUrl: getSteamCapsuleUrl(id), fallbackUrl: getSteamHeaderUrl(id) });
         } else {
-          // Essayer avec le premier mot principal si le nom a plusieurs mots (ex: "Bramble TMK" -> "Bramble")
-          const firstWord = cleanName.split(/\s+/)[0];
-          if (firstWord && firstWord.length > 3 && firstWord !== cleanName) {
-            fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(firstWord)}&l=english&cc=US`)
-              .then((r) => r.json())
-              .then((subData: { total?: number; items?: Array<{ id: number; name: string }> }) => {
-                if (!active) return;
-                if (subData && subData.total && subData.items && subData.items.length > 0) {
-                  const subMatch = subData.items[0];
-                  setCachedApp(key, subMatch.id);
-                  setUrls({ coverUrl: getSteamCapsuleUrl(subMatch.id), fallbackUrl: getSteamHeaderUrl(subMatch.id) });
-                } else {
-                  setCachedApp(key, null);
-                  setUrls({ coverUrl: null, fallbackUrl: null });
-                }
-              })
-              .catch(() => {
-                if (!active) return;
-                setUrls({ coverUrl: null, fallbackUrl: null });
-              });
-          } else {
-            setCachedApp(key, null);
-            setUrls({ coverUrl: null, fallbackUrl: null });
-          }
+          setUrls({ coverUrl: null, fallbackUrl: null });
         }
       })
       .catch(() => {

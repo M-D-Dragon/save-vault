@@ -27,20 +27,35 @@ export default function Dashboard() {
       </p>
 
       {last ? (
-        <section className="glass relative overflow-hidden rounded-3xl">
-          <Cover name={last.name} steamAppId={last.steamAppId} className="absolute inset-0 opacity-70 [&_span]:hidden" />
-          <div className="absolute inset-0 bg-gradient-to-r from-surface via-surface/80 to-transparent" />
-          <div className="relative max-w-xl p-8">
-            <p className="text-sm text-accent-soft">{t("dash.lastPlayed", { when: timeAgo(last.lastModified) })}</p>
-            <h2 className="mt-2 font-display text-4xl font-bold tracking-tight">{last.name}</h2>
-            <p className="mt-2 break-all text-xs text-fg-muted">{last.savePath}</p>
-            <div className="mt-6 flex gap-3">
-              <Button variant="primary" onClick={() => void backupGame(last)}>
-                <ShieldPlus size={16} /> {t("dash.makeBackup")}
-              </Button>
-              <Button variant="glass" disabled={last.editableCount === 0} onClick={() => openEditor(last.id)}>
-                {t("dash.openEditor")}
-              </Button>
+        <section className="glass relative overflow-hidden rounded-2xl p-5 sm:p-6 transition-all">
+          <div className="relative flex flex-col-reverse md:flex-row items-center justify-between gap-5 sm:gap-6">
+            <div className="min-w-0 flex-1">
+              <span className="glass inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-accent-soft">
+                {t("dash.lastPlayed", { when: timeAgo(last.lastModified) })}
+              </span>
+              <h2 className="mt-2.5 truncate font-display text-2xl font-bold tracking-tight text-fg" title={last.name}>
+                {last.name}
+              </h2>
+              <p className="mt-1 truncate text-xs text-fg-muted font-mono" title={last.savePath}>
+                {last.savePath}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button variant="primary" size="sm" onClick={() => void backupGame(last)}>
+                  <ShieldPlus size={15} /> {t("dash.makeBackup")}
+                </Button>
+                <Button variant="glass" size="sm" disabled={last.editableCount === 0} onClick={() => openEditor(last.id)}>
+                  {t("dash.openEditor")}
+                </Button>
+              </div>
+            </div>
+
+            {/* Miniature du jeu : taille maîtrisée, nette et au ratio 16:9 */}
+            <div className="relative aspect-[16/9] w-full max-w-[260px] sm:max-w-[300px] shrink-0 overflow-hidden rounded-xl border border-ink/10 shadow-md group">
+              <Cover
+                name={last.name}
+                steamAppId={last.steamAppId}
+                className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+              />
             </div>
           </div>
         </section>
