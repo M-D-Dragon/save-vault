@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Download, History, PencilLine, ShieldPlus } from "lucide-react";
+import { Download, History, PencilLine, ShieldPlus, Trash2 } from "lucide-react";
 import type { DetectedGame, GameSource } from "@/lib/api";
 import { hashString } from "@/lib/utils";
 import { formatBytes, timeAgo, useI18n, type TKey } from "@/lib/i18n";
@@ -55,11 +55,13 @@ interface Props {
   onImport: (g: DetectedGame) => void;
   onEdit: (g: DetectedGame) => void;
   onHistory: (g: DetectedGame) => void;
+  onDelete: (g: DetectedGame) => void;
 }
 
-export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory }: Props) {
+export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, onDelete }: Props) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
+  const missing = !!game.missing; // sauvegarde supprimée : il ne reste que les backups
   const backup = async () => {
     setBusy(true);
     try {
@@ -77,9 +79,13 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory }:
       className="glass group overflow-hidden rounded-2xl transition-shadow hover:shadow-glow-lg"
     >
       <div className="relative">
-        <Cover name={game.name} className="h-36" />
-        <span className="glass absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg">
-          {t(SOURCE_KEY[game.source])}
+        <Cover name={game.name} className={missing ? "h-36 opacity-60 grayscale" : "h-36"} />
+        <span
+          className={`glass absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+            missing ? "text-amber-600 dark:text-amber-300" : "text-fg"
+          }`}
+        >
+          {missing ? t("card.missing") : t(SOURCE_KEY[game.source])}
         </span>
       </div>
 
@@ -88,11 +94,20 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory }:
           {game.name}
         </h3>
         <p className="mt-1 text-xs text-fg-muted">
-          {t("card.meta", { count: game.fileCount, size: formatBytes(game.sizeBytes), when: timeAgo(game.lastModified) })}
+          {missing
+            ? t("card.missingBody")
+            : t("card.meta", { count: game.fileCount, size: formatBytes(game.sizeBytes), when: timeAgo(game.lastModified) })}
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button variant="primary" size="sm" className="min-w-[96px] flex-1" onClick={backup} disabled={busy}>
+          <Button
+            variant="primary"
+            size="sm"
+            className="min-w-[96px] flex-1"
+            onClick={backup}
+            disabled={busy || missing}
+            title={missing ? t("card.backupMissing") : undefined}
+          >
             <ShieldPlus size={15} />
             {busy ? t("card.backupBusy") : t("common.backup")}
           </Button>
@@ -113,6 +128,18 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory }:
           <Button variant="ghost" size="icon" onClick={() => onHistory(game)} title={t("card.history")} aria-label={t("card.history")}>
             <History size={16} />
           </Button>
+          {!missing && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="hover:bg-rose-500/15 hover:text-rose-500"
+              onClick={() => onDelete(game)}
+              title={t("card.delete")}
+              aria-label={t("card.delete")}
+            >
+              <Trash2 size={16} />
+            </Button>
+          )}
         </div>
       </div>
     </motion.article>

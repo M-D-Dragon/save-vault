@@ -1,10 +1,11 @@
 //! Backups (zip), restauration et import — toujours avec une copie de sécurité avant remplacement.
 
 use crate::error::{msg, AppError, Result};
-use serde::Serialize;
+use crate::games::DetectedGame;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::io::{self, Read};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::{fs, time::UNIX_EPOCH};
 use walkdir::WalkDir;
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipArchive, ZipWriter};
@@ -161,6 +162,195 @@ pub fn list_backups(root: &Path, game_id: &str) -> Result<Vec<BackupInfo>> {
 
 pub fn delete_backup(root: &Path, game_id: &str, backup_id: &str) -> Result<()> {
     fs::remove_file(backup_file(root, game_id, backup_id)?)?;
+    Ok(())
+}
+
+/// Supprime tous les backups d'un jeu (et sa fiche `game.json`). Renvoie le nombre de backups supprimés.
+pub fn delete_all_backups(root: &Path, game_id: &str) -> Result<usize> {
+    let dir = game_dir(root, game_id)?;
+    let mut count = 0;
+    if let Ok(rd) = fs::read_dir(&dir) {
+        for p in rd.filter_map(|e| e.ok()).map(|e| e.path()) {
+            match p.extension().and_then(|x| x.to_str()) {
+                Some("zip") => {
+                    fs::remove_file(&p)?;
+                    count += 1;
+                }
+                Some("part") => {
+                    let _ = fs::remove_file(&p);
+                }
+                _ => {}
+            }
+        }
+    }
+    let _ = fs::remove_file(dir.join(META_FILE));
+    let _ = fs::remove_dir(&dir); // seulement si le dossier est vide
+    Ok(count)
+}
+
+/* ------------------- Fiche du jeu (retrouver un jeu supprimé) ------------------- */
+
+const META_FILE: &str = "game.json";
+
+/// Mémorise le nom et l'emplacement d'un jeu à côté de ses backups : si sa sauvegarde est supprimée,
+/// le jeu reste visible dans « Mes Jeux » et ses backups restent restaurables.
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct GameMeta {
+    pub name: String,
+    pub save_path: String,
+    pub source: String,
+}
+
+pub fn write_meta(root: &Path, game_id: &str, meta: &GameMeta) -> Result<()> {
+    let dir = game_dir(root, game_id)?;
+    fs::create_dir_all(&dir)?;
+    let json = serde_json::to_string_pretty(meta)?;
+    let file = dir.join(META_FILE);
+    if fs::read_to_string(&file).map_or(false, |old| old == json) {
+        return Ok(()); // rien n'a changé : pas d'écriture inutile
+    }
+    fs::write(file, json)?;
+    Ok(())
+}
+
+fn same_path(a: &str, b: &str) -> bool {
+    let n = |s: &str| s.replace('\\', "/").trim_end_matches('/').to_lowercase();
+    n(a) == n(b)
+}
+
+/// Après un scan : met à jour la fiche des jeux qui ont des backups, puis ajoute les jeux disparus
+/// (dossier de sauvegarde absent) dont il reste des backups, marqués `missing`.
+pub fn sync_games(root: &Path, games: &mut Vec<DetectedGame>) {
+    for g in games.iter() {
+        if root.join(&g.id).is_dir() {
+            let meta = GameMeta { name: g.name.clone(), save_path: g.save_path.clone(), source: g.source.clone() };
+            let _ = write_meta(root, &g.id, &meta);
+        }
+    }
+    let Ok(rd) = fs::read_dir(root) else { return };
+    for entry in rd.filter_map(|e| e.ok()) {
+        let id = entry.file_name().to_string_lossy().into_owned();
+        if !valid_id(&id) || games.iter().any(|g| g.id == id) {
+            continue;
+        }
+        let Ok(text) = fs::read_to_string(entry.path().join(META_FILE)) else { continue };
+        let Ok(meta) = serde_json::from_str::<GameMeta>(&text) else { continue };
+        // Le dossier existe encore (ex. suivi retiré par l'utilisateur) : ce n'est pas une sauvegarde supprimée.
+        if Path::new(&meta.save_path).exists() || games.iter().any(|g| same_path(&g.save_path, &meta.save_path)) {
+            continue;
+        }
+        if list_backups(root, &id).map_or(true, |b| b.is_empty()) {
+            let _ = fs::remove_file(entry.path().join(META_FILE));
+            let _ = fs::remove_dir(entry.path());
+            continue;
+        }
+        games.push(DetectedGame {
+            id,
+            name: meta.name,
+            save_path: meta.save_path,
+            source: meta.source,
+            file_count: 0,
+            size_bytes: 0,
+            last_modified: None,
+            editable_count: 0,
+            missing: true,
+        });
+    }
+}
+
+/* ------------------------- Suppression d'une sauvegarde ------------------------- */
+
+fn norm_parts(p: &Path) -> Vec<String> {
+    p.components()
+        .filter_map(|c| match c {
+            Component::Normal(s) => Some(s.to_string_lossy().to_lowercase()),
+            Component::Prefix(x) => Some(x.as_os_str().to_string_lossy().to_lowercase()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Dossiers qu'on ne supprimera jamais, ni aucun de leurs parents.
+fn protected_dirs() -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = [
+        dirs::home_dir(),
+        dirs::document_dir(),
+        dirs::desktop_dir(),
+        dirs::download_dir(),
+        dirs::picture_dir(),
+        dirs::audio_dir(),
+        dirs::video_dir(),
+        dirs::config_dir(),
+        dirs::data_local_dir(),
+        dirs::public_dir(),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if let Some(h) = dirs::home_dir() {
+        for n in ["Saved Games", "AppData", "OneDrive"] {
+            v.push(h.join(n));
+        }
+        v.push(h.join("AppData").join("LocalLow"));
+    }
+    if let Some(d) = dirs::document_dir() {
+        v.push(d.join("My Games"));
+    }
+    v
+}
+
+/// Refuse un chemin trop général (racine d'un disque, dossier personnel, Documents, AppData…).
+fn ensure_deletable(path: &Path) -> Result<()> {
+    let me = norm_parts(path);
+    if me.len() < 2 {
+        return msg("Chemin trop général : suppression refusée.");
+    }
+    for p in protected_dirs() {
+        let pp = norm_parts(&p);
+        if me.len() <= pp.len() && pp[..me.len()] == me[..] {
+            return msg("Ce dossier est un dossier système ou personnel : suppression refusée.");
+        }
+    }
+    Ok(())
+}
+
+/// Supprime le dossier de sauvegarde complet d'un jeu. Par défaut, un backup « avant-suppression »
+/// est créé d'abord (et la suppression est annulée s'il échoue).
+/// Le dossier est renommé avant d'être effacé : si le jeu garde un fichier ouvert, on le sait tout de suite
+/// et rien n'est supprimé à moitié.
+pub fn delete_save(
+    root: &Path,
+    game_id: &str,
+    save_path: &Path,
+    backup_first: bool,
+    max_backups: usize,
+) -> Result<()> {
+    game_dir(root, game_id)?; // valide l'identifiant
+    if !save_path.is_dir() {
+        return msg("Le dossier de sauvegarde est introuvable.");
+    }
+    ensure_deletable(save_path)?;
+    if backup_first {
+        create_backup(root, game_id, save_path, "avant-suppression", max_backups)?;
+    }
+    let parent = save_path
+        .parent()
+        .ok_or_else(|| AppError::Msg("Chemin de sauvegarde invalide.".into()))?;
+    let name = folder_name(save_path);
+    let doomed = parent.join(format!("{name}.savevault_del"));
+    if doomed.exists() {
+        fs::remove_dir_all(&doomed)?;
+    }
+    if let Err(e) = fs::rename(save_path, &doomed) {
+        return msg(format!(
+            "Impossible de supprimer le dossier (le jeu est-il fermé ?) : {e}"
+        ));
+    }
+    if let Err(e) = fs::remove_dir_all(&doomed) {
+        let _ = fs::rename(&doomed, save_path); // on remet ce qui reste à sa place
+        return msg(format!("Suppression incomplète : {e}"));
+    }
     Ok(())
 }
 
@@ -352,4 +542,99 @@ pub fn read_entry(root: &Path, game_id: &str, backup_id: &str, rel: &str) -> Res
         }
     }
     msg("Ce fichier n'existe pas dans ce backup.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("savevault_bk_{tag}_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn make_save(base: &Path) -> PathBuf {
+        let save = base.join("games").join("Foo");
+        fs::create_dir_all(save.join("slot1")).unwrap();
+        fs::write(save.join("slot1").join("a.sav"), b"gold=100").unwrap();
+        fs::write(save.join("profile.dat"), b"p").unwrap();
+        save
+    }
+
+    #[test]
+    fn suppression_avec_backup_puis_restauration() {
+        let base = tmp("del");
+        let root = base.join("backups");
+        let save = make_save(&base);
+
+        delete_save(&root, "foo", &save, true, 20).unwrap();
+        assert!(!save.exists(), "le dossier doit avoir disparu");
+        assert!(!base.join("games").join("Foo.savevault_del").exists(), "pas de résidu");
+
+        let backups = list_backups(&root, "foo").unwrap();
+        assert_eq!(backups.len(), 1);
+        assert!(backups[0].label.starts_with("avant-suppression"));
+
+        // Le jeu réapparaît comme « supprimé » grâce à sa fiche
+        write_meta(&root, "foo", &GameMeta { name: "Foo".into(), save_path: save.to_string_lossy().into(), source: "custom".into() }).unwrap();
+        let mut games = Vec::new();
+        sync_games(&root, &mut games);
+        assert_eq!(games.len(), 1);
+        assert!(games[0].missing);
+        assert_eq!(games[0].name, "Foo");
+
+        // Et le contenu est bien restaurable
+        restore_backup(&root, "foo", &backups[0].id, &save, 20).unwrap();
+        assert_eq!(fs::read(save.join("slot1").join("a.sav")).unwrap(), b"gold=100");
+        let mut games = Vec::new();
+        sync_games(&root, &mut games);
+        assert!(games.is_empty(), "le dossier existe à nouveau : plus de jeu fantôme");
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn suppression_sans_backup() {
+        let base = tmp("nobk");
+        let root = base.join("backups");
+        let save = make_save(&base);
+        delete_save(&root, "foo", &save, false, 20).unwrap();
+        assert!(!save.exists());
+        assert!(list_backups(&root, "foo").unwrap().is_empty());
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn refuse_les_dossiers_proteges_et_les_ids_invalides() {
+        let base = tmp("guard");
+        let root = base.join("backups");
+        if let Some(home) = dirs::home_dir() {
+            assert!(ensure_deletable(&home).is_err(), "le dossier personnel est protégé");
+            if let Some(parent) = home.parent() {
+                assert!(ensure_deletable(parent).is_err(), "un parent du dossier personnel aussi");
+            }
+        }
+        if let Some(docs) = dirs::document_dir() {
+            assert!(ensure_deletable(&docs).is_err());
+        }
+        assert!(ensure_deletable(Path::new("/")).is_err());
+        let save = make_save(&base);
+        assert!(delete_save(&root, "../evil", &save, false, 20).is_err());
+        assert!(save.exists(), "rien n'a été supprimé");
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn supprimer_tous_les_backups() {
+        let base = tmp("all");
+        let root = base.join("backups");
+        let save = make_save(&base);
+        create_backup(&root, "foo", &save, "manuel", 20).unwrap();
+        create_backup(&root, "foo", &save, "manuel", 20).unwrap();
+        assert_eq!(delete_all_backups(&root, "foo").unwrap(), 2);
+        assert!(list_backups(&root, "foo").unwrap().is_empty());
+        assert!(!root.join("foo").exists());
+        let _ = fs::remove_dir_all(base);
+    }
 }

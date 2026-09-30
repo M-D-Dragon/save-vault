@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { GameCard } from "@/components/GameCard";
 import { BackupsDialog } from "@/components/BackupsDialog";
 import { ImportDialog } from "@/components/ImportDialog";
+import { DeleteSaveDialog } from "@/components/DeleteSaveDialog";
 
 export default function Games() {
   const { games, scanning, rescan, backupGame, openEditor, settings, updateSettings } = useApp();
@@ -16,6 +17,7 @@ export default function Games() {
   const [query, setQuery] = useState("");
   const [importing, setImporting] = useState<api.DetectedGame | null>(null);
   const [history, setHistory] = useState<api.DetectedGame | null>(null);
+  const [deleting, setDeleting] = useState<api.DetectedGame | null>(null);
 
   const filtered = useMemo(
     () => games.filter((g) => g.name.toLowerCase().includes(query.trim().toLowerCase())),
@@ -86,6 +88,7 @@ export default function Games() {
                 onImport={setImporting}
                 onEdit={(game) => openEditor(game.id)}
                 onHistory={setHistory}
+                onDelete={setDeleting}
               />
             ))}
           </div>
@@ -94,6 +97,7 @@ export default function Games() {
 
       <ImportDialog game={importing} onClose={() => setImporting(null)} />
       <BackupsDialog game={history} onClose={() => setHistory(null)} />
+      <DeleteSaveDialog game={deleting} onClose={() => setDeleting(null)} />
     </div>
   );
 }

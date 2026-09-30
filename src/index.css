@@ -3,9 +3,10 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------ */
-/*  Thème. Les valeurs sont des triplets « r g b » (opacité Tailwind). */
-/*  Sombre = défaut ; .light les remplace. L'accent (--accent*) est    */
-/*  écrit par src/lib/theme.tsx selon la palette choisie.              */
+/*  Thème. Les couleurs de texte/fond sont des triplets « r g b »      */
+/*  (opacité Tailwind) ; --well*, --glass* et --shadow-glass sont des  */
+/*  valeurs CSS complètes. Sombre = défaut ; .light les remplace.      */
+/*  L'accent (--accent*) est écrit par src/lib/theme.tsx.              */
 /* ------------------------------------------------------------------ */
 :root {
   color-scheme: dark;
@@ -103,6 +104,13 @@ body {
 [data-sonner-toast][data-type="error"] { border-color: rgb(244 63 94 / 0.55) !important; }
 [data-sonner-toast] [data-description] { color: rgb(var(--fg-muted)) !important; }
 
+/* Mouvement réduit : sans « iteration-count: 1 », une animation infinie (animate-spin, animate-pulse)
+   durerait 0,01 ms en boucle et clignoterait à toute vitesse au lieu de s'arrêter. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

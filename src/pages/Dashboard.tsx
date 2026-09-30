@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/GameCard";
 
 export default function Dashboard() {
-  const { games, scanning, backupGame, openEditor, setPage } = useApp();
+  const { games: allGames, scanning, backupGame, openEditor, setPage } = useApp();
   const { t } = useI18n();
+  const games = allGames.filter((g) => !g.missing); // les sauvegardes supprimées n'ont rien à sauvegarder ni à éditer
   const recent = [...games].sort((a, b) => (b.lastModified ?? 0) - (a.lastModified ?? 0));
   const last = recent[0];
   const totalSize = games.reduce((n, g) => n + g.sizeBytes, 0);

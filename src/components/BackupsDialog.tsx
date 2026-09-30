@@ -14,6 +14,7 @@ export function BackupsDialog({ game, onClose }: { game: api.DetectedGame | null
   const [items, setItems] = useState<api.BackupInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [confirmAll, setConfirmAll] = useState(false);
 
   const load = useCallback(async () => {
     if (!game) return;
@@ -29,6 +30,7 @@ export function BackupsDialog({ game, onClose }: { game: api.DetectedGame | null
 
   useEffect(() => {
     setConfirmId(null);
+    setConfirmAll(false);
     void load();
   }, [load]);
 
@@ -39,6 +41,7 @@ export function BackupsDialog({ game, onClose }: { game: api.DetectedGame | null
       toast.success(t("backups.restored"), { description: t("backups.restoredDesc", { name: game.name }) });
       setConfirmId(null);
       await Promise.all([load(), rescan()]);
+      if (game.missing) onClose(); // la sauvegarde est de retour : la carte redevient normale
     } catch (e) {
       toast.error(t("backups.restoreFailed"), { description: errMsg(e) });
     }
@@ -50,6 +53,24 @@ export function BackupsDialog({ game, onClose }: { game: api.DetectedGame | null
       await api.deleteBackup(game.id, b.id);
       toast.success(t("backups.deleted"));
       await load();
+      // Dernier backup d'un jeu dont la sauvegarde n'existe plus : la carte disparaît.
+      if (game.missing && items.length <= 1) {
+        await rescan();
+        onClose();
+      }
+    } catch (e) {
+      toast.error(t("backups.deleteFailed"), { description: errMsg(e) });
+    }
+  };
+
+  const removeAll = async () => {
+    if (!game) return;
+    try {
+      await api.deleteAllBackups(game.id);
+      toast.success(t("backups.deleteAllDone"));
+      setConfirmAll(false);
+      await Promise.all([load(), rescan()]);
+      if (game.missing) onClose();
     } catch (e) {
       toast.error(t("backups.deleteFailed"), { description: errMsg(e) });
     }
@@ -96,6 +117,24 @@ export function BackupsDialog({ game, onClose }: { game: api.DetectedGame | null
           </div>
         ))}
       </div>
+
+      {items.length > 0 && (
+        <div className="mt-4 flex items-center justify-end gap-2 border-t border-ink/10 pt-3">
+          {confirmAll ? (
+            <>
+              <span className="mr-auto text-xs text-rose-700 dark:text-rose-200">
+                {t("backups.deleteAllAsk", { count: items.length })}
+              </span>
+              <Button variant="danger" size="sm" onClick={removeAll}>{t("common.confirm")}</Button>
+              <Button variant="ghost" size="sm" onClick={() => setConfirmAll(false)}>{t("common.cancel")}</Button>
+            </>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => setConfirmAll(true)}>
+              <Trash2 size={14} /> {t("backups.deleteAll")}
+            </Button>
+          )}
+        </div>
+      )}
     </Dialog>
   );
 }

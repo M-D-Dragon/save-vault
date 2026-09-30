@@ -33,8 +33,15 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'sta
 }
 
 #[tauri::command]
-async fn scan_games(extra_paths: Vec<String>) -> Result<Vec<DetectedGame>> {
-    blocking(move || games::scan(&extra_paths)).await
+async fn scan_games(app: tauri::AppHandle, extra_paths: Vec<String>) -> Result<Vec<DetectedGame>> {
+    let root = backups_root(&app)?;
+    blocking(move || {
+        let mut found = games::scan(&extra_paths)?;
+        // Ajoute les jeux dont la sauvegarde a été supprimée mais qui ont encore des backups.
+        backup::sync_games(&root, &mut found);
+        Ok(found)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -73,6 +80,41 @@ async fn list_backups(app: tauri::AppHandle, game_id: String) -> Result<Vec<Back
 async fn delete_backup(app: tauri::AppHandle, game_id: String, backup_id: String) -> Result<()> {
     let root = backups_root(&app)?;
     blocking(move || backup::delete_backup(&root, &game_id, &backup_id)).await
+}
+
+#[tauri::command]
+async fn delete_all_backups(app: tauri::AppHandle, game_id: String) -> Result<usize> {
+    let root = backups_root(&app)?;
+    blocking(move || backup::delete_all_backups(&root, &game_id)).await
+}
+
+/// Supprime la sauvegarde complète d'un jeu (avec backup préalable sauf si `backup_first` est faux).
+#[tauri::command]
+async fn delete_save(
+    app: tauri::AppHandle,
+    game_id: String,
+    game_name: String,
+    source: String,
+    save_path: String,
+    backup_first: bool,
+    max_backups: Option<usize>,
+) -> Result<()> {
+    let root = backups_root(&app)?;
+    blocking(move || {
+        // La fiche est écrite AVANT de supprimer : le jeu restera visible (et restaurable) ensuite.
+        if backup_first {
+            let meta = backup::GameMeta { name: game_name, save_path: save_path.clone(), source };
+            backup::write_meta(&root, &game_id, &meta)?;
+        }
+        backup::delete_save(
+            &root,
+            &game_id,
+            PathBuf::from(save_path).as_path(),
+            backup_first,
+            max_backups.unwrap_or(DEFAULT_MAX_BACKUPS),
+        )
+    })
+    .await
 }
 
 #[tauri::command]
@@ -168,6 +210,8 @@ pub fn run() {
             create_backup,
             list_backups,
             delete_backup,
+            delete_all_backups,
+            delete_save,
             restore_backup,
             import_save,
             list_editable_files,

@@ -56,7 +56,7 @@ export function Sidebar() {
       <div className="mt-auto rounded-xl border border-ink/10 bg-well p-3 text-xs text-fg-muted">
         <div className="flex items-center gap-2">
           <span className={cn("h-2 w-2 rounded-full", scanning ? "animate-pulse bg-amber-400" : "bg-accent-2")} />
-          {scanning ? t("sidebar.scanning") : t("sidebar.detected", { count: games.length })}
+          {scanning ? t("sidebar.scanning") : t("sidebar.detected", { count: games.filter((g) => !g.missing).length })}
         </div>
         <div className="mt-3 flex items-center gap-2">
           <select

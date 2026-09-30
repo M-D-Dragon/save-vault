@@ -12,6 +12,8 @@ export interface DetectedGame {
   sizeBytes: number;
   lastModified: number | null;
   editableCount: number;
+  /** Vrai si la sauvegarde a été supprimée mais qu'il reste des backups (restaurables). */
+  missing?: boolean;
 }
 
 export interface BackupInfo {
@@ -77,6 +79,7 @@ const demoGames: DetectedGame[] = [
   { id: "elden-ring", name: "Elden Ring", savePath: "C:/Users/demo/AppData/Roaming/EldenRing", source: "known", fileCount: 6, sizeBytes: 28_400_000, lastModified: now - 3600, editableCount: 1 },
   { id: "stardew-valley", name: "Stardew Valley", savePath: "C:/Users/demo/AppData/Roaming/StardewValley/Saves", source: "known", fileCount: 14, sizeBytes: 3_900_000, lastModified: now - 86400 * 2, editableCount: 2 },
   { id: "hollow-knight", name: "Hollow Knight", savePath: "C:/Users/demo/AppData/LocalLow/Team Cherry/Hollow Knight", source: "known", fileCount: 8, sizeBytes: 1_100_000, lastModified: now - 86400 * 9, editableCount: 0 },
+  { id: "old-quest", name: "Old Quest", savePath: "C:/Users/demo/Documents/Old Quest/Saves", source: "heuristic", fileCount: 0, sizeBytes: 0, lastModified: null, editableCount: 0, missing: true },
   { id: "my-indie", name: "Lantern Drift", savePath: "C:/Users/demo/Saved Games/Lantern Drift", source: "heuristic", fileCount: 3, sizeBytes: 220_000, lastModified: now - 86400 * 30, editableCount: 1 },
 ];
 const demoDoc: SaveDocument = {
@@ -99,6 +102,8 @@ const demo: Record<string, unknown> = {
   get_backups_dir: "C:/Users/demo/AppData/Roaming/com.savevault.app/backups",
   create_backup: { id: "20260929-120000_manuel.zip", path: "", gameId: "x", label: "manuel", createdAt: now, sizeBytes: 1_200_000 },
   list_backups: [],
+  delete_save: null,
+  delete_all_backups: 0,
   list_editable_files: [{ path: "demo/save.json", relative: "slot1/save.json", format: "json", sizeBytes: 4200, modified: now }],
   read_save_file: demoDoc,
   compare_with_backup: [{ path: ["player", "gold"], before: 9000, after: 12450 }],
@@ -115,6 +120,17 @@ export const createBackup = (game: DetectedGame, label: string, maxBackups: numb
 export const listBackups = (gameId: string) => call<BackupInfo[]>("list_backups", { gameId });
 export const deleteBackup = (gameId: string, backupId: string) =>
   call<void>("delete_backup", { gameId, backupId });
+export const deleteAllBackups = (gameId: string) => call<number>("delete_all_backups", { gameId });
+/** Supprime la sauvegarde complète du jeu. Avec `backupFirst`, un backup « avant suppression » est créé d'abord. */
+export const deleteSave = (game: DetectedGame, backupFirst: boolean, maxBackups: number) =>
+  call<void>("delete_save", {
+    gameId: game.id,
+    gameName: game.name,
+    source: game.source,
+    savePath: game.savePath,
+    backupFirst,
+    maxBackups,
+  });
 export const restoreBackup = (game: DetectedGame, backupId: string, maxBackups: number) =>
   call<void>("restore_backup", { gameId: game.id, backupId, savePath: game.savePath, maxBackups });
 export const importSave = (game: DetectedGame, sourcePath: string, maxBackups: number) =>

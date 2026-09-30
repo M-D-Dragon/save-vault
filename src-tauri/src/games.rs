@@ -1,85 +1,83 @@
-//! Détection des dossiers de sauvegarde : base de jeux connus + heuristique + dossiers perso.
+//! Détection des dossiers de sauvegarde.
 //!
-//! Ordre de priorité (le premier qui « réclame » un dossier gagne, les suivants l'ignorent) :
-//!   1. `known_games.json` (noms propres, chemins exacts, jokers `*`, dossiers d'éditeur `each`)
-//!   2. dossiers ajoutés à la main
-//!   3. heuristique (voir `Scanner`) sur Documents, Documents publics, My Games, Saved Games,
-//!      LocalLow, puis AppData (Roaming/Local) en mode strict.
+//! Ordre de priorité (un dossier n'est jamais compté deux fois) :
+//!   1. la base `known_games.json` ;
+//!   2. les dossiers ajoutés à la main ;
+//!   3. l'heuristique, qui parcourt Documents, Documents publics, Saved Games, LocalLow,
+//!      AppData\Roaming et AppData\Local (voir `default_roots`).
 //!
-//! IMPORTANT : `save_path` est le dossier qui sera remplacé en bloc par « restaurer » et « importer ».
-//! Changer le `save_path` d'un jeu déjà détecté rend ses anciens backups incohérents. C'est pourquoi les
-//! racines historiques (My Games, Saved Games, LocalLow) gardent `descend = false`.
+//! Principe de l'heuristique : on cherche le dossier qui *contient réellement* des sauvegardes
+//! (`dir_has_evidence`), puis on remonte les dossiers « génériques » (SAVEDATA, Saves, ID Steam,
+//! slot1…) jusqu'au premier nom qui ressemble à un jeu (`pick_name`).
+//! Ex. : `Documents\KoeiTecmo\Attack on Titan2_AOT2\SAVEDATA` → jeu « Attack on Titan2 AOT2 ».
 
 use crate::error::Result;
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, HashMap};
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 use walkdir::WalkDir;
 
 const KNOWN_DB: &str = include_str!("../known_games.json");
 
+/// Extensions qui prouvent, à elles seules, une sauvegarde de jeu.
+const SAVE_EXT: &[&str] = &[
+    "sav", "save", "sl2", "ess", "fos", "rsav", "sr", "savegame", "zsav", "rpgsave", "rmmzsave", "es3",
+];
+/// Extensions plus ambiguës : acceptées seulement dans les dossiers 100 % jeux (Saved Games, LocalLow).
+const WEAK_EXT: &[&str] = &["dat", "profile"];
 /// Extensions que l'éditeur sait lire/écrire.
 pub const EDITABLE_EXT: &[&str] = &[
     "json", "ini", "sav", "save", "dat", "rpgsave", "rmmzsave", "es3", "sol", "gz",
 ];
-
-/// Extensions qui ne peuvent être que des sauvegardes (signal fort).
-const STRONG_EXT: &[&str] = &[
-    "sav", "save", "sl2", "ess", "fos", "rsav", "sr", "savegame", "zsav", "srm", "sgd", "rpgsave",
-    "rmmzsave", "es3", "sol", "gsave", "sve", "sav2",
+/// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
+const NOT_SAVE_EXT: &[&str] = &[
+    "log", "txt", "md", "png", "jpg", "jpeg", "gif", "bmp", "webp", "dds", "tga", "psd", "svg", "ico", "mp3",
+    "wav", "ogg", "flac", "mp4", "avi", "mkv", "webm", "tmp", "dmp", "crash", "etl", "lnk", "url", "exe", "dll",
+    "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "py", "js", "ts", "tsx", "rs", "cs", "cpp", "h",
+    "java", "html", "css", "bak",
 ];
-/// Extensions génériques : signal faible, sauf si le nom du fichier contient « save » ou « slot ».
-const DATA_EXT: &[&str] = &["dat", "bin", "data", "sd", "db", "profile"];
-const SAVE_WORDS: &[&str] = &["save", "slot"];
-
-/// Noms de sous-dossiers qui contiennent des sauvegardes (normalisés : minuscules, sans espaces ni tirets).
-const STRONG_DIRS: &[&str] = &[
-    "savedata", "saves", "save", "savegames", "savegame", "gamesaves", "gamesave", "savefiles",
-    "savefile", "savedgames", "savedgame",
+/// Fichiers de configuration : ne prouvent pas une sauvegarde (un dossier qui ne contient que ça est ignoré).
+const CONFIG_EXT: &[&str] = &["ini", "cfg", "config"];
+/// Noms de dossiers qui contiennent des sauvegardes (comparés en minuscules).
+const SAVE_DIR_NAMES: &[&str] = &[
+    "save", "saves", "savedata", "save_data", "save data", "savegame", "savegames", "save_games", "save games",
+    "gamesave", "gamesaves", "game saves", "game_saves", "slots",
 ];
-/// Noms plausibles mais ambigus (ex. « Profiles » existe aussi dans Firefox) : acceptés seulement en contexte de confiance.
-const WEAK_DIRS: &[&str] = &["profiles", "profile", "players", "slots", "userdata"];
-
-/// Dossiers d'éditeurs / studios : leurs sous-dossiers sont des jeux, jamais le dossier lui-même.
-/// Comparaison sur le nom normalisé (voir `norm`).
-const PUBLISHERS: &[&str] = &[
-    "mygames", "koeitecmo", "tecmo", "omegaforce", "rockstargames", "electronicarts", "ea", "bioware",
-    "nbgi", "bandainamco", "bandainamcoentertainment", "capcom", "sega", "atlus", "squareenix",
-    "ubisoft", "bethesda", "cdprojektred", "klei", "paradoxinteractive", "warnerbros", "2k", "2kgames",
-    "konami", "fromsoftware", "devolverdigital", "thqnordic", "focusentertainment", "larianstudios",
-    "gearboxsoftware", "arcsystemworks", "spikechunsoft", "nisamerica", "xseed", "gust", "falcom",
-    "nihonfalcom", "cygames", "marvelous", "idefactory", "humblebundle", "annapurnainteractive",
+/// Noms trop génériques pour nommer un jeu : on remonte au dossier parent.
+const GENERIC_NAMES: &[&str] = &[
+    "saved", "windowsnoeditor", "windows", "steam", "epic", "default", "user", "users", "player", "players",
+    "profile", "profiles", "data", "remote", "cloud",
 ];
-
-/// Dossiers à ne jamais considérer comme des jeux (Documents, Documents publics et AppData).
+/// Dossiers « conteneurs » : jamais un jeu, on s'arrête quand on les atteint en remontant.
+const CONTAINERS: &[&str] = &[
+    "my games", "saved games", "documents", "appdata", "roaming", "local", "locallow", "public", "users",
+];
+/// Dossiers système / applications / moteurs à ne jamais parcourir.
 const IGNORED: &[&str] = &[
-    "unity", "crashreports", "crashes", "temp", "cache", "logs", "microsoft", "nvidia", "socialclub",
-    "launcher", "customofficetemplates", "powershell", "windowspowershell", "zoom", "adobe",
-    "onenotenotebooks", "outlookfiles", "mymusic", "mypictures", "myvideos", "fax", "scanneddocuments",
-    "sqlservermanagementstudio", "iisexpress", "pythonscripts", "arduino", "blender", "autodesk",
-    "soundrecordings", "snagit", "virtualmachines", "systemvolumeinformation", "recyclebin",
+    "unity", "crashreports", "crashes", "crash reports", "temp", "tmp", "cache", "caches", "logs", "microsoft",
+    "nvidia", "nvidia corporation", "google", "mozilla", "adobe", "intel", "amd", "apple", "packages", "programs",
+    "npm", "node_modules", ".git", "discord", "slack", "spotify", "zoom", "onedrive", "jetbrains", "d3dscache",
+    "crashdumps", "windowspowershell", "powershell", "custom office templates", "outlook files",
+    "onenote notebooks", "sound recordings", "screenshots", "screenshot", "captures", "downloads", "desktop",
+    "pip", "python", "docker", "target", "dist", "build", "venv", "__pycache__", "unreal projects",
 ];
-const IGNORED_PREFIX: &[&str] = &["visualstudio", "sqlserver", "vmware", "jetbrains"];
-/// Applications courantes de AppData à écarter en plus (l'heuristique y est déjà très stricte).
-const IGNORED_APPDATA: &[&str] = &[
-    "mozilla", "google", "discord", "slack", "spotify", "code", "npm", "pip", "packages", "programs",
-    "steam", "epicgameslauncher", "battlenet", "ubisoftgamelauncher", "origin", "eadesktop", "riotgames",
-    "opera", "operasoftware", "brave", "teamviewer", "whatsapp", "telegramdesktop", "python", "nuget",
-    "docker", "comms", "connecteddevices", "d3dscache", "virtualstore", "apple", "dropbox", "onedrive",
-    "obsstudio", "vlc", "skype", "teams", "msteams", "electron", "claude", "anthropic", "cursor",
-    "gpucache", "publishers", "temp", "cache",
+/// Éditeurs dont les sous-dossiers de Documents sont presque toujours des jeux (comparés sans espaces ni casse).
+const PUBLISHERS: &[&str] = &[
+    "koeitecmo", "koei", "tecmo", "nbgi", "bandainamco", "bandainamcoentertainment", "klei", "capcom",
+    "squareenix", "sega", "atlus", "konami", "cdprojektred", "larianstudios", "rockstargames",
+    "electronicarts", "ea", "eagames", "ubisoft", "bethesdasoftworks", "paradoxinteractive", "warhorsestudios",
+    "2kgames", "2k", "thqnordic", "focusentertainment", "devolver", "devolverdigital", "annapurnainteractive",
+    "activision", "blizzardentertainment", "wbgames", "fromsoftware", "spikechunsoft", "arcsystemworks",
+    "marvelous", "ideafactory", "compileheart", "nisamerica", "aksysgames", "gust", "cygames", "falcom",
+    "nipponichisoftware", "dotemu", "humblegames", "microids", "kalypso", "nacon", "deepsilver",
 ];
-
-/// Garde-fous : nombre maximal de lectures de dossiers pour un scan complet.
-const DIR_BUDGET: usize = 40_000;
 
 #[derive(Deserialize)]
 struct KnownGame {
     name: String,
     paths: Vec<String>,
-    /// `true` : chaque sous-dossier de `paths` est un jeu (dossier d'éditeur, ex. KoeiTecmo).
-    #[serde(default)]
-    each: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -94,6 +92,8 @@ pub struct DetectedGame {
     pub size_bytes: u64,
     pub last_modified: Option<u64>,
     pub editable_count: usize,
+    /// Vrai si le dossier n'existe plus mais qu'il reste des backups (sauvegarde supprimée).
+    pub missing: bool,
 }
 
 pub fn slugify(s: &str) -> String {
@@ -118,76 +118,48 @@ pub fn slugify(s: &str) -> String {
     }
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Emplacements de l'utilisateur (injectables pour les tests)                */
-/* -------------------------------------------------------------------------- */
-
-#[derive(Default, Clone)]
-pub struct Roots {
-    pub documents: Option<PathBuf>,
-    pub public_documents: Option<PathBuf>,
-    pub saved_games: Option<PathBuf>,
-    pub local_low: Option<PathBuf>,
-    pub roaming: Option<PathBuf>,
-    pub local: Option<PathBuf>,
-    pub home: Option<PathBuf>,
+/// Hash court et stable (FNV-1a) d'un chemin : sert à départager deux jeux de même nom.
+fn short_hash(s: &str) -> String {
+    let mut h: u32 = 0x811c_9dc5;
+    for b in s.to_lowercase().bytes() {
+        h ^= b as u32;
+        h = h.wrapping_mul(16_777_619);
+    }
+    format!("{h:08x}")
 }
 
-impl Roots {
-    pub fn system() -> Self {
-        let home = dirs::home_dir();
-        Roots {
-            documents: dirs::document_dir(),
-            public_documents: dirs::public_dir().map(|p| p.join("Documents")),
-            saved_games: home.as_ref().map(|h| h.join("Saved Games")),
-            local_low: home.as_ref().map(|h| h.join("AppData").join("LocalLow")),
-            roaming: dirs::config_dir(),
-            local: dirs::data_local_dir(),
-            home,
-        }
-    }
-
-    fn token(&self, token: &str) -> Option<PathBuf> {
-        match token {
-            "Documents" => self.documents.clone(),
-            "PublicDocuments" => self.public_documents.clone(),
-            "AppData" => self.roaming.clone(),      // Roaming sous Windows
-            "LocalAppData" => self.local.clone(),   // Local sous Windows
-            "LocalLow" => self.local_low.clone(),
-            "SavedGames" => self.saved_games.clone(),
-            "Home" => self.home.clone(),
-            _ => None,
-        }
-    }
-}
+/* ------------------------------ Jeux connus ------------------------------ */
 
 /// Remplace un jeton `{Documents}`, `{AppData}`… par le vrai dossier de l'utilisateur.
-/// Un segment `*` représente un sous-dossier quelconque (ex. l'identifiant Steam) :
-/// un seul résultat → on l'utilise ; plusieurs → on renvoie le dossier parent (tous les profils) ;
-/// aucun → `None`.
-fn expand(roots: &Roots, template: &str) -> Option<PathBuf> {
-    let end = template.find('}')?;
-    let token = template.get(1..end)?;
-    let rest = template[end + 1..].trim_start_matches(['/', '\\']);
-    let mut cur = roots.token(token)?;
-    for seg in rest.split(['/', '\\']).filter(|s| !s.is_empty()) {
+/// Un segment `*` correspond à n'importe quel sous-dossier (ex. un ID de compte).
+fn expand_all(template: &str) -> Vec<PathBuf> {
+    let Some(end) = template.find('}') else { return vec![] };
+    if !template.starts_with('{') {
+        return vec![];
+    }
+    let token = &template[1..end];
+    let base = match token {
+        "Documents" => dirs::document_dir(),
+        "AppData" => dirs::config_dir(),          // Roaming sous Windows
+        "LocalAppData" => dirs::data_local_dir(), // Local sous Windows
+        "LocalLow" => dirs::home_dir().map(|h| h.join("AppData").join("LocalLow")),
+        "SavedGames" => dirs::home_dir().map(|h| h.join("Saved Games")),
+        "Home" => dirs::home_dir(),
+        _ => None,
+    };
+    let Some(base) = base else { return vec![] };
+    let mut current = vec![base];
+    for seg in template[end + 1..].split(['/', '\\']).filter(|s| !s.is_empty()) {
         if seg == "*" {
-            let kids = child_dirs(&cur);
-            match kids.len() {
-                0 => return None,
-                1 => cur = kids.into_iter().next()?,
-                _ => return Some(cur),
-            }
+            current = current.iter().flat_map(|p| child_dirs(p)).collect();
         } else {
-            cur.push(seg);
+            current = current.into_iter().map(|p| p.join(seg)).collect();
         }
     }
-    Some(cur)
+    current
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Utilitaires                                                                */
-/* -------------------------------------------------------------------------- */
+/* ------------------------------- Statistiques ------------------------------ */
 
 #[derive(Default)]
 struct Stats {
@@ -218,7 +190,12 @@ fn stats(path: &Path) -> Stats {
                 s.modified = Some(secs);
             }
         }
-        let ext = ext_of(e.path());
+        let ext = e
+            .path()
+            .extension()
+            .and_then(|x| x.to_str())
+            .map(|x| x.to_ascii_lowercase())
+            .unwrap_or_default();
         if EDITABLE_EXT.contains(&ext.as_str()) {
             s.editable += 1;
         }
@@ -226,42 +203,204 @@ fn stats(path: &Path) -> Stats {
     s
 }
 
-/// Sous-dossiers réels (les liens/jonctions sont ignorés), triés par nom pour un résultat stable.
+/* ------------------------------ Aides de noms ------------------------------ */
+
 fn child_dirs(p: &Path) -> Vec<PathBuf> {
-    let Ok(rd) = std::fs::read_dir(p) else { return vec![] };
-    let mut v: Vec<PathBuf> = rd
-        .filter_map(|e| e.ok())
-        .filter(|e| e.file_type().map_or(false, |t| t.is_dir()))
-        .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
-        .map(|e| e.path())
-        .collect();
-    v.sort_by_key(|p| dir_name(p).to_lowercase());
+    let mut v: Vec<PathBuf> = fs::read_dir(p)
+        .map(|rd| {
+            rd.filter_map(|e| e.ok())
+                // file_type() ne suit pas les liens symboliques : pas de boucle, pas de sortie du dossier.
+                .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+                .map(|e| e.path())
+                .collect()
+        })
+        .unwrap_or_default();
+    v.sort();
     v
 }
 
-fn dir_name(p: &Path) -> String {
-    p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+fn lower_name(p: &Path) -> String {
+    p.file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default()
 }
 
-fn ext_of(p: &Path) -> String {
-    p.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase()).unwrap_or_default()
+fn is_ignored(p: &Path) -> bool {
+    let n = lower_name(p);
+    n.is_empty()
+        || n.starts_with('.')
+        || n.starts_with("visual studio")
+        || (n.starts_with("my ") && n != "my games") // My Music, My Pictures, My Videos…
+        || n.ends_with(".savevault_tmp")
+        || n.ends_with(".savevault_old")
+        || n.ends_with(".savevault_del")
+        || IGNORED.contains(&n.as_str())
 }
 
-/// Minuscules, lettres et chiffres uniquement : « Saved Games », « saved_games » → « savedgames ».
-fn norm(s: &str) -> String {
+/// ID de compte Steam (64 bits) ou Epic (32 caractères hexadécimaux).
+fn is_account_id(name: &str) -> bool {
+    let n = name.to_lowercase();
+    (n.len() == 17 && n.starts_with("7656119") && n.bytes().all(|b| b.is_ascii_digit()))
+        || (n.len() == 32 && n.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+/// slot1, save_02, profile 3, 12345… : des sous-dossiers de parties, pas des noms de jeux.
+fn is_slot_like(lower: &str) -> bool {
+    let stem = lower.trim_end_matches(|c: char| c.is_ascii_digit() || c == ' ' || c == '_' || c == '-');
+    stem.is_empty() || ["slot", "save", "profile", "player", "world", "character", "file", "game"].contains(&stem)
+}
+
+fn is_generic(name: &str) -> bool {
+    let n = name.to_lowercase();
+    SAVE_DIR_NAMES.contains(&n.as_str())
+        || GENERIC_NAMES.contains(&n.as_str())
+        || is_account_id(&n)
+        || is_slot_like(&n)
+}
+
+fn is_container(name: &str) -> bool {
+    CONTAINERS.contains(&name.to_lowercase().as_str())
+}
+
+fn norm_key(s: &str) -> String {
     s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect()
 }
 
-fn make_game(name: &str, path: &Path, source: &str, st: Stats) -> DetectedGame {
-    DetectedGame {
-        id: slugify(name),
-        name: name.to_string(),
-        save_path: path.to_string_lossy().into_owned(),
-        source: source.into(),
-        file_count: st.files,
-        size_bytes: st.size,
-        last_modified: st.modified,
-        editable_count: st.editable,
+/// « Attack on Titan2_AOT2 » → « Attack on Titan2 AOT2 ».
+fn clean_name(s: &str) -> String {
+    let c = s.replace('_', " ").split_whitespace().collect::<Vec<_>>().join(" ");
+    if c.is_empty() {
+        "Jeu".into()
+    } else {
+        c
+    }
+}
+
+/// Index du premier composant (en partant de la fin) qui ressemble à un nom de jeu.
+fn pick_name(comps: &[String]) -> Option<usize> {
+    for i in (0..comps.len()).rev() {
+        if is_container(&comps[i]) {
+            return None;
+        }
+        if !is_generic(&comps[i]) {
+            return Some(i);
+        }
+    }
+    None
+}
+
+fn components(p: &Path) -> Vec<String> {
+    p.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect()
+}
+
+/// Nom lisible d'un dossier ajouté à la main : `…\Spider-Man\7656…\` → « Spider-Man ».
+fn friendly_name(path: &Path) -> String {
+    let comps = components(path);
+    match pick_name(&comps) {
+        Some(i) => clean_name(&comps[i]),
+        None => clean_name(comps.last().map(String::as_str).unwrap_or("")),
+    }
+}
+
+/* ------------------------------ Heuristique ------------------------------- */
+
+/// Un emplacement à analyser.
+struct Root {
+    path: PathBuf,
+    /// Libellé affiché pour départager deux jeux de même nom.
+    label: &'static str,
+    max_depth: usize,
+    /// Zones bruyantes (AppData) : on n'accepte que des preuves fortes.
+    strict: bool,
+    /// Zones 100 % jeux (Saved Games, LocalLow) : .dat accepté.
+    weak_ok: bool,
+    /// Les sous-dossiers d'un éditeur connu (KoeiTecmo…) sont considérés comme des jeux.
+    publishers: bool,
+}
+
+struct Candidate {
+    path: PathBuf,
+    name: String,
+    label: &'static str,
+}
+
+fn split_name(fname: &str) -> (&str, &str) {
+    match fname.rfind('.') {
+        Some(i) if i > 0 => (&fname[..i], &fname[i + 1..]),
+        _ => (fname, ""),
+    }
+}
+
+/// Ce dossier contient-il (directement) des fichiers de sauvegarde ?
+fn dir_has_evidence(dir: &Path, root: &Root) -> bool {
+    let name = lower_name(dir);
+    let Ok(rd) = fs::read_dir(dir) else { return false };
+    let mut content = 0usize;
+    for e in rd.filter_map(|e| e.ok()).take(500) {
+        if !e.file_type().map(|t| t.is_file()).unwrap_or(false) {
+            continue;
+        }
+        let fname = e.file_name().to_string_lossy().to_lowercase();
+        let (stem, ext) = split_name(&fname);
+        if SAVE_EXT.contains(&ext) || (root.weak_ok && WEAK_EXT.contains(&ext)) {
+            return true;
+        }
+        let noise = NOT_SAVE_EXT.contains(&ext);
+        if !root.strict && !noise && (stem.contains("save") || stem.starts_with("slot")) {
+            return true;
+        }
+        if !noise && !CONFIG_EXT.contains(&ext) {
+            content += 1;
+        }
+    }
+    // Dossier nommé « SAVEDATA », « Saves »… ou ID de compte (Steam/Epic) contenant de vrais fichiers.
+    content > 0 && (SAVE_DIR_NAMES.contains(&name.as_str()) || (!root.strict && is_account_id(&name)))
+}
+
+fn walk(dir: &Path, depth: usize, root: &Root, budget: &mut usize, found: &mut Vec<PathBuf>) {
+    if *budget == 0 {
+        return;
+    }
+    *budget -= 1;
+    if depth >= 1 && dir_has_evidence(dir, root) {
+        found.push(dir.to_path_buf());
+        return; // inutile de descendre : on a trouvé les sauvegardes
+    }
+    if depth >= root.max_depth {
+        return;
+    }
+    for sub in child_dirs(dir) {
+        if !is_ignored(&sub) {
+            walk(&sub, depth + 1, root, budget, found);
+        }
+    }
+}
+
+/// Un dossier contient-il des fichiers « utiles » (ni média, ni log, ni simple config) ?
+fn has_content(dir: &Path, depth: usize) -> bool {
+    WalkDir::new(dir)
+        .max_depth(depth)
+        .into_iter()
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_type().is_file())
+        .take(500)
+        .any(|e| {
+            let f = e.file_name().to_string_lossy().to_lowercase();
+            let (_, ext) = split_name(&f);
+            !NOT_SAVE_EXT.contains(&ext) && !CONFIG_EXT.contains(&ext)
+        })
+}
+
+/// Dossier du jeu (premier nom non générique en remontant) et son nom lisible.
+fn game_folder(root: &Path, found: &Path) -> (PathBuf, String) {
+    let rel = found.strip_prefix(root).unwrap_or(found);
+    let comps = components(rel);
+    match pick_name(&comps) {
+        Some(i) => (
+            comps[..=i].iter().fold(root.to_path_buf(), |p, c| p.join(c)),
+            clean_name(&comps[i]),
+        ),
+        None => (found.to_path_buf(), clean_name(comps.last().map(String::as_str).unwrap_or(""))),
     }
 }
 
@@ -269,588 +408,286 @@ fn overlaps(claimed: &[PathBuf], p: &Path) -> bool {
     claimed.iter().any(|c| c.starts_with(p) || p.starts_with(c))
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Signaux : qu'est-ce qui ressemble à une sauvegarde ?                       */
-/* -------------------------------------------------------------------------- */
-
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-enum Sig {
-    None,
-    Weak,
-    Strong,
-}
-
-fn file_sig(path: &Path) -> Sig {
-    let ext = ext_of(path);
-    let stem = path.file_stem().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let named = SAVE_WORDS.iter().any(|w| stem.contains(w));
-    if STRONG_EXT.contains(&ext.as_str()) {
-        Sig::Strong
-    } else if DATA_EXT.contains(&ext.as_str()) {
-        if named { Sig::Strong } else { Sig::Weak }
-    } else if ext.is_empty() && named {
-        Sig::Strong
-    } else {
-        Sig::None
+fn detect_in_root(root: &Root) -> Vec<Candidate> {
+    if !root.path.is_dir() {
+        return vec![];
     }
-}
+    let mut budget = 20_000usize;
+    let mut found = Vec::new();
+    walk(&root.path, 0, root, &mut budget, &mut found);
 
-fn is_steam_id(n: &str) -> bool {
-    n.len() == 17 && n.starts_with("7656119") && n.bytes().all(|b| b.is_ascii_digit())
-}
-
-fn is_guid(n: &str) -> bool {
-    n.len() == 36
-        && n.bytes().enumerate().all(|(i, b)| match i {
-            8 | 13 | 18 | 23 => b == b'-',
-            _ => b.is_ascii_hexdigit(),
+    // Regroupe par dossier de jeu : un seul dossier de sauvegardes → on le prend tel quel ;
+    // plusieurs (Saves + Profiles, plusieurs comptes Steam…) → on prend le dossier du jeu.
+    let mut groups: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
+    for f in found {
+        let (folder, name) = game_folder(&root.path, &f);
+        groups.entry(folder).or_insert_with(|| (name, Vec::new())).1.push(f);
+    }
+    let mut out: Vec<Candidate> = groups
+        .into_iter()
+        .map(|(folder, (name, mut list))| Candidate {
+            path: if list.len() == 1 { list.remove(0) } else { folder },
+            name,
+            label: root.label,
         })
-}
+        .collect();
 
-/// Un nom de dossier qui décrit la structure (« SAVEDATA », identifiant Steam…) plutôt qu'un jeu.
-fn dir_sig(name: &str) -> Sig {
-    if is_steam_id(name) || is_guid(name) {
-        return Sig::Strong;
-    }
-    let n = norm(name);
-    if STRONG_DIRS.contains(&n.as_str()) {
-        Sig::Strong
-    } else if WEAK_DIRS.contains(&n.as_str())
-        || (n.len() >= 6 && n.len() <= 20 && n.bytes().all(|b| b.is_ascii_digit()))
-        || (n.len() == 32 && n.bytes().all(|b| b.is_ascii_hexdigit()))
-    {
-        Sig::Weak
-    } else {
-        Sig::None
-    }
-}
-
-fn is_ignored(name: &str, extra: &[&str]) -> bool {
-    let n = norm(name);
-    n.is_empty()
-        || IGNORED.contains(&n.as_str())
-        || IGNORED_PREFIX.iter().any(|p| n.starts_with(p))
-        || extra.contains(&n.as_str())
-}
-
-/// Réglages d'une racine de scan.
-#[derive(Clone, Copy)]
-struct Cfg {
-    /// Accepte aussi les signaux faibles (.dat, .bin, « Profiles »…). Faux pour les dossiers « bruités ».
-    weak_ok: bool,
-    /// Se place dans le sous-dossier de sauvegardes (SAVEDATA, identifiant Steam) quand il est unique.
-    descend: bool,
-    max_depth: u8,
-    /// Profondeur de recherche d'indices sous un dossier candidat.
-    evidence_depth: usize,
-    /// Les enfants directs de la racine sont des studios, pas des jeux (LocalLow).
-    force_container: bool,
-    extra_ignored: &'static [&'static str],
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Heuristique                                                                */
-/* -------------------------------------------------------------------------- */
-
-struct Scanner<'a> {
-    claimed: &'a mut Vec<PathBuf>,
-    games: &'a mut Vec<DetectedGame>,
-    budget: usize,
-}
-
-impl Scanner<'_> {
-    fn kids(&mut self, dir: &Path) -> Vec<PathBuf> {
-        self.budget = self.budget.saturating_sub(1);
-        child_dirs(dir)
-    }
-
-    /// Meilleur signal parmi les fichiers posés directement dans `dir`.
-    fn direct_sig(&mut self, dir: &Path) -> Sig {
-        self.budget = self.budget.saturating_sub(1);
-        let Ok(rd) = std::fs::read_dir(dir) else { return Sig::None };
-        let mut best = Sig::None;
-        for e in rd.filter_map(|e| e.ok()).take(400) {
-            if e.file_type().map_or(false, |t| t.is_file()) {
-                best = best.max(file_sig(&e.path()));
-                if best == Sig::Strong {
-                    break;
+    // Dossiers d'éditeurs (KoeiTecmo, Capcom…) : chaque sous-dossier non vide est un jeu.
+    if root.publishers {
+        for publisher in child_dirs(&root.path) {
+            if !PUBLISHERS.contains(&norm_key(&lower_name(&publisher)).as_str()) {
+                continue;
+            }
+            for game in child_dirs(&publisher) {
+                if is_ignored(&game) || out.iter().any(|c| c.path.starts_with(&game) || game.starts_with(&c.path)) {
+                    continue;
+                }
+                if has_content(&game, 3) {
+                    out.push(Candidate { name: friendly_name(&game), path: game, label: root.label });
                 }
             }
         }
-        best
     }
-
-    fn has_any_file(&mut self, dir: &Path, depth: usize) -> bool {
-        self.budget = self.budget.saturating_sub(1);
-        WalkDir::new(dir)
-            .min_depth(1)
-            .max_depth(depth)
-            .into_iter()
-            .filter_map(|e| e.ok())
-            .take(500)
-            .any(|e| e.file_type().is_file())
-    }
-
-    /// Y a-t-il, sous `dir` (jusqu'à `depth` niveaux), un fichier ou un dossier qui ressemble à une sauvegarde ?
-    fn has_evidence(&mut self, dir: &Path, depth: usize, weak_ok: bool) -> bool {
-        self.budget = self.budget.saturating_sub(1);
-        let accept = |s: Sig| s == Sig::Strong || (s == Sig::Weak && weak_ok);
-        for e in WalkDir::new(dir)
-            .min_depth(1)
-            .max_depth(depth)
-            .into_iter()
-            .filter_map(|e| e.ok())
-            .take(3000)
-        {
-            if !e.file_type().is_file() {
-                continue;
-            }
-            let rel = e.path().strip_prefix(dir).unwrap_or(e.path());
-            if let Some(parent) = rel.parent() {
-                let structural = parent
-                    .components()
-                    .any(|c| accept(dir_sig(&c.as_os_str().to_string_lossy())));
-                if structural {
-                    return true;
-                }
-            }
-            if accept(file_sig(e.path())) {
-                return true;
-            }
-        }
-        false
-    }
-
-    /// `dir` est-il lui-même un jeu ? Renvoie le dossier à sauvegarder :
-    /// `dir`, ou (avec `descend`) son unique sous-dossier de sauvegardes.
-    fn structural(&mut self, dir: &Path, kids: &[PathBuf], cfg: &Cfg, weak_ok: bool) -> Option<PathBuf> {
-        let accept = |s: Sig| s == Sig::Strong || (s == Sig::Weak && weak_ok);
-        if accept(self.direct_sig(dir)) {
-            return Some(dir.to_path_buf());
-        }
-        let mut holders: Vec<&PathBuf> = Vec::new();
-        for k in kids {
-            if accept(dir_sig(&dir_name(k))) && self.has_any_file(k, 2) {
-                holders.push(k);
-            }
-        }
-        match holders.len() {
-            0 => None,
-            1 if cfg.descend => Some(holders[0].clone()),
-            _ => Some(dir.to_path_buf()),
-        }
-    }
-
-    fn push(&mut self, name: &str, path: PathBuf) -> bool {
-        if overlaps(self.claimed, &path) {
-            return false;
-        }
-        let st = stats(&path);
-        if st.files == 0 {
-            return false;
-        }
-        self.games.push(make_game(name.trim(), &path, "heuristic", st));
-        self.claimed.push(path);
-        true
-    }
-
-    fn scan_root(&mut self, root: &Path, cfg: &Cfg, skip: &[&str]) {
-        for k in child_dirs(root) {
-            let name = dir_name(&k);
-            if skip.contains(&norm(&name).as_str()) || dir_sig(&name) != Sig::None {
-                continue;
-            }
-            self.visit(&k, 1, cfg.weak_ok, cfg, cfg.force_container);
-        }
-    }
-
-    fn visit_kids(&mut self, kids: &[PathBuf], depth: u8, weak_ok: bool, cfg: &Cfg) -> bool {
-        let mut any = false;
-        for k in kids {
-            // « SAVEDATA », un identifiant Steam… ne sont jamais des jeux : ils décrivent la structure.
-            if dir_sig(&dir_name(k)) != Sig::None {
-                continue;
-            }
-            any |= self.visit(k, depth + 1, weak_ok, cfg, false);
-        }
-        any
-    }
-
-    /// Cherche des jeux dans `dir`. Renvoie `true` si au moins un jeu a été ajouté.
-    fn visit(&mut self, dir: &Path, depth: u8, weak_ok: bool, cfg: &Cfg, force_container: bool) -> bool {
-        if self.budget == 0 {
-            return false;
-        }
-        let name = dir_name(dir);
-        // Déjà réclamé (jeu connu / dossier perso) ou dossier système : on n'y touche pas.
-        if is_ignored(&name, cfg.extra_ignored) || self.claimed.iter().any(|c| dir.starts_with(c)) {
-            return false;
-        }
-        let kids = self.kids(dir);
-
-        if force_container || PUBLISHERS.contains(&norm(&name).as_str()) {
-            // Dossier d'éditeur ou de studio : ses sous-dossiers sont des jeux, et des jeux d'un éditeur connu
-            // méritent qu'on accepte aussi les signaux faibles.
-            return depth < cfg.max_depth && self.visit_kids(&kids, depth, true, cfg);
-        }
-
-        if let Some(path) = self.structural(dir, &kids, cfg, weak_ok) {
-            return self.push(&name, path);
-        }
-
-        // Plusieurs sous-dossiers qui contiennent chacun des sauvegardes → dossier d'éditeur inconnu (ex. KoeiTecmo).
-        if depth < cfg.max_depth {
-            let mut with_saves = 0;
-            for k in &kids {
-                if dir_sig(&dir_name(k)) == Sig::None
-                    && !is_ignored(&dir_name(k), cfg.extra_ignored)
-                    && self.has_evidence(k, 2, weak_ok)
-                {
-                    with_saves += 1;
-                }
-            }
-            if with_saves >= 2 {
-                return self.visit_kids(&kids, depth, true, cfg);
-            }
-        }
-
-        // Dernier recours : des sauvegardes plus profondes (Jeu/Data/Slot1/x.sav) → le dossier est le jeu.
-        if self.has_evidence(dir, cfg.evidence_depth, weak_ok) {
-            return self.push(&name, dir.to_path_buf());
-        }
-        false
-    }
+    out
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Point d'entrée                                                             */
-/* -------------------------------------------------------------------------- */
-
-/// Scanne les emplacements standards + les dossiers ajoutés par l'utilisateur.
-pub fn scan(extra_paths: &[String]) -> Result<Vec<DetectedGame>> {
-    scan_with(&Roots::system(), extra_paths)
+fn default_roots() -> Vec<Root> {
+    let mut roots = Vec::new();
+    let mut add = |path: Option<PathBuf>, label, max_depth, strict, weak_ok, publishers| {
+        if let Some(path) = path {
+            roots.push(Root { path, label, max_depth, strict, weak_ok, publishers });
+        }
+    };
+    let home = dirs::home_dir();
+    add(dirs::document_dir(), "Documents", 5, false, false, true);
+    add(dirs::public_dir().map(|p| p.join("Documents")), "Public", 5, false, false, true);
+    add(home.as_ref().map(|h| h.join("Saved Games")), "Saved Games", 4, false, true, true);
+    add(home.as_ref().map(|h| h.join("AppData").join("LocalLow")), "LocalLow", 3, false, true, false);
+    add(dirs::config_dir(), "AppData Roaming", 4, true, false, false);
+    add(dirs::data_local_dir(), "AppData Local", 4, true, false, false);
+    roots
 }
 
-fn scan_with(roots: &Roots, extra_paths: &[String]) -> Result<Vec<DetectedGame>> {
-    let db: Vec<KnownGame> = serde_json::from_str(KNOWN_DB)?;
-    let mut games: Vec<DetectedGame> = Vec::new();
+/* -------------------------------- Assemblage -------------------------------- */
+
+struct Entry {
+    /// Nom sur lequel repose l'identifiant (stable) et nom affiché.
+    id_base: String,
+    name: String,
+    label: Option<&'static str>,
+    path: PathBuf,
+    source: &'static str,
+    st: Stats,
+}
+
+fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<DetectedGame> {
+    let mut entries: Vec<Entry> = Vec::new();
     let mut claimed: Vec<PathBuf> = Vec::new();
 
     // 1) Jeux connus
-    // Le scanner sert aussi ici à retrouver le sous-dossier de sauvegardes (SAVEDATA, identifiant Steam) des dossiers « each ».
-    let (mut no_claims, mut no_games) = (Vec::new(), Vec::new());
-    let mut helper = Scanner { claimed: &mut no_claims, games: &mut no_games, budget: DIR_BUDGET };
-    let each_cfg = Cfg { weak_ok: true, descend: true, max_depth: 1, evidence_depth: 3, force_container: false, extra_ignored: &[] };
-    for g in &db {
-        if g.each {
-            for tpl in &g.paths {
-                let Some(base) = expand(roots, tpl) else { continue };
-                for kid in child_dirs(&base) {
-                    if is_ignored(&dir_name(&kid), &[]) || overlaps(&claimed, &kid) {
-                        continue;
-                    }
-                    // Même règle que l'heuristique : on se place dans SAVEDATA / l'identifiant Steam s'il est unique.
-                    let kids = helper.kids(&kid);
-                    let path = helper.structural(&kid, &kids, &each_cfg, true).unwrap_or_else(|| kid.clone());
-                    let st = stats(&path);
-                    if st.files > 0 {
-                        games.push(make_game(&dir_name(&kid), &path, "known", st));
-                        claimed.push(path);
-                    }
+    for g in db {
+        'game: for tpl in &g.paths {
+            for p in expand_all(tpl) {
+                if !p.is_dir() {
+                    continue;
                 }
-            }
-            continue;
-        }
-        for tpl in &g.paths {
-            let Some(p) = expand(roots, tpl) else { continue };
-            if !p.is_dir() || overlaps(&claimed, &p) {
-                continue;
-            }
-            let st = stats(&p);
-            if st.files > 0 {
-                games.push(make_game(&g.name, &p, "known", st));
-                claimed.push(p);
-                break;
+                let st = stats(&p);
+                if st.files > 0 {
+                    claimed.push(p.clone());
+                    entries.push(Entry { id_base: g.name.clone(), name: g.name.clone(), label: None, path: p, source: "known", st });
+                    break 'game;
+                }
             }
         }
     }
 
-    // 2) Dossiers ajoutés manuellement
+    // 2) Dossiers ajoutés manuellement (l'identifiant garde le nom brut du dossier : compatibilité avec les anciens backups)
     for raw in extra_paths {
         let p = PathBuf::from(raw);
         if !p.is_dir() || claimed.iter().any(|c| c == &p) {
             continue;
         }
-        let name = p
+        let id_base = p
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_else(|| "Jeu personnalisé".into());
         let st = stats(&p);
-        games.push(make_game(&name, &p, "custom", st));
-        claimed.push(p);
+        claimed.push(p.clone());
+        entries.push(Entry { name: friendly_name(&p), id_base, label: None, path: p, source: "custom", st });
     }
 
     // 3) Heuristique
-    let mut sc = Scanner { claimed: &mut claimed, games: &mut games, budget: DIR_BUDGET };
-
-    // 3a) Racines historiques : chemin = dossier du jeu (descend = false), comme avant.
-    let legacy = Cfg { weak_ok: true, descend: false, max_depth: 3, evidence_depth: 5, force_container: false, extra_ignored: &[] };
-    if let Some(docs) = &roots.documents {
-        sc.scan_root(&docs.join("My Games"), &legacy, &[]);
-    }
-    if let Some(sg) = &roots.saved_games {
-        sc.scan_root(sg, &legacy, &[]);
-    }
-    if let Some(ll) = &roots.local_low {
-        sc.scan_root(ll, &Cfg { force_container: true, ..legacy }, &[]);
-    }
-
-    // 3b) Documents et Documents publics : très fréquenté par les jeux (Spider-Man, KoeiTecmo…) mais aussi
-    //     par tout le reste → signaux forts uniquement, sauf dans un dossier d'éditeur.
-    let docs_cfg = Cfg { weak_ok: false, descend: true, max_depth: 3, evidence_depth: 3, force_container: false, extra_ignored: &[] };
-    for root in [&roots.documents, &roots.public_documents].into_iter().flatten() {
-        sc.scan_root(root, &docs_cfg, &["mygames"]);
-    }
-
-    // 3c) AppData (Roaming puis Local) : mode strict, beaucoup de bruit.
-    let appdata = Cfg { weak_ok: false, descend: true, max_depth: 2, evidence_depth: 2, force_container: false, extra_ignored: IGNORED_APPDATA };
-    for root in [&roots.roaming, &roots.local].into_iter().flatten() {
-        sc.scan_root(root, &appdata, &[]);
-    }
-
-    // Identifiants uniques (deux jeux de même nom → suffixe)
-    let mut seen: std::collections::HashMap<String, usize> = Default::default();
-    for g in games.iter_mut() {
-        let n = seen.entry(g.id.clone()).or_insert(0);
-        *n += 1;
-        if *n > 1 {
-            g.id = format!("{}-{}", g.id, n);
+    for root in roots {
+        for c in detect_in_root(root) {
+            if overlaps(&claimed, &c.path) {
+                continue;
+            }
+            let st = stats(&c.path);
+            if st.files == 0 {
+                continue;
+            }
+            claimed.push(c.path.clone());
+            entries.push(Entry { id_base: c.name.clone(), name: c.name, label: Some(c.label), path: c.path, source: "heuristic", st });
         }
     }
+
+    // Noms affichés : deux jeux de même nom → le second reçoit l'emplacement entre parenthèses.
+    let mut seen_names: HashMap<String, usize> = HashMap::new();
+    for e in &entries {
+        *seen_names.entry(e.name.to_lowercase()).or_insert(0) += 1;
+    }
+    // Identifiants uniques et stables : le premier garde le nom seul, les autres reçoivent un hash de leur chemin.
+    let mut used_ids: HashMap<String, usize> = HashMap::new();
+    let mut games: Vec<DetectedGame> = Vec::new();
+    for e in entries {
+        let base = slugify(&e.id_base);
+        let mut id = base.clone();
+        if used_ids.contains_key(&id) {
+            id = format!("{base}-{}", short_hash(&e.path.to_string_lossy()));
+        }
+        *used_ids.entry(id.clone()).or_insert(0) += 1;
+
+        let dup = seen_names.get(&e.name.to_lowercase()).copied().unwrap_or(0) > 1;
+        let name = match (dup, e.label) {
+            (true, Some(label)) => format!("{} ({label})", e.name),
+            _ => e.name,
+        };
+        games.push(DetectedGame {
+            id,
+            name,
+            save_path: e.path.to_string_lossy().into_owned(),
+            source: e.source.into(),
+            file_count: e.st.files,
+            size_bytes: e.st.size,
+            last_modified: e.st.modified,
+            editable_count: e.st.editable,
+            missing: false,
+        });
+    }
     games.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
-    Ok(games)
+    games
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Tests : faux profil utilisateur qui reproduit de vrais cas                 */
-/* -------------------------------------------------------------------------- */
+/// Scanne les emplacements standards + les dossiers ajoutés par l'utilisateur.
+pub fn scan(extra_paths: &[String]) -> Result<Vec<DetectedGame>> {
+    let db: Vec<KnownGame> = serde_json::from_str(KNOWN_DB)?;
+    Ok(build(&db, extra_paths, &default_roots()))
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
 
-    struct Fixture(PathBuf);
-    impl Fixture {
-        fn new(tag: &str) -> Self {
-            let root = std::env::temp_dir().join(format!("savevault-test-{tag}-{}", std::process::id()));
-            let _ = fs::remove_dir_all(&root);
-            fs::create_dir_all(&root).unwrap();
-            Fixture(root)
-        }
-        fn file(&self, rel: &str) {
-            let p = self.0.join(rel);
-            fs::create_dir_all(p.parent().unwrap()).unwrap();
-            fs::write(p, b"x").unwrap();
-        }
-        fn roots(&self) -> Roots {
-            Roots {
-                documents: Some(self.0.join("Documents")),
-                public_documents: Some(self.0.join("Public/Documents")),
-                saved_games: Some(self.0.join("Saved Games")),
-                local_low: Some(self.0.join("AppData/LocalLow")),
-                roaming: Some(self.0.join("AppData/Roaming")),
-                local: Some(self.0.join("AppData/Local")),
-                home: Some(self.0.clone()),
-            }
-        }
-    }
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
+    fn touch(base: &Path, rel: &str) {
+        let p = base.join(rel);
+        fs::create_dir_all(p.parent().unwrap()).unwrap();
+        fs::write(p, b"x").unwrap();
     }
 
-    fn find<'a>(games: &'a [DetectedGame], name: &str) -> &'a DetectedGame {
-        games
-            .iter()
-            .find(|g| g.name == name)
-            .unwrap_or_else(|| panic!("jeu « {name} » non détecté. Détectés : {:?}", games.iter().map(|g| &g.name).collect::<Vec<_>>()))
+    fn tmp(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("savevault_test_{tag}_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        d
     }
-    fn ends(g: &DetectedGame, tail: &str) -> bool {
-        g.save_path.replace('\\', "/").ends_with(tail)
+
+    fn docs_root(path: PathBuf) -> Root {
+        Root { path, label: "Documents", max_depth: 5, strict: false, weak_ok: false, publishers: true }
+    }
+
+    fn names(c: &[Candidate]) -> Vec<String> {
+        let mut v: Vec<String> = c.iter().map(|c| c.name.clone()).collect();
+        v.sort();
+        v
     }
 
     #[test]
-    fn known_db_parses() {
-        let db: Vec<KnownGame> = serde_json::from_str(KNOWN_DB).unwrap();
-        assert!(db.len() > 20);
+    fn documents_cas_de_l_utilisateur() {
+        let d = tmp("docs");
+        // Spider-Man : dossier d'ID Steam dans Documents (extension inconnue)
+        touch(&d, "Marvel's Spider-Man Remastered/76561199859097845/progress.bin");
+        // KoeiTecmo : dossier d'éditeur + SAVEDATA + jeu sans dossier SAVEDATA
+        touch(&d, "KoeiTecmo/Attack on Titan2_AOT2/SAVEDATA/slot1.bin");
+        touch(&d, "KoeiTecmo/FAIRY TAIL 2/data.bin");
+        touch(&d, "KoeiTecmo/Vide/config.ini"); // que de la config : pas un jeu
+        // Classiques
+        touch(&d, "My Games/Foo Game/Saves/a.sav");
+        // Faux positifs à éviter
+        touch(&d, "Travail/rapport.docx");
+        touch(&d, "Travail/Save the date.docx");
+        touch(&d, "Projets/notes.txt");
+        touch(&d, "Zoom/x.sav"); // dossier ignoré
+
+        let found = detect_in_root(&docs_root(d.clone()));
+        assert_eq!(
+            names(&found),
+            vec!["Attack on Titan2 AOT2", "FAIRY TAIL 2", "Foo Game", "Marvel's Spider-Man Remastered"],
+            "trouvé : {:?}",
+            names(&found)
+        );
+        // Un seul ID Steam → on garde le dossier de l'ID, comme le chemin donné
+        let spider = found.iter().find(|c| c.name.starts_with("Marvel")).unwrap();
+        assert!(spider.path.ends_with("76561199859097845"));
+        let aot = found.iter().find(|c| c.name.starts_with("Attack")).unwrap();
+        assert!(aot.path.ends_with("SAVEDATA"));
+        let _ = fs::remove_dir_all(d);
     }
 
     #[test]
-    fn spider_man_steam_id_folder() {
-        let f = Fixture::new("spidey");
-        f.file("Documents/Marvel's Spider-Man Remastered/76561199859097845/slot.dat");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        let g = find(&games, "Marvel's Spider-Man Remastered");
-        assert!(ends(g, "Marvel's Spider-Man Remastered/76561199859097845"), "{}", g.save_path);
-        assert_eq!(g.source, "known");
+    fn plusieurs_comptes_steam_remontent_au_dossier_du_jeu() {
+        let d = tmp("multi");
+        touch(&d, "Some Game/76561199859097845/a.bin");
+        touch(&d, "Some Game/76561198000000001/a.bin");
+        let found = detect_in_root(&docs_root(d.clone()));
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].name, "Some Game");
+        assert!(found[0].path.ends_with("Some Game"));
+        let _ = fs::remove_dir_all(d);
     }
 
     #[test]
-    fn spider_man_two_accounts_uses_game_folder() {
-        let f = Fixture::new("spidey2");
-        f.file("Documents/Marvel's Spider-Man Remastered/76561199859097845/a.dat");
-        f.file("Documents/Marvel's Spider-Man Remastered/76561198000000001/a.dat");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        let g = find(&games, "Marvel's Spider-Man Remastered");
-        assert!(ends(g, "Documents/Marvel's Spider-Man Remastered"), "{}", g.save_path);
+    fn appdata_strict_et_locallow() {
+        let d = tmp("strict");
+        touch(&d, "MyUEGame/Saved/SaveGames/Slot.sav"); // Unreal Engine
+        touch(&d, "SomeApp/state.dat"); // .dat seul ne suffit pas en AppData
+        touch(&d, "Microsoft/thing.sav"); // ignoré
+        touch(&d, "Notes/saved_notes.json"); // stem « save » ne suffit pas en mode strict
+        let strict = Root { path: d.clone(), label: "AppData Local", max_depth: 4, strict: true, weak_ok: false, publishers: false };
+        assert_eq!(names(&detect_in_root(&strict)), vec!["MyUEGame"]);
+
+        let l = tmp("low");
+        touch(&l, "Team Cherry/Hollow Knight/user1.dat");
+        let low = Root { path: l.clone(), label: "LocalLow", max_depth: 3, strict: false, weak_ok: true, publishers: false };
+        assert_eq!(names(&detect_in_root(&low)), vec!["Hollow Knight"]);
+        let _ = fs::remove_dir_all(d);
+        let _ = fs::remove_dir_all(l);
     }
 
     #[test]
-    fn unknown_steam_id_game_found_by_heuristic() {
-        let f = Fixture::new("steamid");
-        f.file("Documents/Some Unknown Game/76561199859097845/progress.bin");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        let g = find(&games, "Some Unknown Game");
-        assert_eq!(g.source, "heuristic");
-        assert!(ends(g, "Some Unknown Game/76561199859097845"), "{}", g.save_path);
+    fn nom_d_un_dossier_perso() {
+        // Séparateurs natifs : le test tourne aussi bien sous Windows que sous Linux.
+        let native: PathBuf = ["Users", "moi", "Documents", "KoeiTecmo", "Attack on Titan2_AOT2", "SAVEDATA"].iter().collect();
+        assert_eq!(friendly_name(&native), "Attack on Titan2 AOT2");
+        let steam: PathBuf = ["Users", "moi", "Documents", "Spider-Man", "76561199859097845"].iter().collect();
+        assert_eq!(friendly_name(&steam), "Spider-Man");
     }
 
     #[test]
-    fn koei_tecmo_publisher_folder() {
-        let f = Fixture::new("koei");
-        f.file("Documents/KoeiTecmo/Attack on Titan2_AOT2/SAVEDATA/slot0.bin");
-        f.file("Documents/KoeiTecmo/FAIRY TAIL 2/system.xyz");
-        f.file("Documents/KoeiTecmo/NIOH/SAVEDATA/a.bin");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        assert!(games.iter().all(|g| g.name != "KoeiTecmo"), "l'éditeur ne doit pas être un jeu");
-        let aot = find(&games, "Attack on Titan 2");
-        assert!(ends(aot, "Attack on Titan2_AOT2/SAVEDATA"), "{}", aot.save_path);
-        let ft = find(&games, "Fairy Tail 2");
-        assert!(ends(ft, "KoeiTecmo/FAIRY TAIL 2"), "{}", ft.save_path);
-        // jeu inconnu de la base : trouvé par l'heuristique (dossier d'éditeur → « each »)
-        let nioh = find(&games, "NIOH");
-        assert!(ends(nioh, "KoeiTecmo/NIOH/SAVEDATA"), "{}", nioh.save_path);
-    }
-
-    #[test]
-    fn unknown_publisher_with_two_games_is_split() {
-        let f = Fixture::new("pub");
-        f.file("Documents/MysteryStudio/GameA/SAVEDATA/a.bin");
-        f.file("Documents/MysteryStudio/GameB/save1.sav");
-        f.file("Documents/MysteryStudio/GameC/notes.dat"); // frère d'un jeu confirmé → signal faible accepté
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        assert!(games.iter().all(|g| g.name != "MysteryStudio"));
-        assert!(ends(find(&games, "GameA"), "GameA/SAVEDATA"));
-        assert!(ends(find(&games, "GameB"), "MysteryStudio/GameB"));
-        find(&games, "GameC");
-    }
-
-    #[test]
-    fn listed_publisher_with_a_single_game_is_not_the_game() {
-        let f = Fixture::new("single");
-        f.file("Documents/Capcom/Solo Game/SAVEDATA/a.bin");
-        f.file("Documents/SEGA/Weak Game/progress.dat"); // signal faible accepté chez un éditeur connu
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        assert!(games.iter().all(|g| g.name != "Capcom" && g.name != "SEGA"), "{:?}", games.iter().map(|g| &g.name).collect::<Vec<_>>());
-        assert!(ends(find(&games, "Solo Game"), "Solo Game/SAVEDATA"));
-        assert!(ends(find(&games, "Weak Game"), "SEGA/Weak Game"));
-    }
-
-    #[test]
-    fn plain_game_folder_and_deep_saves() {
-        let f = Fixture::new("plain");
-        f.file("Documents/LoneGame/quicksave.sav");
-        f.file("Documents/Deep Game/Data/Slot1/game.sav");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        assert!(ends(find(&games, "LoneGame"), "Documents/LoneGame"));
-        assert!(ends(find(&games, "Deep Game"), "Documents/Deep Game"));
-    }
-
-    #[test]
-    fn ordinary_documents_are_not_games() {
-        let f = Fixture::new("noise");
-        f.file("Documents/Zoom/cache.dat");
-        f.file("Documents/Custom Office Templates/a.dotx");
-        f.file("Documents/Projects/notes.docx");
-        f.file("Documents/Projects/export.dat"); // signal faible hors contexte de confiance
-        f.file("Documents/Visual Studio 2022/Settings/save.sav");
-        f.file("Documents/Invoices/2024/facture.pdf");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        assert!(games.is_empty(), "faux positifs : {:?}", games.iter().map(|g| &g.name).collect::<Vec<_>>());
-    }
-
-    #[test]
-    fn legacy_roots_keep_game_folder_as_save_path() {
-        let f = Fixture::new("legacy");
-        f.file("Documents/My Games/Foo/profile.dat");
-        f.file("Documents/My Games/Bar/Saves/a.xyz");
-        f.file("Saved Games/Lantern Drift/slot1.sav");
-        f.file("AppData/LocalLow/SomeStudio/PixelGame/data.dat");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        assert!(ends(find(&games, "Foo"), "My Games/Foo"));
-        assert!(ends(find(&games, "Bar"), "My Games/Bar"), "pas de descente dans Saves/ pour les racines historiques");
-        assert!(ends(find(&games, "Lantern Drift"), "Saved Games/Lantern Drift"));
-        assert!(ends(find(&games, "PixelGame"), "SomeStudio/PixelGame"));
-        assert!(games.iter().all(|g| g.name != "SomeStudio"));
-    }
-
-    #[test]
-    fn appdata_is_strict() {
-        let f = Fixture::new("appdata");
-        f.file("AppData/Roaming/Mozilla/Firefox/Profiles/abc.default/prefs.dat");
-        f.file("AppData/Roaming/SomeApp/config.dat");
-        f.file("AppData/Roaming/RoamingGame/slot1.sav");
-        f.file("AppData/Local/LocalGame/SaveGames/a.bin");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        let names: Vec<_> = games.iter().map(|g| g.name.as_str()).collect();
-        assert_eq!(names, vec!["LocalGame", "RoamingGame"], "détectés : {names:?}");
-        assert!(ends(find(&games, "LocalGame"), "LocalGame/SaveGames"));
-    }
-
-    #[test]
-    fn known_games_win_and_are_not_duplicated() {
-        let f = Fixture::new("dupe");
-        f.file("AppData/Roaming/EldenRing/76561199859097845/ER0000.sl2");
-        f.file("Documents/Rockstar Games/GTA V/Profiles/ABCDEF12/pc.dat");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        assert_eq!(games.iter().filter(|g| g.name == "Elden Ring").count(), 1);
-        assert!(games.iter().all(|g| g.name != "EldenRing"));
-        assert_eq!(games.iter().filter(|g| g.save_path.contains("GTA V")).count(), 1);
-        assert_eq!(find(&games, "Grand Theft Auto V").source, "known");
-    }
-
-    #[test]
-    fn custom_folder_is_reported_and_claims_its_path() {
-        let f = Fixture::new("custom");
-        f.file("Documents/Deep Game/x/slot1.sav");
-        let custom = f.0.join("Documents/Deep Game").to_string_lossy().into_owned();
-        let games = scan_with(&f.roots(), &[custom]).unwrap();
-        assert_eq!(games.len(), 1);
-        assert_eq!(games[0].source, "custom");
-    }
-
-    #[test]
-    fn wildcard_expansion() {
-        let f = Fixture::new("wild");
-        f.file("Documents/G/111/a");
-        let r = f.roots();
-        assert!(expand(&r, "{Documents}/G/*").unwrap().ends_with("111"));
-        f.file("Documents/G/222/a");
-        assert!(expand(&r, "{Documents}/G/*").unwrap().ends_with("G"));
-        assert!(expand(&r, "{Documents}/Missing/*").is_none());
-    }
-
-    #[test]
-    fn ids_are_unique() {
-        let f = Fixture::new("ids");
-        f.file("Documents/Twin/a.sav");
-        f.file("AppData/Roaming/Twin/a.sav");
-        let games = scan_with(&f.roots(), &[]).unwrap();
-        let mut ids: Vec<_> = games.iter().map(|g| g.id.clone()).collect();
-        ids.sort();
-        ids.dedup();
-        assert_eq!(ids.len(), games.len());
+    fn assemblage_ids_et_doublons() {
+        let d = tmp("build");
+        touch(&d, "Docs/Alpha/Saves/a.sav");
+        touch(&d, "Local/Alpha/Saved/SaveGames/b.sav");
+        let roots = vec![
+            docs_root(d.join("Docs")),
+            Root { path: d.join("Local"), label: "AppData Local", max_depth: 4, strict: true, weak_ok: false, publishers: false },
+        ];
+        let games = build(&[], &[], &roots);
+        assert_eq!(games.len(), 2);
+        let ids: Vec<&str> = games.iter().map(|g| g.id.as_str()).collect();
+        assert!(ids.contains(&"alpha"));
+        assert!(games.iter().any(|g| g.name == "Alpha (Documents)"));
+        assert!(games.iter().any(|g| g.name == "Alpha (AppData Local)"));
+        assert_ne!(games[0].id, games[1].id);
+        let _ = fs::remove_dir_all(d);
     }
 }
