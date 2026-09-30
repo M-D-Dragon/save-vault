@@ -4,6 +4,10 @@ mod codec;
 mod editor;
 mod error;
 mod games;
+pub mod gvas;
+pub mod nrbf;
+pub mod renpy;
+pub mod sol;
 
 use backup::BackupInfo;
 use binary::{BinaryEdit, NumKind, ScanResult};
@@ -244,6 +248,16 @@ async fn read_binary_chunk(path: String, offset: u64, length: usize) -> Result<b
     blocking(move || binary::read_chunk(&path, offset, length)).await
 }
 
+#[tauri::command]
+async fn decode_save_code(code: String) -> Result<SaveDocument> {
+    blocking(move || editor::decode_save_code(&code)).await
+}
+
+#[tauri::command]
+async fn encode_save_code(layers: Vec<String>, content: String) -> Result<String> {
+    blocking(move || editor::encode_save_code(&layers, &content)).await
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -265,7 +279,9 @@ pub fn run() {
             scan_binary,
             write_binary_values,
             read_binary_chunk,
-            open_save_folder
+            open_save_folder,
+            decode_save_code,
+            encode_save_code
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de SaveVault");

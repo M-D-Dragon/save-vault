@@ -29,7 +29,7 @@ const SAVE_EXT: &[&str] = &[
 const WEAK_EXT: &[&str] = &["dat", "profile"];
 /// Extensions que l'éditeur sait lire/écrire.
 pub const EDITABLE_EXT: &[&str] = &[
-    "json", "ini", "sav", "save", "dat", "rpgsave", "rmmzsave", "es3", "sol", "gz",
+    "json", "ini", "cfg", "sav", "save", "dat", "rpgsave", "rmmzsave", "es3", "sol", "gz", "sqlite", "db", "txt", "res",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
 const NOT_SAVE_EXT: &[&str] = &[
@@ -52,7 +52,7 @@ const GENERIC_NAMES: &[&str] = &[
 ];
 /// Dossiers « conteneurs » : jamais un jeu, on s'arrête quand on les atteint en remontant.
 const CONTAINERS: &[&str] = &[
-    "my games", "saved games", "documents", "appdata", "roaming", "local", "locallow", "public", "users",
+    "my games", "saved games", "documents", "appdata", "roaming", "local", "locallow", "public", "users", "renpy",
 ];
 /// Dossiers système / applications / moteurs à ne jamais parcourir.
 const IGNORED: &[&str] = &[

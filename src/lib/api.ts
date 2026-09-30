@@ -42,8 +42,8 @@ export interface Field {
   value: unknown;
 }
 export interface SaveDocument {
-  format: "json" | "ini" | "binary";
-  /** Couches retirées automatiquement : gzip, zlib, base64, lzstring */
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "sqlite" | "renpy";
+  /** Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary */
   layers: string[];
   fields: Field[];
   truncated: boolean;
@@ -128,6 +128,8 @@ const demo: Record<string, unknown> = {
   scan_binary: { hits: [{ offset: 4096, value: 100 }, { offset: 8212, value: 100 }], total: 2, truncated: false },
   read_binary_chunk: { offset: 0, totalSize: 256, bytes: Array.from({ length: 256 }, (_, i) => (i * 7) % 256) },
   open_save_folder: null,
+  decode_save_code: demoDoc,
+  encode_save_code: "eydwbGF5ZXInOiB7J25hbWUnOiAnQXJpYScsICdnb2xkJzogOTk5OTk5fX0=",
 };
 const call = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
   inTauri ? invoke<T>(cmd, args) : Promise.resolve((demo[cmd] ?? null) as T);
@@ -170,6 +172,9 @@ export const writeBinaryValues = (path: string, edits: BinaryEdit[], dest?: stri
 export const readBinaryChunk = (path: string, offset: number, length: number) =>
   call<HexChunk>("read_binary_chunk", { path, offset, length });
 export const openSaveFolder = (path: string) => call<void>("open_save_folder", { path });
+export const decodeSaveCode = (code: string) => call<SaveDocument>("decode_save_code", { code });
+export const encodeSaveCode = (layers: string[], content: string) =>
+  call<string>("encode_save_code", { layers, content });
 
 /** Boîte « Enregistrer sous… » native. */
 export async function pickSavePath(defaultName: string): Promise<string | null> {

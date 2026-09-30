@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, FileJson, FolderOpen, Plus, RefreshCw, Save, SaveAll, Search, Sparkles } from "lucide-react";
+import { AlertTriangle, Code, Copy, FileJson, FolderOpen, Plus, RefreshCw, Save, SaveAll, Search, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { useApp } from "@/lib/store";
@@ -13,10 +13,12 @@ import { BinaryScanner, type BinEdit } from "@/components/editor/BinaryScanner";
 import { HexInspector } from "@/components/editor/HexInspector";
 import { RawTextEditor } from "@/components/editor/RawTextEditor";
 import { AddFieldDialog } from "@/components/editor/AddFieldDialog";
+import { PasteCodeDialog } from "@/components/editor/PasteCodeDialog";
+import { BulkActionsBar } from "@/components/editor/BulkActionsBar";
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
-const LAYER_LABEL: Record<string, string> = { gzip: "GZIP", zlib: "ZLIB", base64: "Base64", lzstring: "LZString" };
+const LAYER_LABEL: Record<string, string> = { gzip: "GZIP", zlib: "ZLIB", base64: "Base64", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes" };
 type Tab = "fields" | "raw" | "changes" | "scanner" | "hex";
 type FilterKind = "all" | "number" | "string" | "boolean" | "modified";
 
@@ -41,6 +43,8 @@ export default function Editor() {
   const game = games.find((g) => g.id === editorGameId) ?? null;
 
   const [standalone, setStandalone] = useState<api.EditableFile | null>(null);
+  const [isPastedCode, setIsPastedCode] = useState(false);
+  const [pasteCodeOpen, setPasteCodeOpen] = useState(false);
   const [files, setFiles] = useState<api.EditableFile[]>([]);
   const [file, setFile] = useState<api.EditableFile | null>(null);
   const [doc, setDoc] = useState<api.SaveDocument | null>(null);
@@ -82,7 +86,7 @@ export default function Editor() {
 
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
   useEffect(() => {
-    setFile(null); setDoc(null); setRawText(""); setEdits({}); setBinEdits({}); setFiles([]);
+    setFile(null); setDoc(null); setRawText(""); setEdits({}); setBinEdits({}); setFiles([]); setIsPastedCode(false);
     if (!game) return;
     setStandalone(null);
     api.listEditableFiles(game.savePath).then(setFiles).catch((e) => toast.error(tr("editor.readFailed"), { description: errMsg(e) }));
@@ -90,8 +94,8 @@ export default function Editor() {
 
   // Fichier ouvert hors jeu
   useEffect(() => {
-    if (standalone) void select(standalone);
-  }, [standalone, select]);
+    if (standalone && !isPastedCode) void select(standalone);
+  }, [standalone, isPastedCode, select]);
 
   // Liste des backups pour la comparaison
   useEffect(() => {
@@ -103,13 +107,42 @@ export default function Editor() {
       const p = await api.pickPath("file");
       if (!p) return;
       openEditor(null);
+      setIsPastedCode(false);
       setStandalone({ path: p, relative: p.split(/[\\/]/).pop() ?? p, format: "", sizeBytes: 0, modified: null });
     } catch (e) {
       toast.error(t("editor.openFailed"), { description: errMsg(e) });
     }
   };
 
-  const closeFile = () => { setStandalone(null); setFile(null); setDoc(null); setRawText(""); openEditor(null); };
+  const handleCodeLoaded = (loadedDoc: api.SaveDocument, rawCode: string) => {
+    openEditor(null);
+    setIsPastedCode(true);
+    const mockFile: api.EditableFile = {
+      path: "pasted_save_code",
+      relative: "savegame.txt",
+      format: loadedDoc.format,
+      sizeBytes: rawCode.length,
+      modified: null,
+    };
+    setStandalone(mockFile);
+    setFile(mockFile);
+    setDoc(loadedDoc);
+    setRawText(loadedDoc.rawText ?? rawCode);
+    setEdits({});
+    setBinEdits({});
+    setQuery("");
+    setFilterKind("all");
+    setTab(loadedDoc.format === "binary" ? "scanner" : "fields");
+  };
+
+  const closeFile = () => {
+    setStandalone(null);
+    setFile(null);
+    setDoc(null);
+    setRawText("");
+    setIsPastedCode(false);
+    openEditor(null);
+  };
 
   const labelOf = (f: api.Field) => (f.path.length > 1 ? f.path.slice(1).join(" › ") : f.path[0] || t("editor.rootValue"));
   const groupOf = (f: api.Field) => (f.path.length > 1 ? f.path[0] : doc?.format === "ini" ? f.path[0] || t("editor.general") : t("editor.general"));
@@ -128,9 +161,14 @@ export default function Editor() {
       .map((f) => ({ key: keyOf(f.path), path: f.path, before: f.value, after: edits[keyOf(f.path)] }));
   }, [doc, edits]);
 
-  const { keyFields, groups } = useMemo(() => {
+  const { keyFields, groups, allFiltered, counts } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = (doc?.fields ?? []).filter((f) => {
+    const allFields = doc?.fields ?? [];
+    const numbers = allFields.filter((f) => f.kind === "number").length;
+    const strings = allFields.filter((f) => f.kind === "string").length;
+    const booleans = allFields.filter((f) => f.kind === "boolean").length;
+
+    const filtered = allFields.filter((f) => {
       if (q && !`${f.path.join(" ")} ${String(f.value)}`.toLowerCase().includes(q)) {
         return false;
       }
@@ -152,7 +190,12 @@ export default function Editor() {
       const name = groupOf(f);
       g.set(name, [...(g.get(name) ?? []), f]);
     }
-    return { keyFields: key, groups: [...g.entries()] };
+    return {
+      keyFields: key,
+      groups: [...g.entries()],
+      allFiltered: filtered,
+      counts: { all: allFields.length, number: numbers, string: strings, boolean: booleans },
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, query, filterKind, edits, t]);
 
@@ -176,6 +219,23 @@ export default function Editor() {
     toast.success(t("editor.fieldAdded", { name: path.join(" › ") }));
   };
 
+  const handleApplyBulk = (modifier: (field: api.Field) => unknown) => {
+    const newEdits = { ...edits };
+    let appliedCount = 0;
+    for (const f of allFiltered) {
+      const k = keyOf(f.path);
+      const updated = modifier(f);
+      if (updated !== f.value) {
+        newEdits[k] = updated;
+        appliedCount++;
+      } else {
+        delete newEdits[k];
+      }
+    }
+    setEdits(newEdits);
+    toast.success(t("editor.bulkApplied", { count: appliedCount }));
+  };
+
   const rawChanged = tab === "raw" && rawText !== (doc?.rawText ?? "");
   const snapshotDiff = snapshot && file && snapshot.path === file.path && doc ? diffLocal(snapshot.fields, doc.fields) : [];
   const count = isBinary
@@ -188,18 +248,118 @@ export default function Editor() {
     ? (tab === "hex" ? "hex" : "scanner")
     : (tab === "scanner" || tab === "hex" ? "fields" : tab);
 
+  const engineBadge = useMemo(() => {
+    if (!doc) return "";
+    if (doc.format === "gvas") return t("editor.engine.gvas");
+    if (doc.format === "nrbf") return t("editor.engine.nrbf");
+    if (doc.format === "sol") return t("editor.engine.sol");
+    if (doc.format === "renpy") return t("editor.engine.renpy");
+    if (doc.format === "sqlite") return t("editor.engine.sqlite");
+    if (doc.layers.includes("unity_binary")) return t("editor.engine.unityBinary");
+    if (doc.layers.includes("unity_pipes")) return "Unity Pipes";
+    if (doc.layers.includes("lzstring")) return t("editor.engine.rpgmaker");
+    if (doc.layers.includes("gzip") && doc.layers.includes("base64")) return t("editor.engine.jsonGzip");
+    if (doc.layers.includes("base64")) return t("editor.engine.jsonB64");
+    if (doc.format === "json") return t("editor.engine.json");
+    if (doc.format === "ini") return t("editor.engine.ini");
+    return t("editor.engine.binary");
+  }, [doc, t]);
+
+  const handleCopyModifiedCode = async () => {
+    if (!doc) return;
+    try {
+      let contentToEncode = "";
+      if (activeTab === "raw") {
+        contentToEncode = rawText;
+      } else if (doc.format === "json") {
+        let obj: Record<string, unknown> = {};
+        if (doc.rawText) {
+          try {
+            obj = JSON.parse(doc.rawText) as Record<string, unknown>;
+          } catch {
+            obj = {};
+          }
+        }
+        for (const f of doc.fields) {
+          const k = keyOf(f.path);
+          const val = k in edits ? edits[k] : f.value;
+          let cur: Record<string, unknown> = obj;
+          for (let i = 0; i < f.path.length; i++) {
+            const seg = f.path[i];
+            if (i === f.path.length - 1) {
+              cur[seg] = val;
+            } else {
+              if (!cur[seg] || typeof cur[seg] !== "object") {
+                cur[seg] = {};
+              }
+              cur = cur[seg] as Record<string, unknown>;
+            }
+          }
+        }
+        contentToEncode = JSON.stringify(obj, null, 2);
+      } else {
+        contentToEncode = rawText || (doc.rawText ?? "");
+      }
+
+      const encoded = await api.encodeSaveCode(doc.layers, contentToEncode);
+      await navigator.clipboard.writeText(encoded);
+      toast.success(t("editor.codeCopied"), { description: t("editor.codeCopiedDesc") });
+    } catch (e) {
+      toast.error(t("editor.saveFailed"), { description: errMsg(e) });
+    }
+  };
+
   const save = async (asCopy: boolean) => {
     if (!file || !doc || count === 0) return;
     setSaving(true);
     try {
       let dest: string | undefined;
       if (asCopy) {
-        const picked = await api.pickSavePath(file.relative.split("/").pop() ?? "save");
+        const picked = await api.pickSavePath(file.relative.split("/").pop() ?? "savegame.txt");
         if (!picked) return;
         dest = picked;
       } else if (game && settings.backupBeforeEdit && !(await backupGame(game, "avant-edition"))) {
         return;
       }
+
+      if (isPastedCode) {
+        let contentToEncode = rawText || (doc.rawText ?? "");
+        if (doc.format === "json" && activeTab !== "raw") {
+          let obj: Record<string, unknown> = {};
+          if (doc.rawText) {
+            try {
+              obj = JSON.parse(doc.rawText) as Record<string, unknown>;
+            } catch {
+              obj = {};
+            }
+          }
+          for (const f of doc.fields) {
+            const k = keyOf(f.path);
+            const val = k in edits ? edits[k] : f.value;
+            let cur: Record<string, unknown> = obj;
+            for (let i = 0; i < f.path.length; i++) {
+              const seg = f.path[i];
+              if (i === f.path.length - 1) {
+                cur[seg] = val;
+              } else {
+                if (!cur[seg] || typeof cur[seg] !== "object") cur[seg] = {};
+                cur = cur[seg] as Record<string, unknown>;
+              }
+            }
+          }
+          contentToEncode = JSON.stringify(obj, null, 2);
+        }
+        const encoded = await api.encodeSaveCode(doc.layers, contentToEncode);
+        if (dest) {
+          await api.writeRawSaveFile(dest, encoded);
+          toast.success(t("editor.copySaved"), { description: dest });
+        } else {
+          await navigator.clipboard.writeText(encoded);
+          toast.success(t("editor.codeCopied"), { description: t("editor.codeCopiedDesc") });
+        }
+        return;
+      }
+
       if (isBinary) {
         await api.writeBinaryValues(file.path, Object.entries(binEdits).map(([o, e]) => ({ offset: Number(o), kind: e.kind, value: e.value })), dest);
       } else if (activeTab === "raw") {
@@ -245,7 +405,7 @@ export default function Editor() {
     );
   };
 
-  // --- Étape 1 : choisir un jeu ou un fichier ---
+  // --- Étape 1 : choisir un jeu, un fichier ou coller un code ---
   if (!game && !standalone) {
     const editable = games.filter((g) => g.editableCount > 0);
     return (
@@ -255,7 +415,14 @@ export default function Editor() {
             <h1 className="font-display text-2xl font-semibold">{t("editor.title")}</h1>
             <p className="text-sm text-fg-muted">{t("editor.pickSubtitle")}</p>
           </div>
-          <Button variant="primary" onClick={openFile}><FolderOpen size={16} /> {t("editor.openFile")}</Button>
+          <div className="flex items-center gap-2">
+            <Button variant="glass" onClick={() => setPasteCodeOpen(true)} className="gap-1.5">
+              <Code size={16} /> {t("editor.pasteCode")}
+            </Button>
+            <Button variant="primary" onClick={openFile}>
+              <FolderOpen size={16} /> {t("editor.openFile")}
+            </Button>
+          </div>
         </div>
         <p className="mb-4 max-w-2xl text-sm text-fg-faint">
           {t("editor.formats")}
@@ -273,6 +440,12 @@ export default function Editor() {
             ))}
           </div>
         )}
+
+        <PasteCodeDialog
+          open={pasteCodeOpen}
+          onOpenChange={setPasteCodeOpen}
+          onCodeLoaded={handleCodeLoaded}
+        />
       </div>
     );
   }
@@ -296,15 +469,20 @@ export default function Editor() {
           <Cover name={game.name} steamAppId={game.steamAppId} className="h-11 w-11 rounded-xl [&_span]:text-base" />
         ) : (
           <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent-soft">
-            <FileJson size={20} />
+            {isPastedCode ? <Code size={20} /> : <FileJson size={20} />}
           </div>
         )}
         <div className="mr-auto min-w-0">
-          <h1 className="truncate font-display text-xl font-semibold">{game ? game.name : standalone?.relative}</h1>
+          <h1 className="truncate font-display text-xl font-semibold">
+            {game ? game.name : isPastedCode ? t("editor.pasteCodeTitle") : standalone?.relative}
+          </h1>
           <button className="text-xs text-accent-soft hover:underline" onClick={game ? () => openEditor(null) : closeFile}>
             {game ? t("editor.changeGame") : t("editor.closeFile")}
           </button>
         </div>
+        <Button variant="glass" size="sm" onClick={() => setPasteCodeOpen(true)} className="gap-1.5">
+          <Code size={15} /> {t("editor.pasteCode")}
+        </Button>
         {game && <Button variant="glass" size="sm" onClick={openFile}><FolderOpen size={15} /> {t("editor.openFile")}</Button>}
         {!isBinary && activeTab === "fields" && (
           <div className="relative">
@@ -341,18 +519,25 @@ export default function Editor() {
                     </button>
                   ))}
                 </div>
-                <span className="ml-auto rounded-full border border-ink/10 bg-well px-2.5 py-1 text-[11px] text-fg-soft" title={t("editor.layersTitle")}>
-                  {[...doc.layers.map((l) => LAYER_LABEL[l] ?? l), doc.format.toUpperCase()].join(" › ")}
+                <span className="ml-auto rounded-full border border-ink/10 bg-well px-2.5 py-1 text-[11px] font-medium text-fg-soft" title={t("editor.layersTitle")}>
+                  {engineBadge}
+                  {doc.layers.length > 0 && ` (${doc.layers.map((l) => LAYER_LABEL[l] ?? l).join(" › ")})`}
                 </span>
-                <Button variant="ghost" size="icon" onClick={() => void load(file)} title={t("editor.reload")} aria-label={t("editor.reload")}>
-                  <RefreshCw size={15} />
-                </Button>
+                {!isPastedCode && (
+                  <Button variant="ghost" size="icon" onClick={() => void load(file)} title={t("editor.reload")} aria-label={t("editor.reload")}>
+                    <RefreshCw size={15} />
+                  </Button>
+                )}
               </div>
 
               <div className="flex items-start gap-2 border-b border-ink/10 bg-amber-400/10 px-4 py-2 text-xs text-amber-800 dark:bg-amber-400/5 dark:text-amber-200/90">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                 <span>
-                  {[t("editor.warnClose"), doc.format === "ini" && t("editor.warnIni"), doc.truncated && t("editor.warnTruncated")].filter(Boolean).join(" ")}
+                  {[
+                    !isPastedCode && t("editor.warnClose"),
+                    doc.format === "ini" && t("editor.warnIni"),
+                    doc.truncated && t("editor.warnTruncated"),
+                  ].filter(Boolean).join(" ")}
                 </span>
               </div>
 
@@ -395,10 +580,10 @@ export default function Editor() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         {(
                           [
-                            { id: "all", label: t("editor.filterAll") },
-                            { id: "number", label: t("editor.filterNumbers") },
-                            { id: "string", label: t("editor.filterStrings") },
-                            { id: "boolean", label: t("editor.filterBooleans") },
+                            { id: "all", label: `${t("editor.filterAll")} (${counts.all})` },
+                            { id: "number", label: `${t("editor.filterNumbers")} (${counts.number})` },
+                            { id: "string", label: `${t("editor.filterStrings")} (${counts.string})` },
+                            { id: "boolean", label: `${t("editor.filterBooleans")} (${counts.boolean})` },
                             { id: "modified", label: `${t("editor.filterModified")}${pending.length ? ` (${pending.length})` : ""}` },
                           ] as const
                         ).map((pill) => (
@@ -427,6 +612,8 @@ export default function Editor() {
                         {t("editor.addField")}
                       </Button>
                     </div>
+
+                    <BulkActionsBar filteredFields={allFiltered} onApplyBulk={handleApplyBulk} />
 
                     {keyFields.length > 0 && filterKind === "all" && (
                       <section className="mb-4 rounded-xl border border-accent/30 bg-accent/[0.06] p-2">
@@ -469,12 +656,25 @@ export default function Editor() {
                   >
                     {t("editor.undo")}
                   </Button>
-                  <Button variant="glass" disabled={count === 0 || saving} onClick={() => void save(true)} title={t("editor.saveAsTitle")}>
-                    <SaveAll size={16} /> {t("editor.saveAs")}
-                  </Button>
-                  <Button variant="primary" disabled={count === 0 || saving} onClick={() => void save(false)}>
-                    <Save size={16} /> {saving ? t("editor.saving") : t("editor.save")}
-                  </Button>
+                  {isPastedCode ? (
+                    <>
+                      <Button variant="glass" onClick={() => void save(true)} title={t("editor.saveAsTitle")}>
+                        <SaveAll size={16} /> {t("editor.saveAs")}
+                      </Button>
+                      <Button variant="primary" onClick={() => void handleCopyModifiedCode()} className="gap-1.5" title={t("editor.copyCodeTitle")}>
+                        <Copy size={16} /> {t("editor.copyCode")}
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button variant="glass" disabled={count === 0 || saving} onClick={() => void save(true)} title={t("editor.saveAsTitle")}>
+                        <SaveAll size={16} /> {t("editor.saveAs")}
+                      </Button>
+                      <Button variant="primary" disabled={count === 0 || saving} onClick={() => void save(false)}>
+                        <Save size={16} /> {saving ? t("editor.saving") : t("editor.save")}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </>
@@ -491,6 +691,12 @@ export default function Editor() {
           onAdd={handleAddField}
         />
       )}
+
+      <PasteCodeDialog
+        open={pasteCodeOpen}
+        onOpenChange={setPasteCodeOpen}
+        onCodeLoaded={handleCodeLoaded}
+      />
     </div>
   );
 }

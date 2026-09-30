@@ -44,8 +44,12 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/known_games.json` | Base des jeux connus (chemins avec jetons `{Documents}`, `{AppData}`…) |
 | `src-tauri/src/backup.rs` | Backup zip, restauration, import, **suppression d'une sauvegarde**, fiche `game.json`, jeux « supprimés » |
 | `src-tauri/src/codec.rs` | Couches gzip / zlib / base64 / LZString, retirées et remises à l'identique |
-| `src-tauri/src/editor.rs` | Lecture/écriture JSON, INI, binaire ; comparaison avec un backup |
-| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (i32 / i64 / f32 / f64) |
+| `src-tauri/src/editor.rs` | Lecture/écriture JSON, INI, binaire, GVAS, NRBF, SOL ; comparaison avec un backup ; décodage/encodage de codes |
+| `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine (GVAS / .sav) |
+| `src-tauri/src/nrbf.rs` | Analyseur et modificateur de sauvegardes .NET BinaryFormatter (Unity, Yes Your Grace) |
+| `src-tauri/src/renpy.rs` | Analyseur et modificateur de sauvegardes Ren'Py (.save zip / pickle Python PVM) |
+| `src-tauri/src/sol.rs` | Analyseur et modificateur Flash Local SharedObject (.sol / AMF) |
+| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (i32 / i64 / f32 / f64) et inspecteur hexadécimal |
 | `src-tauri/src/error.rs` | `AppError`, `Result`, helper `msg()` |
 | `src-tauri/src/lib.rs` | Commandes Tauri (toutes via `spawn_blocking`) |
 | `src/lib/api.ts` | Types + appels `invoke` + **mode démo** (navigateur sans Tauri) |
@@ -164,9 +168,34 @@ Flux voulu (ne pas le raccourcir) :
 
 ## 8. Éditeur
 
-- Formats : JSON, INI, binaire ; couches gzip / zlib / base64 / LZString retirées puis **remises à l'identique** à l'écriture.
-- **Deux modes pour les fichiers texte** :
-  - **Mode Champs (Formulaire)** : filtres par type (Tous, Nombres, Textes, Booléens, Modifiés), actions rapides sur les valeurs clés (+1k, +10k, x2, Max), et ajout de nouvelles propriétés (`AddFieldDialog`).
+- Formats : JSON, INI, GVAS (Unreal Engine), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), binaire ; couches gzip / zlib / base64 / LZString / préfixe UnityBinary retirées puis **remises à l'identique** à l'écriture.
+- **Support Unreal Engine GVAS (`.sav`)** :
+  - Détection automatique de la signature `GVAS`.
+  - Extraction des propriétés scalaires (`IntProperty`, `Int64Property`, `FloatProperty`, `DoubleProperty`, `BoolProperty`, `StrProperty`).
+  - Modification sûre en place des valeurs scalaires sans altérer la disposition, les offsets et les structures binaires.
+- **Support Unity & .NET BinaryFormatter (`NRBF`)** :
+  - Détection automatique du flux binaire .NET NRBF et du préfixe textuel Unity (`Binary` + Base64, typique de *Yes, Your Grace* et PlayerPrefs).
+  - Déballage automatique du préfixe `Binary` et de la couche Base64 vers les objets et classes sérialisés.
+  - Support du préfixe alternatif `||` + Base64 (variante Unity PlayerPrefs / *Yes, Your Grace*).
+  - **Fichiers multi-blobs** : un fichier contenant plusieurs lignes `Binary...` / `||...` est détecté et chaque blob est décodé séparément. Les variables sont regroupées par section (`Blob 0`, `Blob 1`…) et modifiables individuellement.
+  - Extraction des champs primitifs (Int32, Int64, Float, Double, Boolean, String) et modification sûre en place des octets.
+  - Re-sérialisation et ré-encodage avec préservation stricte de la structure binaire.
+- **Support Flash Local SharedObject (`.sol`)** :
+  - Détection du format SOL (signature `0x00 0xBF` + tag `TCSO`).
+  - Extraction des variables scalaires AMF0 (Nombres f64, Booléens, Chaînes UTF-8) et modification en place.
+- **Support Ren'Py (`.save` / archives ZIP / Pickle Python PVM)** :
+  - Détection automatique des sauvegardes Ren'Py (archives ZIP contenant `log` ou flux pickle direct avec signature `store.*`).
+  - Décompilation propre de l'en-tête et du bytecode PVM (Pickle Virtual Machine) sans exécution de code (100 % sécurisé).
+  - Extraction de toutes les variables du `store` (nombres entiers, décimaux, booléens, chaînes de texte) regroupées sous `Variables` et `Système`.
+  - Modification sûre des variables avec ré-encodage des opcodes et reconstruction exacte de l'archive ZIP en préservant captures et métadonnées.
+- **Fonctionnalité « Coller un code » (inspirée de SaveEditOnline)** :
+  - Permet de coller des codes de sauvegarde bruts (Base64, LZString RPG Maker, JSON, chaînes URL-encodées).
+  - Détection automatique et déballage des couches avec chargement direct des variables dans l'éditeur.
+  - Bouton « Copier le code » pour ré-encoder fidèlement le contenu modifié dans le format d'origine et le copier dans le presse-papiers.
+- **Actions groupées / Modification de masse** :
+  - Barre d'actions groupées (`BulkActionsBar`) pour appliquer une valeur ou un modificateur (+1k, +10k, x2, Max, Tous Vrai/Faux) à toutes les variables actuellement filtrées.
+- **Deux modes pour les fichiers texte et structurés** :
+  - **Mode Champs (Formulaire)** : filtres par type (Tous, Nombres, Textes, Booléens, Modifiés avec compteurs dynamiques), actions rapides sur les valeurs clés (+1k, +10k, x2, Max), et ajout de nouvelles propriétés (`AddFieldDialog`).
   - **Mode Code / Texte brut** : affichage complet avec numéros de lignes, validation syntaxique JSON en direct et bouton de formatage (« Prettify »).
 - **Fichiers binaires** :
   - **Scanner de valeurs** (recherche de valeurs typées i32, i64, f32, f64, avec affinage successif).

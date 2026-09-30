@@ -19,6 +19,9 @@ pub enum Layer {
     Zlib,
     Base64,
     LzBase64,
+    UnityBinary,
+    /// Préfixe « || » + Base64 (variante Unity PlayerPrefs / Yes, Your Grace)
+    UnityPipes,
 }
 
 impl Layer {
@@ -28,6 +31,20 @@ impl Layer {
             Layer::Zlib => "zlib",
             Layer::Base64 => "base64",
             Layer::LzBase64 => "lzstring",
+            Layer::UnityBinary => "unity_binary",
+            Layer::UnityPipes => "unity_pipes",
+        }
+    }
+
+    pub fn parse_label(s: &str) -> Option<Layer> {
+        match s {
+            "gzip" => Some(Layer::Gzip),
+            "zlib" => Some(Layer::Zlib),
+            "base64" => Some(Layer::Base64),
+            "lzstring" => Some(Layer::LzBase64),
+            "unity_binary" => Some(Layer::UnityBinary),
+            "unity_pipes" => Some(Layer::UnityPipes),
+            _ => None,
         }
     }
 }
@@ -66,9 +83,27 @@ fn b64_decode(t: &str) -> Option<Vec<u8>> {
 
 /// On n'accepte une couche base64 que si ce qu'elle contient est reconnaissable.
 fn plausible(dec: &[u8]) -> bool {
+    // Gzip ou Zlib
     if dec.len() >= 2 && ((dec[0] == 0x1f && dec[1] == 0x8b) || (dec[0] == 0x78 && matches!(dec[1], 0x01 | 0x5e | 0x9c | 0xda))) {
         return true;
     }
+    // .NET BinaryFormatter (NRBF - Unity)
+    if dec.len() >= 9 && dec[0..9] == [0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF] {
+        return true;
+    }
+    // Unreal Engine GVAS
+    if dec.len() >= 4 && &dec[0..4] == b"GVAS" {
+        return true;
+    }
+    // Flash SOL
+    if dec.len() >= 10 && dec[0] == 0x00 && dec[1] == 0xBF && &dec[6..10] == b"TCSO" {
+        return true;
+    }
+    // SQLite
+    if dec.len() >= 16 && &dec[0..16] == b"SQLite format 3\0" {
+        return true;
+    }
+    // JSON / INI / XML
     text_of(dec).map_or(false, |s| {
         let t = s.trim_start();
         t.starts_with('{') || t.starts_with('[') || t.starts_with('<')
@@ -106,6 +141,35 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
         if t.starts_with('{') || t.starts_with('[') || t.starts_with('<') {
             break; // déjà du JSON / INI / XML lisible
         }
+
+        // Cas Unity : préfixe "Binary" suivi de Base64 (ex. Yes, Your Grace)
+        if let Some(b64_candidate) = t.strip_prefix("Binary") {
+            let b64_clean = b64_candidate.trim();
+            if is_b64_text(b64_clean.as_bytes()) {
+                if let Some(dec) = b64_decode(b64_clean) {
+                    if plausible(&dec) {
+                        layers.push(Layer::UnityBinary);
+                        cur = dec;
+                        continue;
+                    }
+                }
+            }
+        }
+
+        // Cas Unity : préfixe "||" suivi de Base64 (variante Yes, Your Grace, PlayerPrefs)
+        if let Some(b64_candidate) = t.strip_prefix("||") {
+            let b64_clean = b64_candidate.trim();
+            if is_b64_text(b64_clean.as_bytes()) {
+                if let Some(dec) = b64_decode(b64_clean) {
+                    if plausible(&dec) {
+                        layers.push(Layer::UnityPipes);
+                        cur = dec;
+                        continue;
+                    }
+                }
+            }
+        }
+
         if is_b64_text(t.as_bytes()) {
             if let Some(dec) = b64_decode(t) {
                 if plausible(&dec) {
@@ -143,6 +207,18 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
                 enc.finish()?
             }
             Layer::Base64 => STANDARD.encode(&cur).into_bytes(),
+            Layer::UnityBinary => {
+                let b64 = STANDARD.encode(&cur);
+                let mut res = b"Binary".to_vec();
+                res.extend_from_slice(b64.as_bytes());
+                res
+            }
+            Layer::UnityPipes => {
+                let b64 = STANDARD.encode(&cur);
+                let mut res = b"||".to_vec();
+                res.extend_from_slice(b64.as_bytes());
+                res
+            }
             Layer::LzBase64 => {
                 let s = String::from_utf8(cur)
                     .map_err(|_| AppError::Msg("Contenu LZString invalide.".into()))?;

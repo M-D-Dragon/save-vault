@@ -190,7 +190,22 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
 pub enum Parsed {
     Json(Value),
     Ini(Ini),
+    Gvas(Vec<crate::gvas::GvasProperty>),
+    Nrbf(Vec<crate::nrbf::NrbfProperty>),
+    Sol(Vec<crate::sol::SolProperty>),
+    /// Fichier multi-lignes Unity : chaque ligne est un blob NRBF préfixé « Binary » ou « || ».
+    /// Stocke : (index_ligne, préfixe, octets_décodés, propriétés).
+    MultiNrbf(Vec<MultiNrbfBlob>),
+    Renpy(crate::renpy::RenpySave),
     Binary,
+}
+
+/// Un blob NRBF issu d'une ligne d'un fichier multi-lignes Unity.
+pub struct MultiNrbfBlob {
+    pub line_idx: usize,
+    pub prefix: String,
+    pub raw: Vec<u8>,
+    pub props: Vec<crate::nrbf::NrbfProperty>,
 }
 
 fn ini_opts() -> ParseOption {
@@ -199,8 +214,41 @@ fn ini_opts() -> ParseOption {
 }
 
 pub fn parse(inner: &[u8]) -> Parsed {
+    // .NET BinaryFormatter (NRBF - Unity / Yes, Your Grace)
+    if crate::nrbf::is_nrbf(inner) {
+        if let Some(props) = crate::nrbf::parse_nrbf(inner) {
+            return Parsed::Nrbf(props);
+        }
+    }
+    // Unreal Engine GVAS (.sav)
+    if crate::gvas::is_gvas(inner) {
+        if let Some((props, _meta)) = crate::gvas::parse_gvas(inner) {
+            return Parsed::Gvas(props);
+        }
+    }
+    // Flash Local SharedObject (.sol)
+    if crate::sol::is_sol(inner) {
+        if let Some(props) = crate::sol::parse_sol(inner) {
+            return Parsed::Sol(props);
+        }
+    }
+    // Sauvegardes Ren'Py (.save / zip / pickle)
+    if crate::renpy::is_renpy(inner) {
+        if let Some(save) = crate::renpy::parse_renpy(inner) {
+            return Parsed::Renpy(save);
+        }
+    }
     if let Some(text) = codec::text_of(inner) {
         let t = text.trim();
+
+        // Multi-lignes Unity : chaque ligne est un blob « Binary... » ou « ||... » encodé en Base64 NRBF.
+        // Très courant dans Yes, Your Grace et les jeux Unity utilisant BinaryFormatter.
+        if let Some(multi) = try_parse_multi_nrbf(t) {
+            if !multi.is_empty() {
+                return Parsed::MultiNrbf(multi);
+            }
+        }
+
         if t.starts_with('{') || t.starts_with('[') {
             if let Ok(v) = serde_json::from_str::<Value>(t) {
                 return Parsed::Json(v);
@@ -213,6 +261,62 @@ pub fn parse(inner: &[u8]) -> Parsed {
         }
     }
     Parsed::Binary
+}
+
+/// Essaie de décoder un fichier multi-lignes Unity où chaque ligne est un blob NRBF
+/// préfixé par « Binary » ou « || ». Retourne None si ce n'est pas ce format.
+fn try_parse_multi_nrbf(text: &str) -> Option<Vec<MultiNrbfBlob>> {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+
+    let lines: Vec<&str> = text.lines().collect();
+    if lines.len() < 2 {
+        return None;
+    }
+
+    // Au moins 2 lignes doivent ressembler à des blobs Unity pour considérer ce format
+    let unity_like = lines.iter().filter(|l| {
+        let l = l.trim();
+        l.starts_with("Binary") || l.starts_with("||")
+    }).count();
+    if unity_like < 2 {
+        return None;
+    }
+
+    let mut blobs = Vec::new();
+    for (idx, line) in lines.iter().enumerate() {
+        let l = line.trim();
+        if l.is_empty() {
+            continue;
+        }
+
+        let (prefix, b64_part) = if let Some(rest) = l.strip_prefix("Binary") {
+            ("Binary".to_string(), rest.trim())
+        } else if let Some(rest) = l.strip_prefix("||") {
+            ("||".to_string(), rest.trim())
+        } else {
+            continue;
+        };
+
+        let decoded = match STANDARD.decode(b64_part) {
+            Ok(d) => d,
+            Err(_) => continue,
+        };
+
+        if crate::nrbf::is_nrbf(&decoded) {
+            let props = crate::nrbf::parse_nrbf(&decoded).unwrap_or_default();
+            blobs.push(MultiNrbfBlob {
+                line_idx: idx,
+                prefix,
+                raw: decoded,
+                props,
+            });
+        }
+    }
+
+    if blobs.is_empty() {
+        return None;
+    }
+    Some(blobs)
 }
 
 // ---------- champs (lecture) ----------
@@ -287,6 +391,38 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 }
             }
         }
+        Parsed::Gvas(props) => {
+            fields = crate::gvas::gvas_to_fields(props);
+        }
+        Parsed::Nrbf(props) => {
+            fields = crate::nrbf::nrbf_to_fields(props);
+        }
+        Parsed::Sol(props) => {
+            fields = crate::sol::sol_to_fields(props);
+        }
+        Parsed::MultiNrbf(blobs) => {
+            for (blob_i, blob) in blobs.iter().enumerate() {
+                if fields.len() >= MAX_FIELDS {
+                    truncated = true;
+                    break;
+                }
+                let section = format!("Blob {blob_i}");
+                for p in &blob.props {
+                    fields.push(Field {
+                        path: vec![section.clone(), p.name.clone()],
+                        kind: p.kind.clone(),
+                        value: p.value.clone(),
+                    });
+                }
+            }
+        }
+        Parsed::Renpy(save) => {
+            fields = crate::renpy::renpy_to_fields(&save.props);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
         Parsed::Binary => {}
     }
     (fields, truncated)
@@ -298,6 +434,10 @@ pub fn read_save_file(path: &str) -> Result<SaveDocument> {
     let format = match parsed {
         Parsed::Json(_) => "json",
         Parsed::Ini(_) => "ini",
+        Parsed::Gvas(_) => "gvas",
+        Parsed::Nrbf(_) | Parsed::MultiNrbf(_) => "nrbf",
+        Parsed::Sol(_) => "sol",
+        Parsed::Renpy(_) => "renpy",
         Parsed::Binary => "binary",
     };
     let (fields, truncated) = fields_of(&parsed);
@@ -408,6 +548,66 @@ pub fn write_save_file(path: &str, changes: &[FieldChange], dest: Option<&str>) 
             ini.write_to_policy(&mut buf, ini::EscapePolicy::Nothing)?;
             buf
         }
+        Parsed::Gvas(props) => {
+            let mut raw = l.inner.clone();
+            crate::gvas::apply_gvas_changes(&mut raw, &props, changes)?;
+            raw
+        }
+        Parsed::Nrbf(props) => {
+            let mut raw = l.inner.clone();
+            crate::nrbf::apply_nrbf_changes(&mut raw, &props, changes)?;
+            raw
+        }
+        Parsed::Sol(props) => {
+            let mut raw = l.inner.clone();
+            crate::sol::apply_sol_changes(&mut raw, &props, changes)?;
+            raw
+        }
+        Parsed::MultiNrbf(mut blobs) => {
+            use base64::{engine::general_purpose::STANDARD, Engine};
+
+            // Regrouper les modifications par blob
+            for ch in changes {
+                if ch.path.len() < 2 {
+                    return msg("Chemin NRBF multi-blobs invalide (section + nom attendus).");
+                }
+                let blob_section = &ch.path[0]; // "Blob 0", "Blob 1"…
+                let blob_idx: usize = blob_section
+                    .strip_prefix("Blob ")
+                    .and_then(|s| s.parse().ok())
+                    .ok_or_else(|| AppError::Msg(format!("Section « {blob_section} » non reconnue.")))?;
+                let blob = blobs.get_mut(blob_idx)
+                    .ok_or_else(|| AppError::Msg(format!("Blob {blob_idx} introuvable.")))?;
+
+                // Appliquer le changement sur le blob individuel
+                let sub_change = FieldChange {
+                    path: vec![ch.path[1].clone()],
+                    value: ch.value.clone(),
+                };
+                crate::nrbf::apply_nrbf_changes(&mut blob.raw, &blob.props, &[sub_change])?;
+                // Re-parser les propriétés modifiées pour les prochains changements
+                if let Some(new_props) = crate::nrbf::parse_nrbf(&blob.raw) {
+                    blob.props = new_props;
+                }
+            }
+
+            // Reconstruire le fichier texte multi-lignes
+            let original_text = codec::text_of(&l.inner).unwrap_or("");
+            let lines: Vec<&str> = original_text.lines().collect();
+            let mut output_lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+
+            for blob in &blobs {
+                if blob.line_idx < output_lines.len() {
+                    let encoded = STANDARD.encode(&blob.raw);
+                    output_lines[blob.line_idx] = format!("{}{}", blob.prefix, encoded);
+                }
+            }
+
+            output_lines.join("\n").into_bytes()
+        }
+        Parsed::Renpy(save) => {
+            crate::renpy::apply_renpy_changes(&save, changes)?
+        }
         Parsed::Binary => {
             return msg("Ce fichier est binaire : utilisez le scanner de valeurs.");
         }
@@ -426,6 +626,85 @@ pub fn write_raw_save_file(path: &str, content: &str, dest: Option<&str>) -> Res
     }
     let out = codec::wrap(&l.layers, content.as_bytes().to_vec())?;
     commit(&l.path, dest, &out)
+}
+
+fn url_decode(s: &str) -> String {
+    let mut bytes = Vec::new();
+    let mut chars = s.bytes();
+    while let Some(b) = chars.next() {
+        if b == b'%' {
+            let h1 = chars.next();
+            let h2 = chars.next();
+            if let (Some(c1), Some(c2)) = (h1, h2) {
+                if let Ok(val) = u8::from_str_radix(std::str::from_utf8(&[c1, c2]).unwrap_or(""), 16) {
+                    bytes.push(val);
+                    continue;
+                }
+                bytes.push(b'%');
+                bytes.push(c1);
+                bytes.push(c2);
+            } else {
+                bytes.push(b'%');
+            }
+        } else if b == b'+' {
+            bytes.push(b' ');
+        } else {
+            bytes.push(b);
+        }
+    }
+    String::from_utf8_lossy(&bytes).to_string()
+}
+
+/// Décode un code de sauvegarde collé (Base64, LZString, JSON, URL-encodé...) inspiré de SaveEditOnline.
+pub fn decode_save_code(code: &str) -> Result<SaveDocument> {
+    let clean = code.trim();
+    if clean.is_empty() {
+        return msg("Le code de sauvegarde est vide.");
+    }
+    let decoded_input = if clean.contains('%') {
+        url_decode(clean)
+    } else {
+        clean.to_string()
+    };
+
+    let (layers, inner) = codec::unwrap(decoded_input.as_bytes())?;
+    let parsed = parse(&inner);
+    let format = match parsed {
+        Parsed::Json(_) => "json",
+        Parsed::Ini(_) => "ini",
+        Parsed::Gvas(_) => "gvas",
+        Parsed::Nrbf(_) | Parsed::MultiNrbf(_) => "nrbf",
+        Parsed::Sol(_) => "sol",
+        Parsed::Renpy(_) => "renpy",
+        Parsed::Binary => "binary",
+    };
+    let (fields, truncated) = fields_of(&parsed);
+    let raw_text = codec::text_of(&inner).map(|t| t.to_string());
+    Ok(SaveDocument {
+        format: format.into(),
+        layers: layers.iter().map(|x| x.label().to_string()).collect(),
+        fields,
+        truncated,
+        size_bytes: inner.len(),
+        raw_text,
+    })
+}
+
+/// Ré-encode un contenu avec les couches indiquées (ex. LZString, Base64, Gzip...).
+pub fn encode_save_code(layer_names: &[String], content: &str) -> Result<String> {
+    let mut layers = Vec::new();
+    for name in layer_names {
+        if let Some(l) = codec::Layer::parse_label(name) {
+            layers.push(l);
+        }
+    }
+    let wrapped = codec::wrap(&layers, content.as_bytes().to_vec())?;
+    if let Ok(s) = String::from_utf8(wrapped.clone()) {
+        Ok(s)
+    } else {
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        Ok(STANDARD.encode(&wrapped))
+    }
 }
 
 // ---------- comparaison ----------
@@ -483,6 +762,7 @@ pub fn compare_with_backup(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::Engine;
     use serde_json::json;
 
     #[test]
@@ -505,5 +785,123 @@ mod tests {
         apply_json(&mut v, &changes).expect("insertion de champ");
         assert_eq!(v["player"]["gold"], 9999);
         assert_eq!(v["stats"]["kills"], 42);
+    }
+
+    #[test]
+    fn decode_et_encode_save_code() {
+        let original_json = r#"{"score":100,"hero":"Robin"}"#;
+        // Encodage base64
+        let b64 = base64::engine::general_purpose::STANDARD.encode(original_json.as_bytes());
+        let doc = decode_save_code(&b64).expect("décodage code base64");
+        assert_eq!(doc.format, "json");
+        assert_eq!(doc.layers, vec!["base64"]);
+        assert_eq!(doc.fields.len(), 2);
+
+        // Ré-encodage avec couche base64
+        let modified_json = r#"{"score":999,"hero":"Robin"}"#;
+        let encoded = encode_save_code(&doc.layers, modified_json).expect("ré-encodage");
+        let re_doc = decode_save_code(&encoded).expect("re-décodage");
+        let score_field = re_doc.fields.iter().find(|f| f.path == vec!["score"]).unwrap();
+        assert_eq!(score_field.value, json!(999));
+    }
+
+    #[test]
+    fn decode_unity_binary_prefix() {
+        // En-tête NRBF minimal
+        let mut nrbf = vec![
+            0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ];
+        // BinaryLibrary (12) + "Assembly-CSharp"
+        nrbf.push(0x0C);
+        nrbf.extend_from_slice(&1i32.to_le_bytes());
+        nrbf.push(4); // length
+        nrbf.extend_from_slice(b"Game");
+        // ClassWithMembersAndTypes (5)
+        nrbf.push(0x05);
+        nrbf.extend_from_slice(&1i32.to_le_bytes()); // objectId
+        nrbf.push(4); // name len
+        nrbf.extend_from_slice(b"Slot");
+        nrbf.extend_from_slice(&1i32.to_le_bytes()); // 1 member
+        nrbf.push(4); // "gold" len
+        nrbf.extend_from_slice(b"gold");
+        nrbf.push(0); // Primitive
+        nrbf.push(8); // Int32
+        nrbf.extend_from_slice(&1i32.to_le_bytes()); // libId
+        nrbf.extend_from_slice(&250i32.to_le_bytes()); // gold = 250
+        nrbf.push(0x0B); // MessageEnd
+
+        // Format Yes, Your Grace : "Binary" + Base64
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&nrbf);
+        let save_code = format!("Binary{b64}");
+
+        let doc = decode_save_code(&save_code).expect("décodage Unity Binary");
+        assert_eq!(doc.format, "nrbf");
+        assert_eq!(doc.layers, vec!["unity_binary"]);
+        assert_eq!(doc.fields[0].path, vec!["gold"]);
+        assert_eq!(doc.fields[0].value, json!(250));
+    }
+
+    /// Simule un fichier Yes, Your Grace avec deux lignes : « Binary... » et « ||... »
+    #[test]
+    fn multi_nrbf_yes_your_grace() {
+        // Construit un blob NRBF minimal avec un champ Int32
+        fn build_nrbf_blob(field_name: &str, value: i32) -> Vec<u8> {
+            let mut buf = Vec::new();
+            // SerializationHeaderRecord
+            buf.push(0x00);
+            buf.extend_from_slice(&1i32.to_le_bytes());
+            buf.extend_from_slice(&(-1i32).to_le_bytes());
+            buf.extend_from_slice(&1i32.to_le_bytes());
+            buf.extend_from_slice(&0i32.to_le_bytes());
+            // BinaryLibrary
+            buf.push(0x0C);
+            buf.extend_from_slice(&2i32.to_le_bytes());
+            buf.push(4);
+            buf.extend_from_slice(b"Game");
+            // ClassWithMembersAndTypes
+            buf.push(0x05);
+            buf.extend_from_slice(&1i32.to_le_bytes());
+            buf.push(4);
+            buf.extend_from_slice(b"Save");
+            buf.extend_from_slice(&1i32.to_le_bytes());
+            buf.push(field_name.len() as u8);
+            buf.extend_from_slice(field_name.as_bytes());
+            buf.push(0); // Primitive
+            buf.push(8); // Int32
+            buf.extend_from_slice(&2i32.to_le_bytes()); // libId
+            buf.extend_from_slice(&value.to_le_bytes());
+            buf.push(0x0B); // MessageEnd
+            buf
+        }
+
+        let blob1 = build_nrbf_blob("gold", 500);
+        let blob2 = build_nrbf_blob("food", 200);
+
+        let b64_1 = base64::engine::general_purpose::STANDARD.encode(&blob1);
+        let b64_2 = base64::engine::general_purpose::STANDARD.encode(&blob2);
+
+        // Fichier multi-lignes : première ligne « Binary... », deuxième « ||... »
+        let file_content = format!("Binary{b64_1}\n||{b64_2}");
+        let inner = file_content.as_bytes();
+
+        let parsed = parse(inner);
+        let (fields, _truncated) = fields_of(&parsed);
+
+        // Vérifie qu'on a 2 champs dans 2 blobs
+        assert_eq!(fields.len(), 2);
+        assert_eq!(fields[0].path, vec!["Blob 0", "gold"]);
+        assert_eq!(fields[0].value, json!(500));
+        assert_eq!(fields[1].path, vec!["Blob 1", "food"]);
+        assert_eq!(fields[1].value, json!(200));
+
+        // Vérifie que le format est bien nrbf
+        match &parsed {
+            Parsed::MultiNrbf(blobs) => {
+                assert_eq!(blobs.len(), 2);
+                assert_eq!(blobs[0].prefix, "Binary");
+                assert_eq!(blobs[1].prefix, "||");
+            }
+            _ => panic!("attendu MultiNrbf, obtenu autre chose"),
+        }
     }
 }
