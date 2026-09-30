@@ -6,7 +6,7 @@ import { openSaveFolder, type DetectedGame, type GameSource } from "@/lib/api";
 import { errMsg, hashString } from "@/lib/utils";
 import { formatBytes, timeAgo, useI18n, type TKey } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
-import { useSteamCover } from "@/lib/steam";
+import { useSteamCoverUrls } from "@/lib/steam";
 import { Button } from "@/components/ui/button";
 
 const SOURCE_KEY: Record<GameSource, TKey> = {
@@ -15,24 +15,36 @@ const SOURCE_KEY: Record<GameSource, TKey> = {
   custom: "card.source.custom",
 };
 
-/** Couverture : jaquette officielle Steam avec repli sur le dégradé + monogramme. */
+/** Couverture : jaquette officielle Steam (capsule 16:9 ou header) avec repli sur le dégradé + monogramme. */
 export function Cover({
   name,
   steamAppId,
   className = "",
+  showGradient = false,
 }: {
   name: string;
   steamAppId?: number | null;
   className?: string;
+  showGradient?: boolean;
 }) {
   const { resolved } = useTheme();
   const light = resolved === "light";
-  const coverUrl = useSteamCover(name, steamAppId);
+  const { coverUrl, fallbackUrl } = useSteamCoverUrls(name, steamAppId);
+  const [src, setSrc] = useState<string | null>(coverUrl);
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
+    setSrc(coverUrl);
     setImgFailed(false);
   }, [coverUrl]);
+
+  const handleImgError = () => {
+    if (src === coverUrl && fallbackUrl && coverUrl !== fallbackUrl) {
+      setSrc(fallbackUrl);
+    } else {
+      setImgFailed(true);
+    }
+  };
 
   const hue = hashString(name) % 360;
   const initials = name
@@ -43,17 +55,19 @@ export function Cover({
     .join("")
     .toUpperCase();
 
-  if (coverUrl && !imgFailed) {
+  if (src && !imgFailed) {
     return (
       <div className={`relative overflow-hidden bg-void ${className}`}>
         <img
-          src={coverUrl}
+          src={src}
           alt={name}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          onError={() => setImgFailed(true)}
+          onError={handleImgError}
           loading="lazy"
         />
-        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-surface via-surface/60 to-transparent" />
+        {showGradient && (
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-surface via-surface/60 to-transparent" />
+        )}
       </div>
     );
   }
@@ -70,13 +84,15 @@ export function Cover({
       }}
     >
       <span
-        className={`select-none font-display text-6xl font-bold tracking-tighter ${
+        className={`select-none font-display text-4xl font-bold tracking-tighter ${
           light ? "text-slate-900/70" : "text-white/85 drop-shadow-[0_4px_18px_rgba(0,0,0,.5)]"
         }`}
       >
         {initials}
       </span>
-      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-surface to-transparent" />
+      {showGradient && (
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-surface to-transparent" />
+      )}
     </div>
   );
 }
@@ -125,16 +141,17 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 8) * 0.04, duration: 0.3 }}
-      className="glass group overflow-hidden rounded-2xl transition-shadow hover:shadow-glow-lg"
+      className="glass group flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:shadow-glow-lg hover:border-accent/40"
     >
-      <div className="relative">
+      {/* Zone miniature complète (ratio widescreen 16:9 sans rognage excessif) */}
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-void/50 border-b border-ink/5">
         <Cover
           name={game.name}
           steamAppId={game.steamAppId}
-          className={missing ? "h-36 opacity-60 grayscale" : "h-36"}
+          className={`h-full w-full ${missing ? "opacity-60 grayscale" : ""}`}
         />
         <span
-          className={`glass absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+          className={`glass absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ${
             missing ? "text-amber-600 dark:text-amber-300" : "text-fg"
           }`}
         >
@@ -143,7 +160,7 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
         <button
           type="button"
           onClick={openFolder}
-          className="glass absolute right-3 top-3 flex max-w-[170px] items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg shadow-sm transition-all hover:bg-surface hover:text-accent-soft focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          className="glass absolute right-3 top-3 flex max-w-[170px] items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg shadow-sm backdrop-blur-md transition-all hover:bg-surface hover:text-accent-soft focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
           title={t("card.openFolderTitle", { path: game.savePath })}
           aria-label={t("card.openFolder")}
         >
@@ -152,17 +169,20 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
         </button>
       </div>
 
-      <div className="-mt-6 relative p-4 pt-0">
-        <h3 className="truncate font-display text-base font-semibold" title={game.name}>
-          {game.name}
-        </h3>
-        <p className="mt-1 text-xs text-fg-muted">
-          {missing
-            ? t("card.missingBody")
-            : t("card.meta", { count: game.fileCount, size: formatBytes(game.sizeBytes), when: timeAgo(game.lastModified) })}
-        </p>
+      {/* Contenu et contrôles proprement séparés de la jaquette */}
+      <div className="flex flex-1 flex-col justify-between p-4">
+        <div>
+          <h3 className="truncate font-display text-base font-semibold" title={game.name}>
+            {game.name}
+          </h3>
+          <p className="mt-1 text-xs text-fg-muted">
+            {missing
+              ? t("card.missingBody")
+              : t("card.meta", { count: game.fileCount, size: formatBytes(game.sizeBytes), when: timeAgo(game.lastModified) })}
+          </p>
+        </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2 pt-2 border-t border-ink/5">
           <Button
             variant="primary"
             size="sm"

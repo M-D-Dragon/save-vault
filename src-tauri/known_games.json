@@ -34,5 +34,16 @@
   { "name": "Dragon Age: Inquisition", "paths": ["{Documents}/BioWare/Dragon Age Inquisition/Save"], "steamAppId": 1222690 },
   { "name": "Mass Effect Legendary Edition", "paths": ["{Documents}/BioWare/Mass Effect Legendary Edition/Save"], "steamAppId": 1328670 },
   { "name": "Dark Souls II", "paths": ["{AppData}/DarkSoulsII"], "steamAppId": 335300 },
-  { "name": "Undertale", "paths": ["{LocalAppData}/UNDERTALE"], "steamAppId": 391540 }
+  { "name": "Undertale", "paths": ["{LocalAppData}/UNDERTALE"], "steamAppId": 391540 },
+  { "name": "Bramble: The Mountain King", "paths": ["{LocalAppData}/Bramble_TMK/Saved/SaveGames", "{LocalAppData}/Bramble_TMK"], "steamAppId": 1623940 },
+  { "name": "The Wind Road", "paths": ["{Documents}/The Wind Road"], "steamAppId": 1264670 },
+  { "name": "Yes, Your Grace", "paths": ["{LocalLow}/Brave At Night/Yes, Your Grace"], "steamAppId": 1115690 },
+  { "name": "Doki Doki Literature Club Plus", "paths": ["{LocalLow}/Team Salvato/Doki Doki Literature Club Plus"], "steamAppId": 1388880 },
+  { "name": "Warm Snow", "paths": ["{LocalLow}/BadMudStudio/WarmSnow/Save", "{LocalLow}/BadMudStudio/WarmSnow"], "steamAppId": 1296830 },
+  { "name": "Brotato", "paths": ["{AppData}/Brotato/*", "{AppData}/Brotato"], "steamAppId": 1942280 },
+  { "name": "Botanicula", "paths": ["{AppData}/Amanita-Design.Botanicula"], "steamAppId": 207690 },
+  { "name": "Bloons TD 6", "paths": ["{LocalLow}/Ninja Kiwi/BloonsTD6-Epic/*", "{LocalLow}/Ninja Kiwi/BloonsTD6/*", "{LocalLow}/Ninja Kiwi/BloonsTD6"], "steamAppId": 960090 },
+  { "name": "Palworld", "paths": ["{LocalAppData}/Pal/Saved/SaveGames/*"], "steamAppId": 1623730 },
+  { "name": "Lies of P", "paths": ["{LocalAppData}/LiesofP/Saved/SaveGames"], "steamAppId": 1627720 },
+  { "name": "Celeste", "paths": ["{Documents}/Celeste/Saves"], "steamAppId": 504230 }
 ]

@@ -54,15 +54,6 @@ fn read_u32(b: &[u8], off: &mut usize) -> Option<u32> {
     Some(v)
 }
 
-fn read_u64(b: &[u8], off: &mut usize) -> Option<u64> {
-    if *off + 8 > b.len() {
-        return None;
-    }
-    let v = u64::from_le_bytes(b[*off..*off + 8].try_into().ok()?);
-    *off += 8;
-    Some(v)
-}
-
 fn read_fstring(b: &[u8], off: &mut usize) -> Option<String> {
     let len = read_i32(b, off)?;
     if len == 0 {
@@ -144,48 +135,62 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
 
     let mut properties = Vec::new();
     let max_search_off = bytes.len();
+    parse_properties(bytes, &mut off, max_search_off, "", &mut properties);
 
-    // Parcours séquentiel des propriétés jusqu'à "None" ou fin de flux
-    while off + 8 < max_search_off {
-        let saved_off = off;
-        let Some(name) = read_fstring(bytes, &mut off) else {
+    Some((properties, meta))
+}
+
+fn parse_properties(
+    bytes: &[u8],
+    off: &mut usize,
+    max_off: usize,
+    prefix: &str,
+    properties: &mut Vec<GvasProperty>,
+) {
+    while *off + 8 < max_off {
+        let saved_off = *off;
+        let Some(raw_name) = read_fstring(bytes, off) else {
             break;
         };
 
-        if name.is_empty() {
+        if raw_name.is_empty() || raw_name == "None" {
             break;
         }
 
-        if name == "None" {
-            // "None" marque la fin de la liste des propriétés
-            break;
-        }
-
-        let Some(prop_type) = read_fstring(bytes, &mut off) else {
+        let Some(prop_type) = read_fstring(bytes, off) else {
             break;
         };
 
-        // Taille de la valeur
-        let Some(size_u64) = read_u64(bytes, &mut off) else {
+        // Taille de la valeur : en Unreal Engine, Tag.Size est un int32 (4 octets)
+        let Some(size_i32) = read_i32(bytes, off) else {
             break;
         };
-        let size = size_u64 as usize;
-
-        // Index de tableau
-        if read_u32(bytes, &mut off).is_none() {
+        if size_i32 < 0 {
             break;
         }
+        let size = size_i32 as usize;
+
+        // Index de tableau : int32 (4 octets)
+        if read_i32(bytes, off).is_none() {
+            break;
+        }
+
+        let name = if prefix.is_empty() {
+            raw_name
+        } else {
+            format!("{prefix}.{raw_name}")
+        };
 
         // Lecture des propriétés selon le type Unreal
         match prop_type.as_str() {
             "BoolProperty" => {
                 // BoolProperty stocke sa valeur (1 octet) directement dans l'en-tête du tag
-                if off + 2 <= bytes.len() {
-                    let val_offset = off;
-                    let val_byte = bytes[off];
+                if *off + 2 <= bytes.len() {
+                    let val_offset = *off;
+                    let val_byte = bytes[*off];
                     let bool_val = val_byte != 0;
-                    off += 1; // valeur booléenne
-                    off += 1; // terminateur / séparateur 0x00
+                    *off += 1; // valeur booléenne
+                    *off += 1; // terminateur / séparateur 0x00
                     properties.push(GvasProperty {
                         name,
                         kind: "boolean".into(),
@@ -199,12 +204,12 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
                 }
             }
             "IntProperty" => {
-                if off + 1 <= bytes.len() {
-                    off += 1; // séparateur 0x00
-                    if off + 4 <= bytes.len() {
-                        let val_offset = off;
-                        let val = i32::from_le_bytes(bytes[off..off + 4].try_into().unwrap());
-                        off += 4;
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                    if *off + 4 <= bytes.len() {
+                        let val_offset = *off;
+                        let val = i32::from_le_bytes(bytes[*off..*off + 4].try_into().unwrap());
+                        *off += 4;
                         properties.push(GvasProperty {
                             name,
                             kind: "number".into(),
@@ -217,12 +222,12 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
                 }
             }
             "Int64Property" => {
-                if off + 1 <= bytes.len() {
-                    off += 1; // séparateur 0x00
-                    if off + 8 <= bytes.len() {
-                        let val_offset = off;
-                        let val = i64::from_le_bytes(bytes[off..off + 8].try_into().unwrap());
-                        off += 8;
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                    if *off + 8 <= bytes.len() {
+                        let val_offset = *off;
+                        let val = i64::from_le_bytes(bytes[*off..*off + 8].try_into().unwrap());
+                        *off += 8;
                         properties.push(GvasProperty {
                             name,
                             kind: "number".into(),
@@ -235,12 +240,12 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
                 }
             }
             "FloatProperty" => {
-                if off + 1 <= bytes.len() {
-                    off += 1; // séparateur 0x00
-                    if off + 4 <= bytes.len() {
-                        let val_offset = off;
-                        let val = f32::from_le_bytes(bytes[off..off + 4].try_into().unwrap());
-                        off += 4;
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                    if *off + 4 <= bytes.len() {
+                        let val_offset = *off;
+                        let val = f32::from_le_bytes(bytes[*off..*off + 4].try_into().unwrap());
+                        *off += 4;
                         if let Some(n) = serde_json::Number::from_f64(val as f64) {
                             properties.push(GvasProperty {
                                 name,
@@ -255,12 +260,12 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
                 }
             }
             "DoubleProperty" => {
-                if off + 1 <= bytes.len() {
-                    off += 1; // séparateur 0x00
-                    if off + 8 <= bytes.len() {
-                        let val_offset = off;
-                        let val = f64::from_le_bytes(bytes[off..off + 8].try_into().unwrap());
-                        off += 8;
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                    if *off + 8 <= bytes.len() {
+                        let val_offset = *off;
+                        let val = f64::from_le_bytes(bytes[*off..*off + 8].try_into().unwrap());
+                        *off += 8;
                         if let Some(n) = serde_json::Number::from_f64(val) {
                             properties.push(GvasProperty {
                                 name,
@@ -275,29 +280,29 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
                 }
             }
             "StrProperty" | "NameProperty" => {
-                if off + 1 <= bytes.len() {
-                    off += 1; // séparateur 0x00
-                    let str_start = off;
-                    if let Some(s) = read_fstring(bytes, &mut off) {
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                    let str_start = *off;
+                    if let Some(s) = read_fstring(bytes, off) {
                         properties.push(GvasProperty {
                             name,
                             kind: "string".into(),
                             value: Value::String(s),
                             val_offset: str_start,
-                            val_size: off - str_start,
+                            val_size: *off - str_start,
                             prop_type: GvasType::Str,
                         });
                     }
                 }
             }
             "ByteProperty" => {
-                if let Some(enum_name) = read_fstring(bytes, &mut off) {
-                    if off + 1 <= bytes.len() {
-                        off += 1; // séparateur 0x00
-                        if enum_name == "None" && off + 1 <= bytes.len() {
-                            let val_offset = off;
-                            let val = bytes[off];
-                            off += 1;
+                if let Some(enum_name) = read_fstring(bytes, off) {
+                    if *off + 1 <= bytes.len() {
+                        *off += 1; // séparateur 0x00
+                        if enum_name == "None" && *off + 1 <= bytes.len() {
+                            let val_offset = *off;
+                            let val = bytes[*off];
+                            *off += 1;
                             properties.push(GvasProperty {
                                 name,
                                 kind: "number".into(),
@@ -306,36 +311,80 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
                                 val_size: 1,
                                 prop_type: GvasType::Int32,
                             });
-                        } else if off + size <= bytes.len() {
-                            off += size;
+                        } else if *off + size <= bytes.len() {
+                            *off += size;
                         }
                     }
                 }
             }
             "StructProperty" => {
-                // Métadonnées du StructProperty : nom du struct et GUID
-                let _struct_type = read_fstring(bytes, &mut off);
-                if off + 16 <= bytes.len() {
-                    off += 16; // GUID
+                let _struct_type = read_fstring(bytes, off);
+                if *off + 16 <= bytes.len() {
+                    *off += 16; // GUID
                 }
-                if off + 1 <= bytes.len() {
-                    off += 1; // séparateur 0x00
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
                 }
-                // Si la taille est raisonnable, sautons le corps du struct pour continuer
-                if off + size <= bytes.len() {
-                    off += size;
+                let struct_end = *off + size;
+                if struct_end <= bytes.len() {
+                    // Analyse récursive des propriétés internes du struct
+                    parse_properties(bytes, off, struct_end, &name, properties);
+                    *off = struct_end;
+                } else {
+                    break;
+                }
+            }
+            "ArrayProperty" => {
+                let _item_type = read_fstring(bytes, off);
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                }
+                if *off + size <= bytes.len() {
+                    *off += size;
+                } else {
+                    break;
+                }
+            }
+            "EnumProperty" => {
+                let _enum_type = read_fstring(bytes, off);
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                }
+                if *off + size <= bytes.len() {
+                    *off += size;
+                } else {
+                    break;
+                }
+            }
+            "MapProperty" => {
+                let _key_type = read_fstring(bytes, off);
+                let _val_type = read_fstring(bytes, off);
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                }
+                if *off + size <= bytes.len() {
+                    *off += size;
+                } else {
+                    break;
+                }
+            }
+            "SetProperty" => {
+                let _item_type = read_fstring(bytes, off);
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur 0x00
+                }
+                if *off + size <= bytes.len() {
+                    *off += size;
                 } else {
                     break;
                 }
             }
             _ => {
-                // Type complexe ou inconnu (Array, Map, Set, Object...)
-                // On saute la taille indiquée pour reprendre la propriété suivante
-                if off + 1 <= bytes.len() {
-                    off += 1; // séparateur
+                if *off + 1 <= bytes.len() {
+                    *off += 1; // séparateur
                 }
-                if off + size <= bytes.len() {
-                    off += size;
+                if *off + size <= bytes.len() {
+                    *off += size;
                 } else {
                     break;
                 }
@@ -343,22 +392,27 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
         }
 
         // Sécurité contre une boucle infinie
-        if off <= saved_off {
+        if *off <= saved_off {
             break;
         }
     }
-
-    Some((properties, meta))
 }
 
 /// Convertit les propriétés GVAS en liste de `Field` pour l'interface SaveVault.
 pub fn gvas_to_fields(props: &[GvasProperty]) -> Vec<Field> {
     props
         .iter()
-        .map(|p| Field {
-            path: vec![p.name.clone()],
-            kind: p.kind.clone(),
-            value: p.value.clone(),
+        .map(|p| {
+            let path = if p.name.contains('.') {
+                p.name.split('.').map(|s| s.to_string()).collect()
+            } else {
+                vec![p.name.clone()]
+            };
+            Field {
+                path,
+                kind: p.kind.clone(),
+                value: p.value.clone(),
+            }
         })
         .collect()
 }
@@ -367,11 +421,11 @@ pub fn gvas_to_fields(props: &[GvasProperty]) -> Vec<Field> {
 /// Les propriétés scalaires (Int, Float, Bool) sont écrites exactement à leurs adresses d'origine.
 pub fn apply_gvas_changes(raw: &mut [u8], props: &[GvasProperty], changes: &[FieldChange]) -> Result<()> {
     for ch in changes {
-        let prop_name = ch.path.first().ok_or_else(|| AppError::Msg("Nom de variable GVAS manquant.".into()))?;
-        let prop = props
-            .iter()
-            .find(|p| &p.name == prop_name)
-            .ok_or_else(|| AppError::Msg(format!("Propriété Unreal « {prop_name} » introuvable.")))?;
+        let full_path = ch.path.join(".");
+        let prop = props.iter().find(|p| {
+            p.name == full_path || ch.path.last().map_or(false, |last| &p.name == last)
+        }).ok_or_else(|| AppError::Msg(format!("Propriété Unreal « {full_path} » introuvable.")))?;
+        let prop_name = &prop.name;
 
         match prop.prop_type {
             GvasType::Bool => {
@@ -466,8 +520,8 @@ mod tests {
         let p1_type = b"IntProperty\0";
         buf.extend_from_slice(&(p1_type.len() as i32).to_le_bytes());
         buf.extend_from_slice(p1_type);
-        buf.extend_from_slice(&4u64.to_le_bytes()); // size = 4
-        buf.extend_from_slice(&0u32.to_le_bytes()); // index = 0
+        buf.extend_from_slice(&4i32.to_le_bytes()); // size = 4
+        buf.extend_from_slice(&0i32.to_le_bytes()); // index = 0
         buf.push(0x00); // separator
         buf.extend_from_slice(&1500i32.to_le_bytes()); // val = 1500
 
@@ -478,8 +532,8 @@ mod tests {
         let p2_type = b"BoolProperty\0";
         buf.extend_from_slice(&(p2_type.len() as i32).to_le_bytes());
         buf.extend_from_slice(p2_type);
-        buf.extend_from_slice(&0u64.to_le_bytes()); // size = 0
-        buf.extend_from_slice(&0u32.to_le_bytes()); // index = 0
+        buf.extend_from_slice(&0i32.to_le_bytes()); // size = 0
+        buf.extend_from_slice(&0i32.to_le_bytes()); // index = 0
         buf.push(0x00); // bool value = false
         buf.push(0x00); // separator
 
@@ -520,8 +574,22 @@ mod tests {
         apply_gvas_changes(&mut data, &props, &changes).expect("application des changements");
 
         // Re-vérifier
-        let (re_props, _) = parse_gvas(&data).expect("re-parsing");
+        let (re_props, _) = parse_gvas(&data).expect("re-parsing GVAS");
         assert_eq!(re_props[0].value, json!(999999));
         assert_eq!(re_props[1].value, json!(true));
+    }
+
+    #[test]
+    fn parse_real_unreal_save_if_exists() {
+        let p = std::path::Path::new(r"C:\Users\33665\AppData\Local\Bramble_TMK\Saved\SaveGames\SaveSlot_.sav");
+        if !p.exists() {
+            return;
+        }
+        let bytes = std::fs::read(p).expect("read Bramble save");
+        assert!(is_gvas(&bytes));
+        let (props, _meta) = parse_gvas(&bytes).expect("parse Bramble save");
+        assert!(!props.is_empty());
+        let chapter = props.iter().find(|p| p.name.contains("ChapterSaveName"));
+        assert!(chapter.is_some());
     }
 }

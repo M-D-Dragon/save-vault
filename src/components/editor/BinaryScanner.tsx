@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Crosshair, Filter } from "lucide-react";
+import { Crosshair, Filter, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { cn, errMsg } from "@/lib/utils";
@@ -23,6 +23,19 @@ interface Props {
   onEdits: (e: Record<number, BinEdit>) => void;
 }
 
+function parseAddress(input: string): number | null {
+  const clean = input.trim();
+  if (!clean) return null;
+  const num = clean.toLowerCase().startsWith("0x")
+    ? parseInt(clean, 16)
+    : clean.startsWith("#")
+    ? parseInt(clean.slice(1), 16)
+    : /^[0-9a-fA-F]+$/.test(clean) && /[a-fA-F]/.test(clean)
+    ? parseInt(clean, 16)
+    : parseInt(clean, 10);
+  return Number.isFinite(num) && num >= 0 ? num : null;
+}
+
 export function BinaryScanner({ path, edits, onEdits }: Props) {
   const { t } = useI18n();
   const [kind, setKind] = useState<api.NumKind>("i32");
@@ -30,6 +43,8 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
   const [result, setResult] = useState<api.ScanResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [bulk, setBulk] = useState("");
+  const [manualAddr, setManualAddr] = useState("");
+  const [manualVal, setManualVal] = useState("");
 
   const run = async (refine: boolean) => {
     const value = Number(text);
@@ -38,12 +53,33 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
     try {
       const restrict = refine && result ? result.hits.map((h) => h.offset) : undefined;
       setResult(await api.scanBinary(path, kind, value, restrict));
-      onEdits({});
     } catch (e) {
       toast.error(t("scanner.scanFailed"), { description: errMsg(e) });
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleAddManual = () => {
+    const offset = parseAddress(manualAddr);
+    if (offset === null) {
+      toast.error(t("scanner.addressPh"));
+      return;
+    }
+    const val = Number(manualVal);
+    if (manualVal.trim() === "" || !Number.isFinite(val)) {
+      toast.info(t("scanner.needValue"));
+      return;
+    }
+    onEdits({ ...edits, [offset]: { kind, value: val } });
+    setManualAddr("");
+    setManualVal("");
+  };
+
+  const handleRemoveEdit = (offset: number) => {
+    const next = { ...edits };
+    delete next[offset];
+    onEdits(next);
   };
 
   const shown = result?.hits.slice(0, SHOWN) ?? [];
@@ -52,6 +88,8 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
     if (bulk.trim() === "" || !Number.isFinite(v)) return;
     onEdits(Object.fromEntries(shown.map((h) => [h.offset, { kind, value: v }])));
   };
+
+  const pendingEntries = Object.entries(edits);
 
   return (
     <div className="space-y-4">
@@ -63,7 +101,7 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
         {KINDS.map((k) => (
           <button
             key={k.id}
-            onClick={() => { setKind(k.id); setResult(null); onEdits({}); }}
+            onClick={() => { setKind(k.id); }}
             className={cn("rounded-lg border px-3 py-1.5 text-sm transition-colors", kind === k.id ? "border-accent bg-accent/20 text-fg" : "border-ink/10 text-fg-soft hover:bg-ink/[0.06]")}
           >
             {t(k.label)}
@@ -71,7 +109,7 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
         ))}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           className="field-input w-56 tabular-nums"
           placeholder={t("scanner.valuePh")}
@@ -86,6 +124,85 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
           <Filter size={15} /> {t("scanner.refine")}
         </Button>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-ink/10 bg-well/50 p-2.5">
+        <span className="text-xs font-semibold uppercase tracking-wider text-fg-faint">
+          {t("scanner.addByAddress")} :
+        </span>
+        <input
+          className="field-input w-36 tabular-nums"
+          placeholder={t("scanner.addressPh")}
+          value={manualAddr}
+          onChange={(e) => setManualAddr(e.target.value)}
+          aria-label={t("scanner.addressPh")}
+        />
+        <input
+          className="field-input w-36 tabular-nums"
+          placeholder={t("scanner.newValue")}
+          inputMode="decimal"
+          value={manualVal}
+          onChange={(e) => setManualVal(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && handleAddManual()}
+          aria-label={t("scanner.newValue")}
+        />
+        <Button variant="glass" size="sm" onClick={handleAddManual}>
+          <Plus size={14} /> {t("scanner.add")}
+        </Button>
+      </div>
+
+      {pendingEntries.length > 0 && (
+        <section className="rounded-xl border border-accent/20 bg-accent/5 p-3 space-y-2">
+          <div className="flex items-center justify-between">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-accent-soft">
+              {t("scanner.pendingEdits", { count: pendingEntries.length })}
+            </h4>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onEdits({})}
+              className="text-xs text-fg-muted hover:text-rose-500"
+            >
+              {t("editor.undo")}
+            </Button>
+          </div>
+          <ul className="divide-y divide-ink/10 rounded-lg border border-ink/10 bg-well">
+            {pendingEntries.map(([offStr, e]) => {
+              const offset = Number(offStr);
+              return (
+                <li
+                  key={offset}
+                  className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                >
+                  <div className="flex items-center gap-3">
+                    <code className="text-fg font-mono font-medium">
+                      0x{offset.toString(16).toUpperCase().padStart(6, "0")}
+                    </code>
+                    <span className="rounded bg-ink/10 px-1.5 py-0.5 text-xs text-fg-muted font-mono uppercase">
+                      {e.kind}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <NumberInput
+                      value={e.value}
+                      onChange={(n) => onEdits({ ...edits, [offset]: { kind: e.kind, value: n } })}
+                      className="w-32 border-accent-2/60"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveEdit(offset)}
+                      aria-label={t("scanner.removeEdit")}
+                      title={t("scanner.removeEdit")}
+                      className="rounded p-1 text-fg-faint hover:bg-rose-500/10 hover:text-rose-500 transition-colors"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {result && (
         <section>

@@ -75,6 +75,7 @@ const PUBLISHERS: &[&str] = &[
 ];
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct KnownGame {
     name: String,
     paths: Vec<String>,
@@ -282,6 +283,30 @@ fn is_container(name: &str) -> bool {
 
 fn norm_key(s: &str) -> String {
     s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect()
+}
+
+/// Cherche un App ID Steam dans la base des jeux connus d'après le nom du jeu.
+fn find_known_steam_app_id(db: &[KnownGame], name: &str) -> Option<u32> {
+    let target = norm_key(name);
+    if target.is_empty() {
+        return None;
+    }
+    for g in db {
+        if norm_key(&g.name) == target {
+            if let Some(id) = g.steam_app_id {
+                return Some(id);
+            }
+        }
+    }
+    for g in db {
+        let g_norm = norm_key(&g.name);
+        if !g_norm.is_empty() && (target.starts_with(&g_norm) || g_norm.starts_with(&target)) {
+            if let Some(id) = g.steam_app_id {
+                return Some(id);
+            }
+        }
+    }
+    None
 }
 
 /// « Attack on Titan2_AOT2 » → « Attack on Titan2 AOT2 ».
@@ -541,7 +566,9 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
             .unwrap_or_else(|| "Jeu personnalisé".into());
         let st = stats(&p);
         claimed.push(p.clone());
-        let steam_app_id = extract_steam_app_id(&p);
+        let steam_app_id = extract_steam_app_id(&p)
+            .or_else(|| find_known_steam_app_id(db, &id_base))
+            .or_else(|| find_known_steam_app_id(db, &friendly_name(&p)));
         entries.push(Entry {
             name: friendly_name(&p),
             id_base,
@@ -564,7 +591,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 continue;
             }
             claimed.push(c.path.clone());
-            let steam_app_id = extract_steam_app_id(&c.path);
+            let steam_app_id = extract_steam_app_id(&c.path)
+                .or_else(|| find_known_steam_app_id(db, &c.name));
             entries.push(Entry {
                 id_base: c.name.clone(),
                 name: c.name,
@@ -745,5 +773,15 @@ mod tests {
 
         let non_steam: PathBuf = ["Users", "demo", "Documents", "MyGame"].iter().collect();
         assert_eq!(extract_steam_app_id(&non_steam), None);
+    }
+
+    #[test]
+    fn resolution_steam_app_id_par_nom() {
+        let db: Vec<KnownGame> = serde_json::from_str(KNOWN_DB).expect("parse known games");
+        assert_eq!(find_known_steam_app_id(&db, "Elden Ring"), Some(1245620));
+        assert_eq!(find_known_steam_app_id(&db, "eldenring"), Some(1245620));
+        assert_eq!(find_known_steam_app_id(&db, "WarmSnow"), Some(1296830));
+        assert_eq!(find_known_steam_app_id(&db, "Yes Your Grace"), Some(1115690));
+        assert_eq!(find_known_steam_app_id(&db, "JeuTotalementInconnu123"), None);
     }
 }
