@@ -41,6 +41,10 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T> + Send + 'sta
 async fn scan_games(app: tauri::AppHandle, extra_paths: Vec<String>) -> Result<Vec<DetectedGame>> {
     let root = backups_root(&app)?;
     blocking(move || {
+        // Les dossiers ajoutés à la main sont choisis par l'utilisateur : l'éditeur peut y écrire.
+        for p in &extra_paths {
+            let _ = editor::allow_path(p);
+        }
         let mut found = games::scan(&extra_paths)?;
         // Ajoute les jeux dont la sauvegarde a été supprimée mais qui ont encore des backups.
         backup::sync_games(&root, &mut found);
@@ -164,6 +168,12 @@ async fn import_save(
     .await
 }
 
+/// Autorise l'édition d'un fichier ou dossier que l'utilisateur vient de choisir dans une boîte de dialogue native.
+#[tauri::command]
+async fn allow_path(path: String) -> Result<()> {
+    blocking(move || editor::allow_path(&path)).await
+}
+
 #[tauri::command]
 async fn list_editable_files(save_path: String) -> Result<Vec<EditableFile>> {
     blocking(move || editor::list_editable_files(&save_path)).await
@@ -245,6 +255,11 @@ async fn write_raw_save_file(path: String, content: String, dest: Option<String>
 }
 
 #[tauri::command]
+async fn write_export(dest: String, content: String) -> Result<()> {
+    blocking(move || editor::write_export(&dest, &content)).await
+}
+
+#[tauri::command]
 async fn read_binary_chunk(path: String, offset: u64, length: usize) -> Result<binary::HexChunk> {
     blocking(move || binary::read_chunk(&path, offset, length)).await
 }
@@ -252,6 +267,11 @@ async fn read_binary_chunk(path: String, offset: u64, length: usize) -> Result<b
 #[tauri::command]
 async fn decode_save_code(code: String) -> Result<SaveDocument> {
     blocking(move || editor::decode_save_code(&code)).await
+}
+
+#[tauri::command]
+async fn edit_save_code(code: String, changes: Vec<FieldChange>) -> Result<String> {
+    blocking(move || editor::edit_save_code(&code, &changes)).await
 }
 
 #[tauri::command]
@@ -272,16 +292,19 @@ pub fn run() {
             delete_save,
             restore_backup,
             import_save,
+            allow_path,
             list_editable_files,
             read_save_file,
             write_save_file,
             write_raw_save_file,
+            write_export,
             compare_with_backup,
             scan_binary,
             write_binary_values,
             read_binary_chunk,
             open_save_folder,
             decode_save_code,
+            edit_save_code,
             encode_save_code
         ])
         .run(tauri::generate_context!())

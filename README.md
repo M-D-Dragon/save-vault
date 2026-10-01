@@ -19,7 +19,7 @@ npm run tauri build    # installeur
 | `src-tauri/src/backup.rs` | Backup zip, restauration, import (zip / dossier / fichier), suppression d'une sauvegarde complète. Échange par renommage, backup auto avant remplacement/suppression, protection zip-slip |
 | `src-tauri/src/codec.rs` | Détection/retrait des couches gzip, zlib, base64, LZString (RPG Maker) et ré-encodage à l'identique |
 | `src-tauri/src/editor.rs` | Détection JSON / INI / GVAS / binaire, champs plats, réécriture ciblée, comparaison avec un backup, `.savevault.bak` + écriture atomique |
-| `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine (GVAS / .sav) avec écriture en place sécurisée |
+| `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine UE4/UE5 (GVAS / .sav, Palworld) : structs, tableaux, maps, chaînes redimensionnables |
 | `src-tauri/src/binary.rs` | Scanner de valeurs binaires (i32 / i64 / f32 / f64) et inspecteur hexadécimal |
 | `src-tauri/src/lib.rs` | Commandes Tauri (`spawn_blocking`) |
 | `src/lib/api.ts` | Types + appels `invoke` |
@@ -49,8 +49,8 @@ Dans `editor.rs` : une variante de `Parsed` (détectée par `parse()`), sa lectu
 
 ## Éditeur : fonctionnalités et astuces
 - **Jaquettes officielles & accès direct** : les cartes affichent la jaquette Steam du jeu et un bouton directement sur la jaquette pour ouvrir le dossier de sauvegarde dans l'explorateur Windows.
-- **Unreal Engine GVAS (`.sav`)** : détection native des sauvegardes Unreal Engine (Palworld, Octopath, Stray...) avec extraction des propriétés typées (`IntProperty`, `FloatProperty`, `StrProperty`, `BoolProperty`) et modification sûre en place.
-- **Unity & .NET BinaryFormatter (`NRBF`)** : déballage automatique des flux de sérialisation .NET et du préfixe textuel Unity (`Binary` + Base64, typique de *Yes, Your Grace* et PlayerPrefs), avec modification en place des variables scalaires et entières.
+- **Unreal Engine GVAS (`.sav`)** : UE4 et UE5, y compris **Palworld** (`PlZ` zlib simple/double et `PlM` Oodle des versions récentes ; un `PlM` est réécrit en `PlZ`). Le fichier est lu en entier (structs, tableaux, maps, sets, vecteurs) et chaque valeur scalaire est éditable avec son chemin complet (`Inventaire › [3] › Quantité`). Les chaînes peuvent changer de longueur : les tailles des conteneurs englobants sont corrigées. Un passage qu'on ne sait pas lire est laissé intact et signalé (« lecture partielle »).
+- **Unity & .NET BinaryFormatter (`NRBF`)** : lecture complète du flux (classes, objets imbriqués, tableaux, listes, références, `ClassWithId`) : deux objets de même classe ont chacun leurs champs (`items › [1] › count`). Préfixes Unity `Binary` / `||` + Base64 gérés. Les chaînes peuvent changer de longueur.
 - **Flash Local SharedObject (`.sol`)** : détection et décodage AMF0 des variables scalaires (nombres f64, booléens, chaînes) avec modification directe.
 - **Ren'Py (`.save` / ZIP / Python Pickle)** : détection automatique des archives Ren'Py et flux pickle, décompilation sans risque du bytecode PVM, extraction de toutes les variables du `store` (affection, statistiques, points, flags, chaînes), et ré-encodage transparent à la sauvegarde.
 - **RPG Maker (`.rpgsave`, `.rmmzsave`)** : décodage automatique des couches LZString et JSON avec ré-encodage transparent à la sauvegarde.
@@ -68,4 +68,5 @@ Dans `editor.rs` : une variante de `Parsed` (détectée par `parse()`), sa lectu
 ## Limites connues
 - Les messages d'erreur renvoyés par le backend Rust (`src-tauri/src/*.rs`) sont encore en français, quelle que soit la langue choisie. Les traduire demanderait de renvoyer des codes d'erreur plutôt que du texte.
 - Les fichiers chiffrés ou dans un format propriétaire (ex. .sl2 de FromSoftware) ne sont pas éditables ; ils restent sauvegardables/restaurables.
-- L'écriture INI ne conserve pas les commentaires.
+- Les fichiers INI sont modifiés **ligne par ligne** : commentaires, ordre, espacement, guillemets (Godot, Unreal) et fins de ligne sont conservés ; une clé absente est ajoutée dans sa section.
+- Les fichiers JSON sont réécrits avec leur présentation d'origine (tabulations / espaces, fins de ligne, saut de ligne final). Un entier reste un entier.

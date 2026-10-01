@@ -454,7 +454,7 @@ mod tests {
         }
         let raw = std::fs::read(path).unwrap();
         let (layers, inner) = crate::codec::unwrap(&raw).unwrap();
-        assert!(layers.contains(&crate::codec::Layer::Utf16Le));
+        assert!(layers.iter().any(|l| matches!(l, crate::codec::Layer::Utf16Le { .. })));
         let text = crate::codec::text_of(&inner).expect("inner doit être du texte");
         assert!(is_reg(text));
         let doc = parse_reg(text).expect("parse_reg ok sur The Wind Road");

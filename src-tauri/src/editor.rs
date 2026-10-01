@@ -4,17 +4,18 @@
 use crate::backup;
 use crate::codec::{self, Layer};
 use crate::error::{msg, AppError, Result};
-use crate::games::EDITABLE_EXT;
+use crate::games::{EDITABLE_EXT, NOT_SAVE_EXT};
 use ini::{Ini, ParseOption};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::{fs, time::UNIX_EPOCH};
 use walkdir::WalkDir;
 
 pub const MAX_BYTES: u64 = 20 * 1024 * 1024;
-const MAX_FIELDS: usize = 3000;
+const MAX_FIELDS: usize = 30_000;
 const MAX_DIFFS: usize = 2000;
 
 #[derive(Serialize)]
@@ -40,12 +41,14 @@ pub struct Field {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SaveDocument {
-    /// "json" | "ini" | "binary"
+    /// "json" | "ini" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "binary"
     pub format: String,
     /// Couches retirées, dans l'ordre (ex. ["gzip", "base64"]).
     pub layers: Vec<String>,
     pub fields: Vec<Field>,
     pub truncated: bool,
+    /// Vrai si une partie du fichier n'a pas pu être lue (structure inconnue) : l'éditeur ne voit pas tout.
+    pub partial: bool,
     pub size_bytes: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub raw_text: Option<String>,
@@ -71,13 +74,70 @@ fn home() -> Option<PathBuf> {
     dirs::home_dir().and_then(|h| h.canonicalize().ok())
 }
 
-/// Le fichier doit exister, être de taille raisonnable et se trouver dans le dossier utilisateur.
+/// Dossiers autorisés en plus du dossier personnel : on déplace souvent Documents / OneDrive
+/// sur un autre disque, et « Documents publics » n'est pas dans le dossier de l'utilisateur.
+fn known_roots() -> Vec<PathBuf> {
+    [
+        home(),
+        dirs::document_dir(),
+        dirs::data_dir(),
+        dirs::data_local_dir(),
+        dirs::public_dir(),
+        dirs::desktop_dir(),
+        std::env::var_os("ProgramData").map(PathBuf::from),
+    ]
+    .into_iter()
+    .flatten()
+    .filter_map(|p| p.canonicalize().ok())
+    .collect()
+}
+
+/// Chemins autorisés par l'utilisateur pendant la session : dossiers de jeux ajoutés à la main
+/// et fichiers choisis dans une boîte de dialogue native.
+static USER_ROOTS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// Mémorise un chemin que l'utilisateur vient de choisir lui-même. Les emplacements système restent refusés.
+pub fn allow_path(path: &str) -> Result<()> {
+    let raw = Path::new(path);
+    // Une destination « Enregistrer sous » n'existe pas encore : on autorise son dossier.
+    let target = if raw.exists() { raw } else { raw.parent().ok_or_else(|| AppError::Msg("Chemin introuvable.".into()))? };
+    let p = target.canonicalize().map_err(|_| AppError::Msg("Chemin introuvable.".into()))?;
+    if is_system_path(&p) {
+        return msg("Ce chemin appartient au système : il ne peut pas être édité.");
+    }
+    if let Ok(mut roots) = USER_ROOTS.lock() {
+        if !roots.contains(&p) && roots.len() < 500 {
+            roots.push(p);
+        }
+    }
+    Ok(())
+}
+
+fn is_system_path(p: &Path) -> bool {
+    let s = p.to_string_lossy().to_ascii_lowercase().replace('\\', "/");
+    let s = s.trim_start_matches("//?/");
+    // Dossiers de Windows / programmes / système Unix : jamais une sauvegarde de joueur.
+    ["/windows/", "/program files/", "/program files (x86)/", "/system32/"].iter().any(|m| s.contains(m))
+        || ["/etc/", "/usr/", "/bin/", "/sbin/", "/boot/", "/proc/", "/sys/", "/dev/"].iter().any(|m| s.starts_with(m))
+}
+
+fn is_allowed(p: &Path) -> bool {
+    if is_system_path(p) {
+        return false;
+    }
+    if known_roots().iter().any(|r| p.starts_with(r)) {
+        return true;
+    }
+    USER_ROOTS.lock().map_or(false, |roots| roots.iter().any(|r| p.starts_with(r)))
+}
+
+/// Le fichier doit exister, être de taille raisonnable et se trouver dans un emplacement autorisé.
 pub fn checked(path: &str) -> Result<PathBuf> {
     let p = Path::new(path)
         .canonicalize()
         .map_err(|_| AppError::Msg("Fichier introuvable.".into()))?;
-    if !home().map_or(false, |h| p.starts_with(h)) {
-        return msg("Ce fichier est en dehors de votre dossier utilisateur.");
+    if !is_allowed(&p) {
+        return msg("Ce fichier est dans un emplacement non autorisé (hors de vos dossiers personnels).");
     }
     let md = fs::metadata(&p)?;
     if !md.is_file() || md.len() > MAX_BYTES {
@@ -117,8 +177,8 @@ pub fn commit(orig: &Path, dest: Option<&str>, bytes: &[u8]) -> Result<()> {
                 .ok_or_else(|| AppError::Msg("Destination invalide.".into()))?
                 .canonicalize()
                 .map_err(|_| AppError::Msg("Dossier de destination introuvable.".into()))?;
-            if !home().map_or(false, |h| parent.starts_with(h)) {
-                return msg("La destination doit se trouver dans votre dossier utilisateur.");
+            if !is_allowed(&parent) {
+                return msg("La destination doit se trouver dans vos dossiers personnels.");
             }
             d
         }
@@ -134,6 +194,35 @@ pub fn commit(orig: &Path, dest: Option<&str>, bytes: &[u8]) -> Result<()> {
         return Err(e.into());
     }
     Ok(())
+}
+
+/// Reconnaît, d'après les premiers octets, un contenu que l'éditeur sait lire.
+/// Sert pour les fichiers dont l'extension est inhabituelle (`.slot`, `.dta`) ou absente.
+pub fn sniff(head: &[u8]) -> bool {
+    if head.len() < 4 {
+        return false;
+    }
+    let text = head.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(head);
+    let first = text.iter().find(|b| !b.is_ascii_whitespace()).copied();
+    crate::nrbf::is_nrbf(head)
+        || crate::gvas::is_gvas(head)
+        || crate::sol::is_sol(head)
+        || (head.len() >= 12 && &head[8..11] == b"PlZ")
+        || head.starts_with(&[0x1f, 0x8b])
+        || head.starts_with(&[0xFF, 0xFE])
+        || head.starts_with(&[0xFE, 0xFF])
+        || text.starts_with(b"Binary")
+        || text.starts_with(b"||")
+        || text.starts_with(b"Windows Registry Editor")
+        || matches!(first, Some(b'{') | Some(b'['))
+}
+
+fn sniff_file(path: &Path) -> bool {
+    use std::io::Read;
+    let mut buf = [0u8; 64];
+    fs::File::open(path)
+        .and_then(|mut f| f.read(&mut buf))
+        .map_or(false, |n| sniff(&buf[..n]))
 }
 
 pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
@@ -154,11 +243,16 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
             .and_then(|x| x.to_str())
             .map(|x| x.to_ascii_lowercase())
             .unwrap_or_default();
-        if !EDITABLE_EXT.contains(&ext.as_str()) {
+        // Nos propres fichiers temporaires et copies de sécurité ne sont jamais proposés.
+        if ext.starts_with("savevault") || e.file_name().to_string_lossy().contains(".savevault") {
             continue;
         }
         let Ok(md) = e.metadata() else { continue };
-        if md.len() > MAX_BYTES {
+        if md.len() > MAX_BYTES || md.len() == 0 {
+            continue;
+        }
+        let known = EDITABLE_EXT.contains(&ext.as_str());
+        if !known && (NOT_SAVE_EXT.contains(&ext.as_str()) || !sniff_file(e.path())) {
             continue;
         }
         out.push(EditableFile {
@@ -190,8 +284,8 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
 pub enum Parsed {
     Json(Value),
     Ini(Ini),
-    Gvas(Vec<crate::gvas::GvasProperty>),
-    Nrbf(Vec<crate::nrbf::NrbfProperty>),
+    Gvas(Vec<crate::gvas::GvasProperty>, crate::gvas::GvasMeta),
+    Nrbf(crate::nrbf::NrbfDoc),
     Sol(Vec<crate::sol::SolProperty>),
     /// Fichier multi-lignes Unity : chaque ligne est un blob NRBF préfixé « Binary » ou « || ».
     /// Stocke : (index_ligne, préfixe, octets_décodés, propriétés).
@@ -217,14 +311,14 @@ fn ini_opts() -> ParseOption {
 pub fn parse(inner: &[u8]) -> Parsed {
     // .NET BinaryFormatter (NRBF - Unity / Yes, Your Grace)
     if crate::nrbf::is_nrbf(inner) {
-        if let Some(props) = crate::nrbf::parse_nrbf(inner) {
-            return Parsed::Nrbf(props);
+        if let Some(doc) = crate::nrbf::parse_nrbf(inner) {
+            return Parsed::Nrbf(doc);
         }
     }
     // Unreal Engine GVAS (.sav)
     if crate::gvas::is_gvas(inner) {
-        if let Some((props, _meta)) = crate::gvas::parse_gvas(inner) {
-            return Parsed::Gvas(props);
+        if let Some((props, meta)) = crate::gvas::parse_gvas(inner) {
+            return Parsed::Gvas(props, meta);
         }
     }
     // Flash Local SharedObject (.sol)
@@ -311,7 +405,7 @@ fn try_parse_multi_nrbf(text: &str) -> Option<Vec<MultiNrbfBlob>> {
         };
 
         if crate::nrbf::is_nrbf(&decoded) {
-            let props = crate::nrbf::parse_nrbf(&decoded).unwrap_or_default();
+            let props = crate::nrbf::parse_nrbf(&decoded).map(|d| d.props).unwrap_or_default();
             blobs.push(MultiNrbfBlob {
                 line_idx: idx,
                 prefix,
@@ -399,11 +493,11 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 }
             }
         }
-        Parsed::Gvas(props) => {
+        Parsed::Gvas(props, _) => {
             fields = crate::gvas::gvas_to_fields(props);
         }
-        Parsed::Nrbf(props) => {
-            fields = crate::nrbf::nrbf_to_fields(props);
+        Parsed::Nrbf(doc) => {
+            fields = crate::nrbf::nrbf_to_fields(&doc.props);
         }
         Parsed::Sol(props) => {
             fields = crate::sol::sol_to_fields(props);
@@ -416,8 +510,10 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 }
                 let section = format!("Blob {blob_i}");
                 for p in &blob.props {
+                    let mut path = vec![section.clone()];
+                    path.extend(p.path.iter().cloned());
                     fields.push(Field {
-                        path: vec![section.clone(), p.name.clone()],
+                        path,
                         kind: p.kind.clone(),
                         value: p.value.clone(),
                     });
@@ -443,56 +539,68 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
     (fields, truncated)
 }
 
-pub fn read_save_file(path: &str) -> Result<SaveDocument> {
-    let l = load(path)?;
-    let parsed = parse(&l.inner);
-    let format = match parsed {
+fn format_name(parsed: &Parsed) -> &'static str {
+    match parsed {
         Parsed::Json(_) => "json",
         Parsed::Ini(_) => "ini",
-        Parsed::Gvas(_) => "gvas",
+        Parsed::Gvas(..) => "gvas",
         Parsed::Nrbf(_) | Parsed::MultiNrbf(_) => "nrbf",
         Parsed::Sol(_) => "sol",
         Parsed::Renpy(_) => "renpy",
         Parsed::Reg(_) => "reg",
         Parsed::Binary => "binary",
-    };
+    }
+}
+
+fn is_partial(parsed: &Parsed) -> bool {
+    match parsed {
+        Parsed::Gvas(_, meta) => meta.partial,
+        Parsed::Nrbf(doc) => doc.partial,
+        _ => false,
+    }
+}
+
+fn document(layers: &[Layer], inner: &[u8]) -> SaveDocument {
+    let parsed = parse(inner);
     let (fields, truncated) = fields_of(&parsed);
-    let raw_text = codec::text_of(&l.inner).map(|t| t.to_string());
-    Ok(SaveDocument {
-        format: format.into(),
-        layers: l.layers.iter().map(|x| x.label().to_string()).collect(),
+    SaveDocument {
+        format: format_name(&parsed).into(),
+        layers: layers.iter().map(|x| x.label()).collect(),
         fields,
         truncated,
-        size_bytes: l.inner.len(),
-        raw_text,
-    })
+        partial: is_partial(&parsed),
+        size_bytes: inner.len(),
+        raw_text: codec::text_of(inner).map(|t| t.to_string()),
+    }
+}
+
+pub fn read_save_file(path: &str) -> Result<SaveDocument> {
+    let l = load(path)?;
+    Ok(document(&l.layers, &l.inner))
 }
 
 // ---------- modifications (écriture) ----------
 
 fn navigate_or_insert<'a>(mut cur: &'a mut Value, path: &[String]) -> Result<&'a mut Value> {
-    if path.is_empty() {
-        return Ok(cur);
-    }
     for (i, seg) in path.iter().enumerate() {
         let is_last = i == path.len() - 1;
         cur = match cur {
             Value::Object(m) => {
                 if !m.contains_key(seg) {
-                    if is_last {
-                        m.insert(seg.clone(), Value::Null);
-                    } else {
-                        m.insert(seg.clone(), Value::Object(serde_json::Map::new()));
-                    }
+                    m.insert(seg.clone(), if is_last { Value::Null } else { Value::Object(serde_json::Map::new()) });
                 }
-                m.get_mut(seg).unwrap()
+                m.get_mut(seg).ok_or_else(|| AppError::Msg("Clé introuvable.".into()))?
             }
             Value::Array(a) => {
-                let idx = seg.parse::<usize>().map_err(|_| {
-                    AppError::Msg(format!("Indice de tableau invalide : {seg}"))
-                })?;
-                if idx >= a.len() {
-                    a.resize(idx + 1, Value::Null);
+                let idx = seg
+                    .parse::<usize>()
+                    .map_err(|_| AppError::Msg(format!("Indice de tableau invalide : {seg}")))?;
+                // On peut ajouter à la fin, jamais créer un trou (un indice énorme viendrait du front).
+                if idx > a.len() {
+                    return msg(format!("Indice de tableau hors limites : {seg}"));
+                }
+                if idx == a.len() {
+                    a.push(Value::Null);
                 }
                 &mut a[idx]
             }
@@ -504,41 +612,237 @@ fn navigate_or_insert<'a>(mut cur: &'a mut Value, path: &[String]) -> Result<&'a
 
 fn apply_json(root: &mut Value, changes: &[FieldChange]) -> Result<()> {
     for ch in changes {
+        let label = ch.path.join(" › ");
         let target = navigate_or_insert(root, &ch.path)?;
-        let compatible = match (&*target, &ch.value) {
-            (Value::Number(_), Value::Number(_))
-            | (Value::String(_), Value::String(_))
-            | (Value::Bool(_), Value::Bool(_)) => true,
-            (Value::Null, v) => !v.is_array() && !v.is_object(),
-            _ => false,
+        let new_value = match (&*target, &ch.value) {
+            // Un entier du jeu doit rester un entier : 5.0 devient 5, 5.5 est refusé.
+            (Value::Number(old), Value::Number(new)) if !old.is_f64() && new.is_f64() => match new.as_f64() {
+                Some(f) if f.fract() == 0.0 && f.abs() < 9.0e15 => Value::from(f as i64),
+                _ => return msg(format!("« {label} » est un entier : une valeur décimale n'est pas acceptée.")),
+            },
+            (Value::Number(_), Value::Number(_)) | (Value::String(_), Value::String(_)) | (Value::Bool(_), Value::Bool(_)) => ch.value.clone(),
+            (Value::Null, v) if !v.is_array() && !v.is_object() => v.clone(),
+            _ => return msg(format!("Type de valeur incompatible pour « {label} ».")),
         };
-        if !compatible {
-            return msg(format!("Type de valeur incompatible pour « {} ».", ch.path.join(" › ")));
-        }
-        *target = ch.value.clone();
+        *target = new_value;
     }
     Ok(())
 }
 
-fn scalar_to_string(v: &Value) -> Result<String> {
+/// Présentation d'un fichier JSON, pour le réécrire comme le jeu l'avait écrit.
+struct JsonStyle {
+    /// None = tout sur une ligne.
+    indent: Option<String>,
+    crlf: bool,
+    trailing_newline: bool,
+}
+
+fn json_style(text: &str) -> JsonStyle {
+    let trimmed = text.trim_end_matches(['\r', '\n']);
+    let trailing_newline = trimmed.len() != text.len();
+    if !trimmed.contains('\n') {
+        return JsonStyle { indent: None, crlf: false, trailing_newline };
+    }
+    let indent = trimmed
+        .lines()
+        .skip(1)
+        .find_map(|l| {
+            let ws: String = l.chars().take_while(|c| *c == ' ' || *c == '\t').collect();
+            (!ws.is_empty() && ws.len() < l.len()).then_some(ws)
+        })
+        .unwrap_or_else(|| "  ".to_string());
+    // Une indentation « 4 espaces sur la 2e ligne » peut cacher un pas de 2 : on retient le plus petit pas.
+    let step = if indent.starts_with('\t') { "\t".to_string() } else { indent };
+    JsonStyle { indent: Some(step), crlf: trimmed.contains("\r\n"), trailing_newline }
+}
+
+fn json_to_bytes(v: &Value, st: &JsonStyle) -> Result<Vec<u8>> {
+    let mut out = match &st.indent {
+        None => serde_json::to_vec(v)?,
+        Some(ind) => {
+            let mut buf = Vec::new();
+            let fmt = serde_json::ser::PrettyFormatter::with_indent(ind.as_bytes());
+            let mut ser = serde_json::Serializer::with_formatter(&mut buf, fmt);
+            serde::Serialize::serialize(v, &mut ser)?;
+            buf
+        }
+    };
+    if st.crlf {
+        let s = String::from_utf8(out).map_err(|_| AppError::Msg("JSON invalide.".into()))?;
+        out = s.replace('\n', "\r\n").into_bytes();
+    }
+    if st.trailing_newline {
+        out.extend_from_slice(if st.crlf { b"\r\n" } else { b"\n" });
+    }
+    Ok(out)
+}
+
+fn ini_value_text(old: Option<&str>, v: &Value) -> Result<String> {
     Ok(match v {
-        Value::String(s) => s.clone(),
-        Value::Bool(b) => b.to_string(),
+        Value::Bool(b) => match old.map(str::trim) {
+            Some("True") => if *b { "True" } else { "False" }.into(),
+            Some("TRUE") => if *b { "TRUE" } else { "FALSE" }.into(),
+            _ => b.to_string(),
+        },
         Value::Number(n) => n.to_string(),
+        Value::String(s) => {
+            let quoted = old.map(str::trim).map_or(false, |o| o.len() >= 2 && o.starts_with('"') && o.ends_with('"'));
+            if quoted {
+                format!("\"{s}\"")
+            } else {
+                s.clone()
+            }
+        }
         _ => return msg("Valeur INI invalide."),
     })
 }
 
-fn apply_ini(ini: &mut Ini, changes: &[FieldChange]) -> Result<()> {
+/// Index de la première occurrence de `=` ou `:` (rust-ini accepte les deux, on reste cohérent).
+fn ini_delim(line: &str) -> Option<usize> {
+    line.find(['=', ':'])
+}
+
+/// Modifie un INI **ligne par ligne** : commentaires, ordre, espacement et guillemets sont conservés.
+fn patch_ini(text: &str, changes: &[FieldChange]) -> Result<String> {
+    let crlf = text.contains("\r\n");
+    let ends_nl = text.ends_with('\n');
+    let mut lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
+
     for ch in changes {
         let [section, key] = ch.path.as_slice() else {
             return msg("Chemin INI invalide.");
         };
-        let value = scalar_to_string(&ch.value)?;
-        let sec: Option<String> = if section.is_empty() { None } else { Some(section.clone()) };
-        ini.with_section(sec).set(key.clone(), value);
+        // Repère la section et la ligne de la clé.
+        let mut cur = String::new();
+        let mut found: Option<usize> = None;
+        let mut sec_start: Option<usize> = if section.is_empty() { Some(0) } else { None };
+        let mut sec_end: usize = lines.len();
+        let mut in_target = section.is_empty();
+        for (i, l) in lines.iter().enumerate() {
+            let t = l.trim();
+            if t.starts_with('[') && t.ends_with(']') && t.len() >= 2 {
+                cur = t[1..t.len() - 1].trim().to_string();
+                let was = in_target;
+                in_target = cur == *section;
+                if in_target && sec_start.is_none() {
+                    sec_start = Some(i + 1);
+                }
+                if was && !in_target {
+                    sec_end = i;
+                    break;
+                }
+                continue;
+            }
+            if in_target && found.is_none() && !t.starts_with(';') && !t.starts_with('#') {
+                if let Some(d) = ini_delim(l) {
+                    if l[..d].trim() == key {
+                        found = Some(i);
+                    }
+                }
+            }
+        }
+        let _ = cur;
+
+        if let Some(i) = found {
+            let l = &lines[i];
+            let d = ini_delim(l).unwrap_or(0);
+            let rest = &l[d + 1..];
+            let lead: String = rest.chars().take_while(|c| *c == ' ' || *c == '\t').collect();
+            let old = rest.trim_start();
+            let val = ini_value_text(Some(old), &ch.value)?;
+            lines[i] = format!("{}{}{}", &l[..=d], lead, val);
+        } else {
+            let val = ini_value_text(None, &ch.value)?;
+            let new_line = format!("{key}={val}");
+            match sec_start {
+                Some(start) => {
+                    // Après la dernière ligne de réglage de la section (un commentaire final appartient souvent à la suite).
+                    let mut at = start;
+                    for (i, l) in lines.iter().enumerate().take(sec_end).skip(start) {
+                        let t = l.trim();
+                        if !t.is_empty() && !t.starts_with(';') && !t.starts_with('#') {
+                            at = i + 1;
+                        }
+                    }
+                    lines.insert(at, new_line);
+                }
+                None => {
+                    if lines.last().map_or(false, |l| !l.trim().is_empty()) {
+                        lines.push(String::new());
+                    }
+                    lines.push(format!("[{section}]"));
+                    lines.push(new_line);
+                }
+            }
+        }
     }
-    Ok(())
+    let nl = if crlf { "\r\n" } else { "\n" };
+    let mut out = lines.join(nl);
+    if ends_nl || out.is_empty() {
+        out.push_str(nl);
+    }
+    Ok(out)
+}
+
+/// Applique des modifications au contenu **déjà décodé** (couches retirées) et renvoie le nouveau contenu.
+fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec<u8>> {
+    // Tout est calculé en mémoire avant de toucher au disque.
+    Ok(match parse(inner) {
+        Parsed::Json(mut v) => {
+            apply_json(&mut v, changes)?;
+            let style = json_style(codec::text_of(inner).unwrap_or(""));
+            json_to_bytes(&v, &style)?
+        }
+        Parsed::Ini(_) => {
+            let text = codec::text_of(inner).unwrap_or("");
+            patch_ini(text, changes)?.into_bytes()
+        }
+        Parsed::Gvas(props, _) => crate::gvas::apply_gvas_changes(inner, &props, changes)?,
+        Parsed::Nrbf(doc) => crate::nrbf::apply_nrbf_changes(inner, &doc.props, changes)?,
+        Parsed::Sol(props) => {
+            let mut raw = inner.to_vec();
+            crate::sol::apply_sol_changes(&mut raw, &props, changes)?;
+            raw
+        }
+        Parsed::MultiNrbf(mut blobs) => {
+            use base64::{engine::general_purpose::STANDARD, Engine};
+
+            for ch in changes {
+                let (Some(section), true) = (ch.path.first(), ch.path.len() >= 2) else {
+                    return msg("Chemin NRBF multi-blobs invalide (section + nom attendus).");
+                };
+                let blob_idx: usize = section
+                    .strip_prefix("Blob ")
+                    .and_then(|s| s.parse().ok())
+                    .ok_or_else(|| AppError::Msg(format!("Section « {section} » non reconnue.")))?;
+                let blob = blobs.get_mut(blob_idx).ok_or_else(|| AppError::Msg(format!("Blob {blob_idx} introuvable.")))?;
+                let sub = FieldChange { path: ch.path[1..].to_vec(), value: ch.value.clone() };
+                blob.raw = crate::nrbf::apply_nrbf_changes(&blob.raw, &blob.props, &[sub])?;
+                // Les positions ont pu bouger (chaîne plus longue) : on relit avant le changement suivant.
+                blob.props = crate::nrbf::parse_nrbf(&blob.raw).map(|d| d.props).unwrap_or_default();
+            }
+
+            // On ne touche qu'aux lignes modifiées ; les fins de ligne d'origine sont conservées.
+            let original = codec::text_of(inner).unwrap_or("");
+            let crlf = original.contains("\r\n");
+            let mut lines: Vec<String> = original.lines().map(|x| x.to_string()).collect();
+            for blob in &blobs {
+                if let Some(slot) = lines.get_mut(blob.line_idx) {
+                    *slot = format!("{}{}", blob.prefix, STANDARD.encode(&blob.raw));
+                }
+            }
+            let mut out = lines.join(if crlf { "\r\n" } else { "\n" });
+            if original.ends_with('\n') {
+                out.push_str(if crlf { "\r\n" } else { "\n" });
+            }
+            out.into_bytes()
+        }
+        Parsed::Renpy(save) => crate::renpy::apply_renpy_changes(&save, changes)?,
+        Parsed::Reg(mut doc) => crate::reg::apply_changes(&mut doc, changes)?.into_bytes(),
+        Parsed::Binary => {
+            return msg("Ce fichier est binaire : utilisez le scanner de valeurs.");
+        }
+    })
 }
 
 pub fn write_save_file(path: &str, changes: &[FieldChange], dest: Option<&str>) -> Result<()> {
@@ -546,94 +850,43 @@ pub fn write_save_file(path: &str, changes: &[FieldChange], dest: Option<&str>) 
         return Ok(());
     }
     let l = load(path)?;
-    // Tout est calculé en mémoire avant de toucher au disque.
-    let new_inner = match parse(&l.inner) {
-        Parsed::Json(mut v) => {
-            apply_json(&mut v, changes)?;
-            // On garde le style d'origine : compact si le fichier tenait sur une ligne.
-            let compact = codec::text_of(&l.inner).map_or(false, |t| !t.trim().contains('\n'));
-            if compact {
-                serde_json::to_string(&v)?.into_bytes()
-            } else {
-                serde_json::to_string_pretty(&v)?.into_bytes()
-            }
-        }
-        Parsed::Ini(mut ini) => {
-            apply_ini(&mut ini, changes)?;
-            let mut buf = Vec::new();
-            ini.write_to_policy(&mut buf, ini::EscapePolicy::Nothing)?;
-            buf
-        }
-        Parsed::Gvas(props) => {
-            let mut raw = l.inner.clone();
-            crate::gvas::apply_gvas_changes(&mut raw, &props, changes)?;
-            raw
-        }
-        Parsed::Nrbf(props) => {
-            let mut raw = l.inner.clone();
-            crate::nrbf::apply_nrbf_changes(&mut raw, &props, changes)?;
-            raw
-        }
-        Parsed::Sol(props) => {
-            let mut raw = l.inner.clone();
-            crate::sol::apply_sol_changes(&mut raw, &props, changes)?;
-            raw
-        }
-        Parsed::MultiNrbf(mut blobs) => {
-            use base64::{engine::general_purpose::STANDARD, Engine};
-
-            // Regrouper les modifications par blob
-            for ch in changes {
-                if ch.path.len() < 2 {
-                    return msg("Chemin NRBF multi-blobs invalide (section + nom attendus).");
-                }
-                let blob_section = &ch.path[0]; // "Blob 0", "Blob 1"…
-                let blob_idx: usize = blob_section
-                    .strip_prefix("Blob ")
-                    .and_then(|s| s.parse().ok())
-                    .ok_or_else(|| AppError::Msg(format!("Section « {blob_section} » non reconnue.")))?;
-                let blob = blobs.get_mut(blob_idx)
-                    .ok_or_else(|| AppError::Msg(format!("Blob {blob_idx} introuvable.")))?;
-
-                // Appliquer le changement sur le blob individuel
-                let sub_change = FieldChange {
-                    path: vec![ch.path[1].clone()],
-                    value: ch.value.clone(),
-                };
-                crate::nrbf::apply_nrbf_changes(&mut blob.raw, &blob.props, &[sub_change])?;
-                // Re-parser les propriétés modifiées pour les prochains changements
-                if let Some(new_props) = crate::nrbf::parse_nrbf(&blob.raw) {
-                    blob.props = new_props;
-                }
-            }
-
-            // Reconstruire le fichier texte multi-lignes
-            let original_text = codec::text_of(&l.inner).unwrap_or("");
-            let lines: Vec<&str> = original_text.lines().collect();
-            let mut output_lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
-
-            for blob in &blobs {
-                if blob.line_idx < output_lines.len() {
-                    let encoded = STANDARD.encode(&blob.raw);
-                    output_lines[blob.line_idx] = format!("{}{}", blob.prefix, encoded);
-                }
-            }
-
-            output_lines.join("\n").into_bytes()
-        }
-        Parsed::Renpy(save) => {
-            crate::renpy::apply_renpy_changes(&save, changes)?
-        }
-        Parsed::Reg(mut doc) => {
-            let reg_text = crate::reg::apply_changes(&mut doc, changes)?;
-            reg_text.into_bytes()
-        }
-        Parsed::Binary => {
-            return msg("Ce fichier est binaire : utilisez le scanner de valeurs.");
-        }
-    };
+    let new_inner = apply_changes(&l.inner, changes)?;
     let out = codec::wrap(&l.layers, new_inner)?;
     commit(&l.path, dest, &out)
+}
+
+/// Applique des modifications à un code collé et renvoie le code ré-encodé avec les mêmes couches.
+pub fn edit_save_code(code: &str, changes: &[FieldChange]) -> Result<String> {
+    let clean = code.trim();
+    if clean.is_empty() {
+        return msg("Le code de sauvegarde est vide.");
+    }
+    let decoded_input = if clean.contains('%') { url_decode(clean) } else { clean.to_string() };
+    let (layers, inner) = codec::unwrap(decoded_input.as_bytes())?;
+    let new_inner = if changes.is_empty() { inner } else { apply_changes(&inner, changes)? };
+    let wrapped = codec::wrap(&layers, new_inner)?;
+    match String::from_utf8(wrapped) {
+        Ok(s) => Ok(s),
+        Err(e) => {
+            use base64::{engine::general_purpose::STANDARD, Engine};
+            Ok(STANDARD.encode(e.into_bytes()))
+        }
+    }
+}
+
+/// Exporte un texte tel quel dans un nouveau fichier (code de sauvegarde collé : déjà encodé).
+pub fn write_export(dest: &str, content: &str) -> Result<()> {
+    let d = PathBuf::from(dest);
+    let parent = d
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .ok_or_else(|| AppError::Msg("Destination invalide.".into()))?
+        .canonicalize()
+        .map_err(|_| AppError::Msg("Dossier de destination introuvable.".into()))?;
+    if !is_allowed(&parent) {
+        return msg("La destination doit se trouver dans vos dossiers personnels.");
+    }
+    commit(&d, None, content.as_bytes())
 }
 
 /// Écrit directement un texte brut (JSON complet, INI, configuration).
@@ -688,27 +941,7 @@ pub fn decode_save_code(code: &str) -> Result<SaveDocument> {
     };
 
     let (layers, inner) = codec::unwrap(decoded_input.as_bytes())?;
-    let parsed = parse(&inner);
-    let format = match parsed {
-        Parsed::Json(_) => "json",
-        Parsed::Ini(_) => "ini",
-        Parsed::Gvas(_) => "gvas",
-        Parsed::Nrbf(_) | Parsed::MultiNrbf(_) => "nrbf",
-        Parsed::Sol(_) => "sol",
-        Parsed::Renpy(_) => "renpy",
-        Parsed::Reg(_) => "reg",
-        Parsed::Binary => "binary",
-    };
-    let (fields, truncated) = fields_of(&parsed);
-    let raw_text = codec::text_of(&inner).map(|t| t.to_string());
-    Ok(SaveDocument {
-        format: format.into(),
-        layers: layers.iter().map(|x| x.label().to_string()).collect(),
-        fields,
-        truncated,
-        size_bytes: inner.len(),
-        raw_text,
-    })
+    Ok(document(&layers, &inner))
 }
 
 /// Ré-encode un contenu avec les couches indiquées (ex. LZString, Base64, Gzip...).
@@ -775,7 +1008,7 @@ pub fn compare_with_backup(
     let (old_fields, _) = fields_of(&parse(&old_inner));
     let (new_fields, _) = fields_of(&parse(&cur.inner));
     if old_fields.is_empty() && new_fields.is_empty() {
-        return msg("La comparaison n'est disponible que pour les fichiers JSON et INI.");
+        return msg("La comparaison n'est disponible que pour les fichiers dont les champs sont lisibles (pas les binaires bruts).");
     }
     Ok(diff_fields(&old_fields, &new_fields))
 }
@@ -924,5 +1157,259 @@ mod tests {
             }
             _ => panic!("attendu MultiNrbf, obtenu autre chose"),
         }
+    }
+
+    // ---------- de bout en bout : fichier réel → lecture → écriture → relecture ----------
+
+    /// Dossier de test dans le dossier personnel (seul emplacement toujours autorisé), supprimé à la fin.
+    struct Sandbox(PathBuf);
+    impl Sandbox {
+        fn new(tag: &str) -> Option<Sandbox> {
+            let dir = dirs::home_dir()?.join(format!(".savevault_test_{}_{tag}", std::process::id()));
+            fs::create_dir_all(&dir).ok()?;
+            Some(Sandbox(dir))
+        }
+        fn file(&self, name: &str, bytes: &[u8]) -> String {
+            let p = self.0.join(name);
+            fs::write(&p, bytes).unwrap();
+            p.to_string_lossy().into_owned()
+        }
+    }
+    impl Drop for Sandbox {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn change(path: &[&str], value: Value) -> FieldChange {
+        FieldChange { path: path.iter().map(|s| s.to_string()).collect(), value }
+    }
+
+    #[test]
+    fn json_garde_tabulations_fins_de_ligne_et_ordre() {
+        let Some(sb) = Sandbox::new("json") else { return };
+        let src = "{\r\n\t\"zeta\": 1,\r\n\t\"player\": {\r\n\t\t\"gold\": 10,\r\n\t\t\"name\": \"Aria\"\r\n\t}\r\n}\r\n";
+        let path = sb.file("a.json", src.as_bytes());
+        write_save_file(&path, &[change(&["player", "gold"], json!(500))], None).unwrap();
+        let out = fs::read_to_string(&path).unwrap();
+        assert_eq!(out, src.replace("\"gold\": 10", "\"gold\": 500"));
+    }
+
+    #[test]
+    fn json_entier_reste_entier_et_refuse_le_decimal() {
+        let Some(sb) = Sandbox::new("jint") else { return };
+        let path = sb.file("a.json", br#"{"gold": 10, "speed": 1.5}"#);
+        write_save_file(&path, &[change(&["gold"], json!(7.0)), change(&["speed"], json!(2))], None).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), r#"{"gold":7,"speed":2}"#);
+        assert!(write_save_file(&path, &[change(&["gold"], json!(7.5))], None).is_err());
+    }
+
+    #[test]
+    fn json_refuse_un_indice_de_tableau_enorme() {
+        let Some(sb) = Sandbox::new("jidx") else { return };
+        let path = sb.file("a.json", br#"{"items":[1,2]}"#);
+        assert!(write_save_file(&path, &[change(&["items", "4000000000"], json!(1))], None).is_err());
+    }
+
+    #[test]
+    fn ini_conserve_commentaires_guillemets_et_ajoute_les_cles_manquantes() {
+        let Some(sb) = Sandbox::new("ini") else { return };
+        let src = "; réglages\r\n[Player]\r\nGold = 100 \r\nName=\"Hero\"\r\n# note\r\n\r\n[Audio]\r\nVolume=0.5\r\n";
+        let path = sb.file("a.ini", src.as_bytes());
+        write_save_file(
+            &path,
+            &[
+                change(&["Player", "Gold"], json!(999)),
+                change(&["Player", "Name"], json!("Zed")),
+                change(&["Player", "Lives"], json!(3)),
+                change(&["Video", "Fullscreen"], json!(true)),
+            ],
+            None,
+        )
+        .unwrap();
+        let out = fs::read_to_string(&path).unwrap();
+        assert_eq!(
+            out,
+            "; réglages\r\n[Player]\r\nGold = 999\r\nName=\"Zed\"\r\nLives=3\r\n# note\r\n\r\n[Audio]\r\nVolume=0.5\r\n\r\n[Video]\r\nFullscreen=true\r\n"
+        );
+    }
+
+    #[test]
+    fn rpg_maker_lzstring_de_bout_en_bout() {
+        let Some(sb) = Sandbox::new("rpg") else { return };
+        let json_src = r#"{"party":{"_gold":1234},"system":{"_playtime":98}}"#;
+        let raw = codec::wrap(&[Layer::LzBase64], json_src.as_bytes().to_vec()).unwrap();
+        let path = sb.file("file1.rpgsave", &raw);
+        let doc = read_save_file(&path).unwrap();
+        assert_eq!(doc.layers, vec!["lzstring"]);
+        assert_eq!(doc.format, "json");
+        write_save_file(&path, &[change(&["party", "_gold"], json!(99_999))], None).unwrap();
+        let doc = read_save_file(&path).unwrap();
+        let gold = doc.fields.iter().find(|f| f.path == ["party", "_gold"]).unwrap();
+        assert_eq!(gold.value, json!(99_999));
+        // Un fichier lisible par le vrai lz-string : longueur multiple de 4.
+        assert_eq!(fs::read(&path).unwrap().len() % 4, 0);
+    }
+
+    #[test]
+    fn unreal_fichiers_reels_ue4_ue5_et_palworld() {
+        let Some(sb) = Sandbox::new("ue") else { return };
+        // UE4 : tous les types scalaires, dont une chaîne qu'on allonge.
+        let ue4 = sb.file("Slot1.sav", include_bytes!("../test-fixtures/ue4_all_scalars.sav"));
+        let doc = read_save_file(&ue4).unwrap();
+        assert_eq!(doc.format, "gvas");
+        assert!(!doc.partial);
+        write_save_file(
+            &ue4,
+            &[change(&["str_property"], json!("Un texte bien plus long qu'avant ✓")), change(&["int32_test"], json!(1234))],
+            None,
+        )
+        .unwrap();
+        let doc = read_save_file(&ue4).unwrap();
+        assert!(!doc.partial);
+        let get = |n: &str| doc.fields.iter().find(|f| f.path == [n]).unwrap().value.clone();
+        assert_eq!(get("str_property"), json!("Un texte bien plus long qu'avant ✓"));
+        assert_eq!(get("int32_test"), json!(1234));
+        assert_eq!(get("long_test"), json!(-9223372036854775807i64));
+
+        // UE5
+        let ue5 = sb.file("Settings.sav", include_bytes!("../test-fixtures/ue5_settings.sav"));
+        let doc = read_save_file(&ue5).unwrap();
+        assert!(doc.fields.len() > 100 && !doc.partial);
+
+        // Palworld : en-tête PlZ + zlib, recompressé à l'écriture.
+        let pal = sb.file("Player.sav", include_bytes!("../test-fixtures/palworld_player.sav"));
+        let doc = read_save_file(&pal).unwrap();
+        assert_eq!(doc.layers, vec!["palworld:31"]);
+        assert_eq!(doc.format, "gvas");
+        write_save_file(&pal, &[change(&["Version"], json!(101))], None).unwrap();
+        let raw = fs::read(&pal).unwrap();
+        assert_eq!(&raw[8..11], b"PlZ");
+        let doc = read_save_file(&pal).unwrap();
+        assert_eq!(doc.fields.iter().find(|f| f.path == ["Version"]).unwrap().value, json!(101));
+    }
+
+    #[test]
+    fn palworld_recent_plm_se_lit_et_se_reecrit_en_plz() {
+        let Some(sb) = Sandbox::new("plm") else { return };
+        // On part du GVAS d'un vrai Palworld, qu'on remet dans un conteneur « PlM » (bloc Oodle non compressé).
+        let (_, gvas) = codec::unwrap(include_bytes!("../test-fixtures/palworld_player.sav")).unwrap();
+        let mut block = vec![0x4C, 0x06];
+        block.extend_from_slice(&gvas);
+        let mut raw = Vec::new();
+        raw.extend_from_slice(&(gvas.len() as u32).to_le_bytes());
+        raw.extend_from_slice(&(block.len() as u32).to_le_bytes());
+        raw.extend_from_slice(b"PlM1");
+        raw.extend(block);
+        let path = sb.file("Level.sav", &raw);
+
+        let doc = read_save_file(&path).unwrap();
+        assert_eq!(doc.layers, vec!["palworld_oodle"]);
+        assert_eq!(doc.format, "gvas");
+        write_save_file(&path, &[change(&["Version"], json!(55))], None).unwrap();
+        assert_eq!(&fs::read(&path).unwrap()[8..11], b"PlZ");
+        let doc = read_save_file(&path).unwrap();
+        assert_eq!(doc.fields.iter().find(|f| f.path == ["Version"]).unwrap().value, json!(55));
+    }
+
+    #[test]
+    fn multi_nrbf_garde_les_fins_de_ligne_et_les_lignes_non_modifiees() {
+        let Some(sb) = Sandbox::new("multi") else { return };
+        use base64::Engine;
+        fn blob(name: &str, v: i32) -> Vec<u8> {
+            let mut b = vec![0u8];
+            for x in [1i32, -1, 1, 0] {
+                b.extend_from_slice(&x.to_le_bytes());
+            }
+            b.push(0x0C);
+            b.extend_from_slice(&2i32.to_le_bytes());
+            b.extend_from_slice(&[4]);
+            b.extend_from_slice(b"Game");
+            b.push(0x05);
+            b.extend_from_slice(&1i32.to_le_bytes());
+            b.extend_from_slice(&[4]);
+            b.extend_from_slice(b"Save");
+            b.extend_from_slice(&1i32.to_le_bytes());
+            b.push(name.len() as u8);
+            b.extend_from_slice(name.as_bytes());
+            b.extend_from_slice(&[0, 8]);
+            b.extend_from_slice(&2i32.to_le_bytes());
+            b.extend_from_slice(&v.to_le_bytes());
+            b.push(0x0B);
+            b
+        }
+        let enc = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
+        let src = format!("Binary{}\r\n||{}\r\n", enc(&blob("gold", 5)), enc(&blob("food", 9)));
+        let path = sb.file("slot.dat", src.as_bytes());
+        write_save_file(&path, &[change(&["Blob 1", "food"], json!(77))], None).unwrap();
+        let out = fs::read_to_string(&path).unwrap();
+        assert!(out.ends_with("\r\n") && out.contains("\r\n||"));
+        let first = out.lines().next().unwrap();
+        assert_eq!(first, format!("Binary{}", enc(&blob("gold", 5))));
+        let doc = read_save_file(&path).unwrap();
+        assert_eq!(doc.fields.iter().find(|f| f.path == ["Blob 1", "food"]).unwrap().value, json!(77));
+    }
+
+    #[test]
+    fn liste_les_fichiers_par_extension_et_par_contenu() {
+        let Some(sb) = Sandbox::new("list") else { return };
+        sb.file("a.json", b"{}");
+        sb.file("slot1.bin", b"{\"a\":1}");
+        sb.file("profile", b"{\"gold\": 1}");
+        sb.file("a.dta", b"GVAS\x03\0\0\0xxxxxxxx");
+        sb.file("a.png", b"{\"pas une sauvegarde\"}");
+        sb.file("notes.xyz", b"du texte quelconque");
+        sb.file("a.json.savevault.bak", b"{}");
+        let names: Vec<String> = list_editable_files(&sb.0.to_string_lossy()).unwrap().into_iter().map(|f| f.relative).collect();
+        assert_eq!(names, vec!["a.dta", "a.json", "profile", "slot1.bin"]);
+    }
+
+    #[test]
+    fn code_colle_unity_binary_applique_les_champs_et_garde_le_prefixe() {
+        // Avant : le code collé d'un format binaire était ré-encodé vide.
+        let nrbf = flat_nrbf_for_tests();
+        let code = format!("Binary{}", base64::engine::general_purpose::STANDARD.encode(&nrbf));
+        let out = edit_save_code(&code, &[change(&["gold"], json!(424_242))]).unwrap();
+        assert!(out.starts_with("Binary"));
+        let doc = decode_save_code(&out).unwrap();
+        assert_eq!(doc.layers, vec!["unity_binary"]);
+        assert_eq!(doc.fields.iter().find(|f| f.path == ["gold"]).unwrap().value, json!(424_242));
+        assert_eq!(doc.fields.iter().find(|f| f.path == ["supplies"]).unwrap().value, json!(80));
+    }
+
+    #[test]
+    fn code_colle_json_lzstring_garde_le_style() {
+        let src = "{\n\t\"party\": {\n\t\t\"_gold\": 5\n\t}\n}";
+        let code = String::from_utf8(codec::wrap(&[Layer::LzBase64], src.as_bytes().to_vec()).unwrap()).unwrap();
+        let out = edit_save_code(&code, &[change(&["party", "_gold"], json!(77))]).unwrap();
+        let (layers, inner) = codec::unwrap(out.as_bytes()).unwrap();
+        assert_eq!(layers, vec![Layer::LzBase64]);
+        assert_eq!(String::from_utf8(inner).unwrap(), src.replace("5", "77"));
+    }
+
+    fn flat_nrbf_for_tests() -> Vec<u8> {
+        let mut b = vec![0u8];
+        for x in [1i32, -1, 1, 0] {
+            b.extend_from_slice(&x.to_le_bytes());
+        }
+        b.push(0x0C);
+        b.extend_from_slice(&2i32.to_le_bytes());
+        b.push(4);
+        b.extend_from_slice(b"Game");
+        b.push(0x05);
+        b.extend_from_slice(&1i32.to_le_bytes());
+        b.push(4);
+        b.extend_from_slice(b"Save");
+        b.extend_from_slice(&2i32.to_le_bytes());
+        for n in ["gold", "supplies"] {
+            b.push(n.len() as u8);
+            b.extend_from_slice(n.as_bytes());
+        }
+        b.extend_from_slice(&[0, 0, 8, 8]);
+        b.extend_from_slice(&2i32.to_le_bytes());
+        b.extend_from_slice(&150i32.to_le_bytes());
+        b.extend_from_slice(&80i32.to_le_bytes());
+        b.push(0x0B);
+        b
     }
 }

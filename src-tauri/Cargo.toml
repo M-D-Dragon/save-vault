@@ -26,6 +26,8 @@ thiserror = "1"
 flate2 = "1"
 base64 = "0.22"
 lz-str = "0.2"
+# Décompresseur Oodle (Kraken…) en Rust pur : sauvegardes Palworld récentes (en-tête « PlM »). Lecture seule.
+oozextract = { version = "0.5", default-features = false }
 
 [profile.release]
 lto = true

@@ -1,0 +1,18 @@
+[
+ {
+  "src": "{\"gold\":100}",
+  "b64": "N4Ig5g9gNgJiBcBGADMgvkA="
+ },
+ {
+  "src": "{\"global\":{\"a\":1},\"x\":[1,2,3],\"name\":\"héllo wörld ✓\"}",
+  "b64": "N4Ig5gNg9gRghhEAuUdkEYC+AaEAPZAbXWwCZsBmAXVwDs4BbAU2RAAsBLiaAAgHcAbwCcIAEx6BkchCYgA="
+ },
+ {
+  "src": "{\"party\":{\"_gold\":12345,\"_items\":{\"1\":3,\"2\":9}},\"actors\":{\"_data\":[{\"_name\":\"Héros 0\",\"_level\":0,\"_hp\":100},{\"_name\":\"Héros 1\",\"_level\":1,\"_hp\":101},{\"_name\":\"Héros 2\",\"_level\":2,\"_hp\":102},{\"_name\":\"Héros 3\",\"_level\":3,\"_hp\":103},{\"_name\":\"Héros 4\",\"_level\":4,\"_hp\":104},{\"_name\":\"Héros 5\",\"_level\":5,\"_hp\":105},{\"_name\":\"Héros 6\",\"_level\":6,\"_hp\":106},{\"_name\":\"Héros 7\",\"_level\":7,\"_hp\":107},{\"_name\":\"Héros 8\",\"_level\":8,\"_hp\":108},{\"_name\":\"Héros 9\",\"_level\":9,\"_hp\":109},{\"_name\":\"Héros 10\",\"_level\":10,\"_hp\":110},{\"_name\":\"Héros 11\",\"_level\":11,\"_hp\":111},{\"_name\":\"Héros 12\",\"_level\":12,\"_hp\":112},{\"_name\":\"Héros 13\",\"_level\":13,\"_hp\":113},{\"_name\":\"Héros 14\",\"_level\":14,\"_hp\":114},{\"_name\":\"Héros 15\",\"_level\":15,\"_hp\":115},{\"_name\":\"Héros 16\",\"_level\":16,\"_hp\":116},{\"_name\":\"Héros 17\",\"_level\":17,\"_hp\":117},{\"_name\":\"Héros 18\",\"_level\":18,\"_hp\":118},{\"_name\":\"Héros 19\",\"_level\":19,\"_hp\":119},{\"_name\":\"Héros 20\",\"_level\":20,\"_hp\":120},{\"_name\":\"Héros 21\",\"_level\":21,\"_hp\":121},{\"_name\":\"Héros 22\",\"_level\":22,\"_hp\":122},{\"_name\":\"Héros 23\",\"_level\":23,\"_hp\":123},{\"_name\":\"Héros 24\",\"_level\":24,\"_hp\":124},{\"_name\":\"Héros 25\",\"_level\":25,\"_hp\":125},{\"_name\":\"Héros 26\",\"_level\":26,\"_hp\":126},{\"_name\":\"Héros 27\",\"_level\":27,\"_hp\":127},{\"_name\":\"Héros 28\",\"_level\":28,\"_hp\":128},{\"_name\":\"Héros 29\",\"_level\":29,\"_hp\":129},{\"_name\":\"Héros 30\",\"_level\":30,\"_hp\":130},{\"_name\":\"Héros 31\",\"_level\":31,\"_hp\":131},{\"_name\":\"Héros 32\",\"_level\":32,\"_hp\":132},{\"_name\":\"Héros 33\",\"_level\":33,\"_hp\":133},{\"_name\":\"Héros 34\",\"_level\":34,\"_hp\":134},{\"_name\":\"Héros 35\",\"_level\":35,\"_hp\":135},{\"_name\":\"Héros 36\",\"_level\":36,\"_hp\":136},{\"_name\":\"Héros 37\",\"_level\":37,\"_hp\":137},{\"_name\":\"Héros 38\",\"_level\":38,\"_hp\":138},{\"_name\":\"Héros 39\",\"_level\":39,\"_hp\":139}]},\"switches\":{\"_data\":[null,true,false,true]},\"system\":{\"_playtime\":98765}}",
+  "b64": "N4IgDghgTgLgniAXKA+gcwPYBsAmSCMATAMwAsArADQgoCWMApgLYDOSo+Sx1hSAnAF8B1CAGMYGKG2Q0cEGBCQBtVADsITBkhAAJAJdQMLAAQAGENRRYGANwZYkpywAswBU6eFqNWxLoNGxpyW1nYOiPgubhGm+F406pra+oYmvCG29kiEUe6E8SiJvv6pxsQWNKFZiNw0ru7EBUXJASakFVaZ4aS5MaRNPi2l5B1V4VR10fim5ANJfimBAGyjXUhLvdNLc8WLJgDsq2FI+5um+ztDgQAcR9XXZ9eXC63GfHfhfGeClN7zJYFph93Jtps8ASZ8MFKmsIpFJgQoeC9kF0jDjhEcgi4flfglBi9SvhyhkMcTQY08YUCRCgu1SdV8D1sVD+lTmoTASMGeF8BMUPU4bN2TSUfgVjyCBsWeLka98IdJRFTjKLiL/mLbkr8A8ZU91bt5e9tV8ZT8/obSoRzErrZtrXKrdDOhjCPCBVM3Y7AoQ0S7qr77biLVc0iT0QHah6CCRvWl6RHwoRmdHMWyQ5y0tzE9l+YKiMKM7TCBKc4gS/btgbQ8ZCIqy3X7WqiyjCFqG7rU0R9S3XoRjQ3TV3+3Gyjay8QnCzJ6PiM6xlx3fm57O/Qualiu8Rg/iNa9iOH/eED5sD7OE0euCnl+nd5bAsRs5eanmpo/Z6Xn8RpVuq73SsQ9ZfiqW7NneNbEO2X6dsuPbgZmZQDl+Q7LoIAC6wggCwADu9CiM4DDSKgcgKMoqgAK5YFglAwFA5EMJQABmEBYCwDG0fRGHUCwcAsIwTDsDQYBYBAcAwLQ8x8Nc+xLLMAhAA==="
+ },
+ {
+  "src": "[1,2,3]",
+  "b64": "NoRgNATGDMC6Q==="
+ }
+]

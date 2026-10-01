@@ -1,9 +1,17 @@
 //! Détection et (dé)codage des couches qui enveloppent souvent une sauvegarde :
-//! gzip, zlib, base64 et LZString-base64 (RPG Maker .rpgsave / .rmmzsave).
+//! gzip, zlib, base64, LZString-base64 (RPG Maker), préfixes Unity, UTF-16, BOM UTF-8, Palworld (PlZ, PlM).
 //! `unwrap` retire les couches, `wrap` les remet dans l'ordre inverse à l'enregistrement.
+//!
+//! Règle : une couche doit être **remise à l'identique**. Chaque variante garde donc ce qu'il faut
+//! pour ça (BOM présent ou non, alphabet / remplissage / retours à la ligne du base64, niveau zlib…) :
+//! un jeu qui relit son fichier est souvent très pointilleux sur ces détails.
 
 use crate::error::{msg, AppError, Result};
-use base64::{engine::general_purpose::STANDARD, Engine};
+use base64::{
+    alphabet,
+    engine::{general_purpose::GeneralPurpose, DecodePaddingMode, GeneralPurposeConfig},
+    Engine,
+};
 use flate2::{
     read::{GzDecoder, ZlibDecoder},
     write::{GzEncoder, ZlibEncoder},
@@ -11,53 +19,121 @@ use flate2::{
 };
 use std::io::{Read, Write};
 
-const MAX_OUT: u64 = 100 * 1024 * 1024; // garde-fou contre les "bombes" de décompression
+const MAX_OUT: u64 = 100 * 1024 * 1024; // garde-fou contre les « bombes » de décompression
+const BOM: [u8; 3] = [0xEF, 0xBB, 0xBF];
+
+/// Présentation d'un texte base64, pour le réécrire comme il était.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct B64Style {
+    pub url_safe: bool,
+    pub pad: bool,
+    /// Largeur des lignes (0 = une seule ligne).
+    pub wrap: u16,
+    pub crlf: bool,
+    pub trailing_newline: bool,
+}
+
+impl Default for B64Style {
+    fn default() -> Self {
+        B64Style { url_safe: false, pad: true, wrap: 0, crlf: false, trailing_newline: false }
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Layer {
     Gzip,
-    Zlib,
-    Base64,
+    /// Zlib ; l'octet est le second octet de l'en-tête (il indique le niveau de compression).
+    Zlib(u8),
+    Base64(B64Style),
     LzBase64,
     UnityBinary,
     /// Préfixe « || » + Base64 (variante Unity PlayerPrefs / Yes, Your Grace)
     UnityPipes,
-    Utf16Le,
+    Utf16Le { bom: bool },
     Utf16Be,
+    Utf8Bom,
+    /// Palworld : en-tête de 12 octets + zlib simple (0x31) ou double (0x32).
+    PalSav(u8),
+    /// Palworld récent (« PlM ») : compression Oodle. On sait la lire mais pas la produire : à l'écriture,
+    /// le fichier est enregistré au format « PlZ » (zlib), que le jeu relit.
+    PalOodle,
 }
 
 impl Layer {
-    pub fn label(self) -> &'static str {
+    /// Nom de la couche. Les détails de présentation (base64, zlib, Palworld) sont ajoutés après « : »
+    /// pour que le front puisse les rendre tels quels à `encode_save_code`.
+    pub fn label(self) -> String {
         match self {
-            Layer::Gzip => "gzip",
-            Layer::Zlib => "zlib",
-            Layer::Base64 => "base64",
-            Layer::LzBase64 => "lzstring",
-            Layer::UnityBinary => "unity_binary",
-            Layer::UnityPipes => "unity_pipes",
-            Layer::Utf16Le => "utf16le",
-            Layer::Utf16Be => "utf16be",
+            Layer::Gzip => "gzip".into(),
+            Layer::Zlib(h) if h == 0x9c => "zlib".into(),
+            Layer::Zlib(h) => format!("zlib:{h:02x}"),
+            Layer::Base64(st) if st == B64Style::default() => "base64".into(),
+            Layer::Base64(st) => {
+                let mut f = Vec::new();
+                if st.url_safe {
+                    f.push("url".to_string());
+                }
+                if !st.pad {
+                    f.push("nopad".into());
+                }
+                if st.wrap > 0 {
+                    f.push(format!("wrap{}", st.wrap));
+                }
+                if st.crlf {
+                    f.push("crlf".into());
+                }
+                if st.trailing_newline {
+                    f.push("nl".into());
+                }
+                format!("base64:{}", f.join(","))
+            }
+            Layer::LzBase64 => "lzstring".into(),
+            Layer::UnityBinary => "unity_binary".into(),
+            Layer::UnityPipes => "unity_pipes".into(),
+            Layer::Utf16Le { bom: true } => "utf16le".into(),
+            Layer::Utf16Le { bom: false } => "utf16le_nobom".into(),
+            Layer::Utf16Be => "utf16be".into(),
+            Layer::Utf8Bom => "utf8bom".into(),
+            Layer::PalSav(k) => format!("palworld:{k:02x}"),
+            Layer::PalOodle => "palworld_oodle".into(),
         }
     }
 
     pub fn parse_label(s: &str) -> Option<Layer> {
-        match s {
+        let (name, arg) = s.split_once(':').unwrap_or((s, ""));
+        match name {
             "gzip" => Some(Layer::Gzip),
-            "zlib" => Some(Layer::Zlib),
-            "base64" => Some(Layer::Base64),
+            "zlib" => Some(Layer::Zlib(u8::from_str_radix(arg, 16).unwrap_or(0x9c))),
+            "base64" => {
+                let mut st = B64Style::default();
+                for f in arg.split(',').filter(|f| !f.is_empty()) {
+                    match f {
+                        "url" => st.url_safe = true,
+                        "nopad" => st.pad = false,
+                        "crlf" => st.crlf = true,
+                        "nl" => st.trailing_newline = true,
+                        w => st.wrap = w.strip_prefix("wrap").and_then(|n| n.parse().ok()).unwrap_or(0),
+                    }
+                }
+                Some(Layer::Base64(st))
+            }
             "lzstring" => Some(Layer::LzBase64),
             "unity_binary" => Some(Layer::UnityBinary),
             "unity_pipes" => Some(Layer::UnityPipes),
-            "utf16le" => Some(Layer::Utf16Le),
+            "utf16le" => Some(Layer::Utf16Le { bom: true }),
+            "utf16le_nobom" => Some(Layer::Utf16Le { bom: false }),
             "utf16be" => Some(Layer::Utf16Be),
+            "utf8bom" => Some(Layer::Utf8Bom),
+            "palworld" => Some(Layer::PalSav(if arg == "32" { 0x32 } else { 0x31 })),
+            "palworld_oodle" => Some(Layer::PalOodle),
             _ => None,
         }
     }
 }
 
-/// Texte UTF-8 sans BOM, ou None si le contenu ressemble à du binaire.
+/// Texte UTF-8 (BOM ignoré), ou None si le contenu ressemble à du binaire.
 pub fn text_of(b: &[u8]) -> Option<&str> {
-    let b = b.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(b);
+    let b = b.strip_prefix(&BOM).unwrap_or(b);
     let s = std::str::from_utf8(b).ok()?;
     if s.contains('\0') {
         None
@@ -76,44 +152,93 @@ fn read_limited<R: Read>(r: R) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+// ---------- base64 ----------
+
 fn is_b64_text(b: &[u8]) -> bool {
-    b.len() >= 16
-        && b.iter()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'/' | b'=' | b'\r' | b'\n' | b' '))
+    b.len() >= 12
+        && b.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'/' | b'-' | b'_' | b'=' | b'\r' | b'\n' | b' ' | b'\t'))
 }
 
-fn b64_decode(t: &str) -> Option<Vec<u8>> {
-    let clean: String = t.chars().filter(|c| !c.is_whitespace()).collect();
-    STANDARD.decode(clean.as_bytes()).ok()
+fn b64_engine(url_safe: bool, pad: bool) -> GeneralPurpose {
+    let cfg = GeneralPurposeConfig::new().with_encode_padding(pad).with_decode_padding_mode(DecodePaddingMode::Indifferent);
+    GeneralPurpose::new(if url_safe { &alphabet::URL_SAFE } else { &alphabet::STANDARD }, cfg)
+}
+
+/// Décode un texte base64 (alphabet, remplissage et retours à la ligne quelconques) et en note la présentation.
+fn b64_decode(text: &str) -> Option<(Vec<u8>, B64Style)> {
+    let trimmed = text.trim_end_matches(['\r', '\n']);
+    let trailing_newline = trimmed.len() != text.len();
+    let first_line = trimmed.lines().next().unwrap_or("").trim_end();
+    let multi = trimmed.lines().count() > 1;
+    let clean: String = trimmed.chars().filter(|c| !c.is_whitespace()).collect();
+    let url_safe = clean.contains('-') || clean.contains('_');
+    if url_safe && (clean.contains('+') || clean.contains('/')) {
+        return None;
+    }
+    let pad = clean.ends_with('=');
+    let dec = b64_engine(url_safe, pad).decode(clean.as_bytes()).ok()?;
+    let style = B64Style {
+        url_safe,
+        pad,
+        wrap: if multi { first_line.len().min(u16::MAX as usize) as u16 } else { 0 },
+        crlf: multi && trimmed.contains("\r\n"),
+        trailing_newline,
+    };
+    Some((dec, style))
+}
+
+fn b64_encode(bytes: &[u8], st: B64Style) -> Vec<u8> {
+    let s = b64_engine(st.url_safe, st.pad).encode(bytes);
+    let nl = if st.crlf { "\r\n" } else { "\n" };
+    let mut out = if st.wrap > 0 {
+        s.as_bytes().chunks(st.wrap as usize).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join(nl)
+    } else {
+        s
+    };
+    if st.trailing_newline {
+        out.push_str(nl);
+    }
+    out.into_bytes()
 }
 
 /// On n'accepte une couche base64 que si ce qu'elle contient est reconnaissable.
 fn plausible(dec: &[u8]) -> bool {
-    // Gzip ou Zlib
-    if dec.len() >= 2 && ((dec[0] == 0x1f && dec[1] == 0x8b) || (dec[0] == 0x78 && matches!(dec[1], 0x01 | 0x5e | 0x9c | 0xda))) {
+    let has = |p: &[u8]| dec.len() >= p.len() && &dec[..p.len()] == p;
+    // Gzip, zlib
+    if has(&[0x1f, 0x8b]) || (dec.len() >= 2 && dec[0] == 0x78 && matches!(dec[1], 0x01 | 0x5e | 0x9c | 0xda)) {
         return true;
     }
-    // .NET BinaryFormatter (NRBF - Unity)
-    if dec.len() >= 9 && dec[0..9] == [0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF] {
+    // .NET BinaryFormatter, GVAS, Ruby Marshal, pickle, SQLite, Palworld
+    if crate::nrbf::is_nrbf(dec) || has(b"GVAS") || has(&[0x04, 0x08]) || has(b"SQLite format 3\0") {
         return true;
     }
-    // Unreal Engine GVAS
-    if dec.len() >= 4 && &dec[0..4] == b"GVAS" {
+    if dec.len() >= 2 && dec[0] == 0x80 && (2..=5).contains(&dec[1]) {
         return true;
     }
     // Flash SOL
     if dec.len() >= 10 && dec[0] == 0x00 && dec[1] == 0xBF && &dec[6..10] == b"TCSO" {
         return true;
     }
-    // SQLite
-    if dec.len() >= 16 && &dec[0..16] == b"SQLite format 3\0" {
-        return true;
-    }
-    // JSON / INI / XML
+    // JSON / XML
     text_of(dec).map_or(false, |s| {
         let t = s.trim_start();
         t.starts_with('{') || t.starts_with('[') || t.starts_with('<')
     })
+}
+
+// ---------- LZString ----------
+
+/// Même sortie que `LZString.compressToBase64` (JS). La crate `lz-str` ajoute un « = » de trop :
+/// on garde son contenu et on refait le remplissage comme lz-string (longueur multiple de 4).
+fn lz_encode(s: &str) -> String {
+    let mut out = lz_str::compress_to_base64(s).trim_end_matches('=').to_string();
+    out.push_str(match out.len() % 4 {
+        1 => "===",
+        2 => "==",
+        3 => "=",
+        _ => "",
+    });
+    out
 }
 
 fn lz_decode(t: &str) -> Option<String> {
@@ -121,18 +246,18 @@ fn lz_decode(t: &str) -> Option<String> {
     String::from_utf16(&units).ok()
 }
 
+// ---------- UTF-16 ----------
+
 fn is_likely_utf16_le_no_bom(bytes: &[u8]) -> bool {
     if bytes.len() < 8 || bytes.len() % 2 != 0 {
         return false;
     }
     let sample = &bytes[..bytes.len().min(256)];
-    let mut ascii_null_pairs = 0;
     let chunks = sample.len() / 2;
-    for chunk in sample.chunks_exact(2) {
-        if chunk[1] == 0 && (chunk[0].is_ascii_graphic() || chunk[0] == b' ' || chunk[0] == b'\r' || chunk[0] == b'\n' || chunk[0] == b'\t') {
-            ascii_null_pairs += 1;
-        }
-    }
+    let ascii_null_pairs = sample
+        .chunks_exact(2)
+        .filter(|c| c[1] == 0 && (c[0].is_ascii_graphic() || matches!(c[0], b' ' | b'\r' | b'\n' | b'\t')))
+        .count();
     if chunks > 0 && ascii_null_pairs * 100 / chunks >= 80 {
         let u16s: Vec<u16> = bytes.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
         return String::from_utf16(&u16s).is_ok();
@@ -140,41 +265,101 @@ fn is_likely_utf16_le_no_bom(bytes: &[u8]) -> bool {
     false
 }
 
+fn utf16_to_utf8(bytes: &[u8], be: bool) -> Option<Vec<u8>> {
+    if bytes.len() % 2 != 0 {
+        return None;
+    }
+    let u: Vec<u16> = bytes
+        .chunks_exact(2)
+        .map(|c| if be { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) })
+        .collect();
+    String::from_utf16(&u).ok().map(String::into_bytes)
+}
+
+fn zlib_compression(header2: u8) -> Compression {
+    match header2 {
+        0x01 => Compression::fast(),
+        0x5e => Compression::new(4),
+        0xda => Compression::best(),
+        _ => Compression::default(),
+    }
+}
+
+fn zlib_bytes(data: &[u8], level: Compression) -> Result<Vec<u8>> {
+    let mut enc = ZlibEncoder::new(Vec::new(), level);
+    enc.write_all(data)?;
+    Ok(enc.finish()?)
+}
+
+/// Palworld : [taille décompressée u32][taille 1re compression u32]["PlZ"][type] puis zlib (×1 ou ×2).
+fn unwrap_palworld(cur: &[u8]) -> Option<(u8, Vec<u8>)> {
+    if cur.len() < 12 || &cur[8..11] != b"PlZ" {
+        return None;
+    }
+    let kind = cur[11];
+    let first = read_limited(ZlibDecoder::new(&cur[12..])).ok()?;
+    match kind {
+        0x31 => Some((kind, first)),
+        0x32 => Some((kind, read_limited(ZlibDecoder::new(&first[..])).ok()?)),
+        _ => None,
+    }
+}
+
+/// Palworld « PlM » : [taille décompressée u32][taille compressée u32]["PlM"][type] puis un bloc Oodle.
+fn unwrap_palworld_oodle(cur: &[u8]) -> Option<Vec<u8>> {
+    if cur.len() < 13 || &cur[8..11] != b"PlM" {
+        return None;
+    }
+    let ulen = u32::from_le_bytes(cur[0..4].try_into().ok()?) as usize;
+    let clen = u32::from_le_bytes(cur[4..8].try_into().ok()?) as usize;
+    if ulen == 0 || ulen as u64 > MAX_OUT || clen > cur.len() - 12 {
+        return None;
+    }
+    let mut out = vec![0u8; ulen];
+    let n = oozextract::Extractor::new().read_from_slice(&cur[12..12 + clen], &mut out).ok()?;
+    (n == ulen).then_some(out)
+}
+
 pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
     let mut layers = Vec::new();
     let mut cur = raw.to_vec();
 
-    // Détection UTF-16 (BOM LE, BOM BE ou détection heuristique LE sans BOM)
-    if cur.len() >= 2 && cur[0] == 0xFF && cur[1] == 0xFE {
-        let u16s: Vec<u16> = cur[2..]
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
-            .collect();
-        if let Ok(s) = String::from_utf16(&u16s) {
-            layers.push(Layer::Utf16Le);
-            cur = s.into_bytes();
+    for _ in 0..6 {
+        // BOM UTF-8 et UTF-16 (avec BOM, ou sans BOM pour le LE très reconnaissable)
+        if cur.starts_with(&BOM) {
+            layers.push(Layer::Utf8Bom);
+            cur.drain(..3);
+            continue;
         }
-    } else if cur.len() >= 2 && cur[0] == 0xFE && cur[1] == 0xFF {
-        let u16s: Vec<u16> = cur[2..]
-            .chunks_exact(2)
-            .map(|c| u16::from_be_bytes([c[0], c[1]]))
-            .collect();
-        if let Ok(s) = String::from_utf16(&u16s) {
-            layers.push(Layer::Utf16Be);
-            cur = s.into_bytes();
+        if cur.len() >= 2 && cur[0] == 0xFF && cur[1] == 0xFE {
+            if let Some(s) = utf16_to_utf8(&cur[2..], false) {
+                layers.push(Layer::Utf16Le { bom: true });
+                cur = s;
+                continue;
+            }
+        } else if cur.len() >= 2 && cur[0] == 0xFE && cur[1] == 0xFF {
+            if let Some(s) = utf16_to_utf8(&cur[2..], true) {
+                layers.push(Layer::Utf16Be);
+                cur = s;
+                continue;
+            }
+        } else if is_likely_utf16_le_no_bom(&cur) {
+            if let Some(s) = utf16_to_utf8(&cur, false) {
+                layers.push(Layer::Utf16Le { bom: false });
+                cur = s;
+                continue;
+            }
         }
-    } else if is_likely_utf16_le_no_bom(&cur) {
-        let u16s: Vec<u16> = cur
-            .chunks_exact(2)
-            .map(|c| u16::from_le_bytes([c[0], c[1]]))
-            .collect();
-        if let Ok(s) = String::from_utf16(&u16s) {
-            layers.push(Layer::Utf16Le);
-            cur = s.into_bytes();
+        if let Some(inner) = unwrap_palworld_oodle(&cur) {
+            layers.push(Layer::PalOodle);
+            cur = inner;
+            continue;
         }
-    }
-
-    for _ in 0..4 {
+        if let Some((kind, inner)) = unwrap_palworld(&cur) {
+            layers.push(Layer::PalSav(kind));
+            cur = inner;
+            continue;
+        }
         if cur.len() >= 2 && cur[0] == 0x1f && cur[1] == 0x8b {
             match read_limited(GzDecoder::new(&cur[..])) {
                 Ok(out) => {
@@ -187,7 +372,7 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
         }
         if cur.len() >= 2 && cur[0] == 0x78 && matches!(cur[1], 0x01 | 0x5e | 0x9c | 0xda) {
             if let Ok(out) = read_limited(ZlibDecoder::new(&cur[..])) {
-                layers.push(Layer::Zlib);
+                layers.push(Layer::Zlib(cur[1]));
                 cur = out;
                 continue;
             }
@@ -195,30 +380,17 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
         let Some(text) = text_of(&cur) else { break };
         let t = text.trim();
         if t.starts_with('{') || t.starts_with('[') || t.starts_with('<') {
-            break; // déjà du JSON / INI / XML lisible
+            break; // déjà du JSON / XML lisible
         }
 
-        // Cas Unity : préfixe "Binary" suivi de Base64 (ex. Yes, Your Grace)
-        if let Some(b64_candidate) = t.strip_prefix("Binary") {
-            let b64_clean = b64_candidate.trim();
-            if is_b64_text(b64_clean.as_bytes()) {
-                if let Some(dec) = b64_decode(b64_clean) {
+        // Unity : préfixe « Binary » ou « || » suivi de Base64 (ex. Yes, Your Grace)
+        let unity = t.strip_prefix("Binary").map(|r| (Layer::UnityBinary, r)).or_else(|| t.strip_prefix("||").map(|r| (Layer::UnityPipes, r)));
+        if let Some((layer, rest)) = unity {
+            let rest = rest.trim();
+            if is_b64_text(rest.as_bytes()) {
+                if let Some((dec, _)) = b64_decode(rest) {
                     if plausible(&dec) {
-                        layers.push(Layer::UnityBinary);
-                        cur = dec;
-                        continue;
-                    }
-                }
-            }
-        }
-
-        // Cas Unity : préfixe "||" suivi de Base64 (variante Yes, Your Grace, PlayerPrefs)
-        if let Some(b64_candidate) = t.strip_prefix("||") {
-            let b64_clean = b64_candidate.trim();
-            if is_b64_text(b64_clean.as_bytes()) {
-                if let Some(dec) = b64_decode(b64_clean) {
-                    if plausible(&dec) {
-                        layers.push(Layer::UnityPipes);
+                        layers.push(layer);
                         cur = dec;
                         continue;
                     }
@@ -227,9 +399,9 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
         }
 
         if is_b64_text(t.as_bytes()) {
-            if let Some(dec) = b64_decode(t) {
+            if let Some((dec, style)) = b64_decode(text) {
                 if plausible(&dec) {
-                    layers.push(Layer::Base64);
+                    layers.push(Layer::Base64(style));
                     cur = dec;
                     continue;
                 }
@@ -251,54 +423,216 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
 pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
     let mut cur = inner;
     for layer in layers.iter().rev() {
-        cur = match layer {
+        cur = match *layer {
             Layer::Gzip => {
                 let mut enc = GzEncoder::new(Vec::new(), Compression::default());
                 enc.write_all(&cur)?;
                 enc.finish()?
             }
-            Layer::Zlib => {
-                let mut enc = ZlibEncoder::new(Vec::new(), Compression::default());
-                enc.write_all(&cur)?;
-                enc.finish()?
-            }
-            Layer::Base64 => STANDARD.encode(&cur).into_bytes(),
-            Layer::UnityBinary => {
-                let b64 = STANDARD.encode(&cur);
-                let mut res = b"Binary".to_vec();
-                res.extend_from_slice(b64.as_bytes());
-                res
-            }
-            Layer::UnityPipes => {
-                let b64 = STANDARD.encode(&cur);
-                let mut res = b"||".to_vec();
-                res.extend_from_slice(b64.as_bytes());
-                res
-            }
+            Layer::Zlib(h) => zlib_bytes(&cur, zlib_compression(h))?,
+            Layer::Base64(st) => b64_encode(&cur, st),
+            Layer::UnityBinary => [b"Binary".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
+            Layer::UnityPipes => [b"||".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::LzBase64 => {
-                let s = String::from_utf8(cur)
-                    .map_err(|_| AppError::Msg("Contenu LZString invalide.".into()))?;
-                lz_str::compress_to_base64(&s).into_bytes()
+                let s = String::from_utf8(cur).map_err(|_| AppError::Msg("Contenu LZString invalide.".into()))?;
+                lz_encode(&s).into_bytes()
             }
-            Layer::Utf16Le => {
-                let s = String::from_utf8(cur)
-                    .map_err(|_| AppError::Msg("Contenu UTF-16 invalide.".into()))?;
-                let mut res = vec![0xFF, 0xFE];
+            Layer::Utf16Le { bom } => {
+                let s = String::from_utf8(cur).map_err(|_| AppError::Msg("Contenu UTF-16 invalide.".into()))?;
+                let mut res = if bom { vec![0xFF, 0xFE] } else { Vec::new() };
                 for unit in s.encode_utf16() {
                     res.extend_from_slice(&unit.to_le_bytes());
                 }
                 res
             }
             Layer::Utf16Be => {
-                let s = String::from_utf8(cur)
-                    .map_err(|_| AppError::Msg("Contenu UTF-16 invalide.".into()))?;
+                let s = String::from_utf8(cur).map_err(|_| AppError::Msg("Contenu UTF-16 invalide.".into()))?;
                 let mut res = vec![0xFE, 0xFF];
                 for unit in s.encode_utf16() {
                     res.extend_from_slice(&unit.to_be_bytes());
                 }
                 res
             }
+            Layer::Utf8Bom => [BOM.as_slice(), &cur].concat(),
+            Layer::PalSav(_) | Layer::PalOodle => {
+                let kind = match *layer {
+                    Layer::PalSav(k) => k,
+                    _ => 0x31,
+                };
+                let uncompressed_len = cur.len() as u32;
+                let first = zlib_bytes(&cur, Compression::default())?;
+                let first_len = first.len() as u32;
+                let body = if kind == 0x32 { zlib_bytes(&first, Compression::default())? } else { first };
+                let mut out = Vec::with_capacity(body.len() + 12);
+                out.extend_from_slice(&uncompressed_len.to_le_bytes());
+                out.extend_from_slice(&first_len.to_le_bytes());
+                out.extend_from_slice(b"PlZ");
+                out.push(kind);
+                out.extend_from_slice(&body);
+                out
+            }
         };
     }
     Ok(cur)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn roundtrip(raw: &[u8]) -> (Vec<Layer>, Vec<u8>) {
+        let (layers, inner) = unwrap(raw).unwrap();
+        assert_eq!(wrap(&layers, inner.clone()).unwrap(), raw, "réécriture non identique pour {layers:?}");
+        (layers, inner)
+    }
+
+    #[test]
+    fn bom_utf8_conserve() {
+        let raw = b"\xEF\xBB\xBF{\"gold\": 5}";
+        let (layers, inner) = roundtrip(raw);
+        assert_eq!(layers, vec![Layer::Utf8Bom]);
+        assert_eq!(inner, b"{\"gold\": 5}");
+    }
+
+    #[test]
+    fn utf16_avec_et_sans_bom() {
+        for bom in [true, false] {
+            let s = "{\"name\": \"héros\"}";
+            let mut raw = if bom { vec![0xFF, 0xFE] } else { vec![] };
+            for u in s.encode_utf16() {
+                raw.extend_from_slice(&u.to_le_bytes());
+            }
+            let (layers, inner) = roundtrip(&raw);
+            assert_eq!(layers, vec![Layer::Utf16Le { bom }]);
+            assert_eq!(inner, s.as_bytes());
+        }
+    }
+
+    #[test]
+    fn base64_conserve_alphabet_remplissage_et_lignes() {
+        let payload = br#"{"gold": 100, "name": "abcdefghijklmnopqrstuvwxyz", "x": [1,2,3,4,5,6,7,8,9,10]}"#;
+        let enc = |url: bool, pad: bool| b64_engine(url, pad).encode(payload);
+        let std = enc(false, true);
+        let cases: Vec<String> = vec![
+            std.clone(),
+            format!("{std}\n"),
+            enc(true, false),
+            enc(false, false),
+            std.as_bytes().chunks(40).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join("\r\n") + "\r\n",
+        ];
+        for c in cases {
+            let (layers, inner) = roundtrip(c.as_bytes());
+            assert!(matches!(layers.as_slice(), [Layer::Base64(_)]), "{layers:?}");
+            assert_eq!(inner, payload);
+        }
+    }
+
+    #[test]
+    fn gzip_zlib_et_base64_imbriques() {
+        let payload = br#"{"level": 12, "items": [1,2,3]}"#;
+        let z = zlib_bytes(payload, Compression::default()).unwrap();
+        let (layers, inner) = roundtrip(&z);
+        assert_eq!(layers, vec![Layer::Zlib(0x9c)]);
+        assert_eq!(inner, payload);
+        let b64 = b64_encode(&z, B64Style::default());
+        let (layers, inner) = unwrap(&b64).unwrap();
+        assert!(matches!(layers.as_slice(), [Layer::Base64(_), Layer::Zlib(_)]));
+        assert_eq!(inner, payload);
+    }
+
+    #[test]
+    fn lzstring_identique_a_la_bibliotheque_js() {
+        // Vecteurs produits par lz-string 1.5 (compressToBase64), la bibliothèque de RPG Maker.
+        let vectors: serde_json::Value = serde_json::from_str(include_str!("../test-fixtures/lz_vectors.json")).unwrap();
+        for v in vectors.as_array().unwrap() {
+            let src = v["src"].as_str().unwrap();
+            let b64 = v["b64"].as_str().unwrap();
+            assert_eq!(lz_encode(src), b64, "compression différente de lz-string JS");
+            let (layers, inner) = roundtrip(b64.as_bytes());
+            assert_eq!(layers, vec![Layer::LzBase64]);
+            assert_eq!(inner, src.as_bytes());
+        }
+    }
+
+    #[test]
+    fn palworld_simple_et_double() {
+        let gvas = [b"GVAS".as_slice(), &[0u8; 60]].concat();
+        for kind in [0x31u8, 0x32] {
+            let raw = wrap(&[Layer::PalSav(kind)], gvas.clone()).unwrap();
+            assert_eq!(&raw[8..11], b"PlZ");
+            let (layers, inner) = unwrap(&raw).unwrap();
+            assert_eq!(layers, vec![Layer::PalSav(kind)]);
+            assert_eq!(inner, gvas);
+        }
+    }
+
+    #[test]
+    fn etiquettes_aller_retour() {
+        let all = [
+            Layer::Gzip,
+            Layer::Zlib(0x9c),
+            Layer::Zlib(0xda),
+            Layer::Base64(B64Style::default()),
+            Layer::Base64(B64Style { url_safe: true, pad: false, wrap: 76, crlf: true, trailing_newline: true }),
+            Layer::LzBase64,
+            Layer::UnityBinary,
+            Layer::UnityPipes,
+            Layer::Utf16Le { bom: true },
+            Layer::Utf16Le { bom: false },
+            Layer::Utf16Be,
+            Layer::Utf8Bom,
+            Layer::PalSav(0x31),
+            Layer::PalSav(0x32),
+            Layer::PalOodle,
+        ];
+        for l in all {
+            assert_eq!(Layer::parse_label(&l.label()), Some(l), "{}", l.label());
+        }
+    }
+
+    /// Conteneur « PlM » dont le bloc Oodle est stocké sans compression (en-tête de bloc 0x4C 0x06).
+    fn plm_container(payload: &[u8]) -> Vec<u8> {
+        let mut block = vec![0x4C, 0x06];
+        block.extend_from_slice(payload);
+        let mut out = Vec::new();
+        out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(block.len() as u32).to_le_bytes());
+        out.extend_from_slice(b"PlM");
+        out.push(0x31);
+        out.extend(block);
+        out
+    }
+
+    #[test]
+    fn palworld_oodle_se_lit_et_se_reecrit_en_plz() {
+        let gvas = [b"GVAS".as_slice(), &(0u8..200).collect::<Vec<u8>>()].concat();
+        let raw = plm_container(&gvas);
+        let (layers, inner) = unwrap(&raw).unwrap();
+        assert_eq!(layers, vec![Layer::PalOodle]);
+        assert_eq!(inner, gvas);
+        // On ne sait pas écrire de l'Oodle : le fichier ressort au format « PlZ », relisible.
+        let out = wrap(&layers, inner.clone()).unwrap();
+        assert_eq!(&out[8..11], b"PlZ");
+        let (layers2, inner2) = unwrap(&out).unwrap();
+        assert_eq!(layers2, vec![Layer::PalSav(0x31)]);
+        assert_eq!(inner2, inner);
+    }
+
+    #[test]
+    fn palworld_oodle_corrompu_ne_plante_pas() {
+        let raw = plm_container(&[7u8; 300]);
+        for cut in 0..raw.len() {
+            let _ = unwrap(&raw[..cut]);
+        }
+        let mut bad = raw.clone();
+        bad[0..4].copy_from_slice(&u32::MAX.to_le_bytes()); // taille annoncée absurde
+        let _ = unwrap(&bad);
+    }
+
+    #[test]
+    fn contenu_quelconque_ne_plante_pas() {
+        for raw in [&b""[..], b"\x00\x01", b"AAAA", b"\xFF\xFE\x00", b"\x1f\x8b\x08", b"||", b"Binary"] {
+            let _ = unwrap(raw);
+        }
+    }
 }

@@ -45,7 +45,7 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/src/backup.rs` | Backup zip, restauration, import, **suppression d'une sauvegarde**, fiche `game.json`, jeux « supprimés » |
 | `src-tauri/src/codec.rs` | Couches gzip / zlib / base64 / LZString, retirées et remises à l'identique |
 | `src-tauri/src/editor.rs` | Lecture/écriture JSON, INI, binaire, GVAS, NRBF, SOL ; comparaison avec un backup ; décodage/encodage de codes |
-| `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine (GVAS / .sav) |
+| `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine UE4/UE5 (GVAS / .sav, Palworld) |
 | `src-tauri/src/nrbf.rs` | Analyseur et modificateur de sauvegardes .NET BinaryFormatter (Unity, Yes Your Grace) |
 | `src-tauri/src/renpy.rs` | Analyseur et modificateur de sauvegardes Ren'Py (.save zip / pickle Python PVM) |
 | `src-tauri/src/sol.rs` | Analyseur et modificateur Flash Local SharedObject (.sol / AMF) |
@@ -168,23 +168,23 @@ Flux voulu (ne pas le raccourcir) :
 
 ## 8. Éditeur
 
-- Formats : JSON, INI, GVAS (Unreal Engine), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), Ren'Py (Pickle / ZIP), Windows Registry / Unity PlayerPrefs (.reg), binaire ; couches gzip / zlib / base64 / LZString / préfixe UnityBinary / encodages UTF-16 (LE et BE avec BOM) retirées puis **remises à l'identique** à l'écriture.
+- Formats : JSON, INI, GVAS (Unreal Engine, dont Palworld), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), Ren'Py (Pickle / ZIP), Windows Registry / Unity PlayerPrefs (.reg), binaire ; couches gzip / zlib / base64 / LZString / préfixe UnityBinary / encodages UTF-16 (LE et BE avec BOM) retirées puis **remises à l'identique** à l'écriture.
 - **Support Windows Registry & Unity PlayerPrefs (`.reg` / `.sav`)** :
   - Détection automatique des fichiers de registre Windows (`Windows Registry Editor Version 5.00` ou sections `[HKEY_...]`).
   - Prise en charge des fichiers encodés en **UTF-16 LE** (avec ou sans BOM `FF FE`), décompressés en UTF-8 pour l'éditeur et ré-encodés à l'identique avec préservation du BOM à l'enregistrement (*The Wind Road* / JIAYUAN).
   - Décodage des clés Unity PlayerPrefs et des valeurs typées : entiers hexadécimaux (`dword:00000780` → 1920), flottants IEEE 754 32/64 bits (`hex(4):...`), chaînes UTF-8 avec terminateur nul (`hex:45,73,63,...` → "Escape"), entiers 64 bits (`hex(b):...`), chaînes textuelles entre guillemets.
   - Dépliage automatique des lignes multi-lignes terminées par « \ » et ré-encodage fidèle.
-- **Support Unreal Engine GVAS (`.sav`)** :
-  - Détection automatique de la signature `GVAS`.
-  - Extraction des propriétés scalaires (`IntProperty`, `Int64Property`, `FloatProperty`, `DoubleProperty`, `BoolProperty`, `StrProperty`).
-  - Modification sûre en place des valeurs scalaires sans altérer la disposition, les offsets et les structures binaires.
+- **Support Unreal Engine GVAS (`.sav`)** (UE4 et UE5, Palworld) :
+  - Détection de la signature `GVAS`. `.sav` Palworld : en-tête de 12 octets, géré par `codec.rs` — `PlZ` (type `0x31` zlib simple / `0x32` double : `Layer::PalSav`) et `PlM` (versions récentes, compression **Oodle** : `Layer::PalOodle`, décompression par la crate `oozextract`). On ne sait pas *produire* de l'Oodle : un fichier `PlM` est réécrit en `PlZ` (comportement des outils de la communauté ; le jeu relit le zlib). L'UI l'annonce (`editor.warnOodle`).
+  - Lecture **complète** : `StructProperty` (Vector / Rotator / Quat / Vector2D / LinearColor / IntPoint natifs), `ArrayProperty`, `SetProperty`, `MapProperty`, `EnumProperty`, `ByteProperty`, entiers 8 à 64 bits, `Float`, `Double`, `Bool`, `Str` / `Name`. Chemins complets (`Inventory › [2] › Qty`), clé de map dans le nom d'entrée.
+  - Prudence : un conteneur qu'on ne sait pas lire **de bout en bout** (la lecture ne tombe pas exactement sur sa taille déclarée) est sauté sans rien exposer et `SaveDocument.partial` passe à vrai. Ne jamais exposer une valeur dont l'offset est incertain.
+  - Écriture : taille fixe = sur place ; chaîne = « splice » puis correction de **tous** les champs `Size` englobants (`size_fields`). Valeurs hors limites refusées. Le résultat est relu (même nombre de champs) sinon rien n'est écrit.
+  - Les tableaux d'octets (blobs, `RawData` de Palworld) sont consommés sans être exposés.
 - **Support Unity & .NET BinaryFormatter (`NRBF`)** :
-  - Détection automatique du flux binaire .NET NRBF et du préfixe textuel Unity (`Binary` + Base64, typique de *Yes, Your Grace* et PlayerPrefs).
-  - Déballage automatique du préfixe `Binary` et de la couche Base64 vers les objets et classes sérialisés.
-  - Support du préfixe alternatif `||` + Base64 (variante Unity PlayerPrefs / *Yes, Your Grace*).
-  - **Fichiers multi-blobs** : un fichier contenant plusieurs lignes `Binary...` / `||...` est détecté et chaque blob est décodé séparément. Les variables sont regroupées par section (`Blob 0`, `Blob 1`…) et modifiables individuellement.
-  - Extraction des champs primitifs (Int32, Int64, Float, Double, Boolean, String) et modification sûre en place des octets.
-  - Re-sérialisation et ré-encodage avec préservation stricte de la structure binaire.
+  - Détection du flux NRBF et du préfixe Unity (`Binary` + Base64, ou `||` + Base64, typique de *Yes, Your Grace* et PlayerPrefs).
+  - **Fichiers multi-blobs** : plusieurs lignes `Binary...` / `||...` → une section `Blob N` par ligne ; seules les lignes modifiées sont réécrites, fins de ligne conservées.
+  - Lecture complète de l'arbre d'objets : `ClassWithMembersAndTypes`, `SystemClass…`, `ClassWithId`, `BinaryArray`, `ArraySinglePrimitive/Object/String`, références, nulls multiples, `BinaryLibrary`. Chaque champ a un chemin unique (`items › [1] › count`) ; `<X>k__BackingField` est affiché `X`.
+  - Écriture : taille fixe sur place ; une chaîne peut changer de longueur (NRBF ne référence jamais d'octets par position, seulement des identifiants d'objets). Résultat relu avant écriture.
 - **Support Flash Local SharedObject (`.sol`)** :
   - Détection du format SOL (signature `0x00 0xBF` + tag `TCSO`).
   - Extraction des variables scalaires AMF0 (Nombres f64, Booléens, Chaînes UTF-8) et modification en place.
@@ -209,7 +209,14 @@ Flux voulu (ne pas le raccourcir) :
 - « Enregistrer sous… » n'écrit jamais sur l'original.
 - Un nouveau format = une variante dans `Parsed` (détectée par `parse()`), sa lecture dans `fields_of()` / `read_save_file()` et son écriture dans le chemin d'écriture de `editor.rs`. Lire ces fonctions avant de commencer.
 - Les fichiers chiffrés ou propriétaires (`.sl2`…) ne sont **pas** éditables : ils restent sauvegardables/restaurables.
-- L'écriture INI ne conserve pas les commentaires (limite connue, à documenter si on y touche).
+- **Écriture INI** : ligne par ligne (`patch_ini`), jamais par re-sérialisation. Commentaires, ordre, espacement, guillemets et fins de ligne conservés ; une clé absente est ajoutée à la fin de sa section.
+- **Écriture JSON** : présentation d'origine conservée (`json_style` : indentation, CRLF, saut de ligne final). Un entier reste un entier (5.0 → 5, 5.5 refusé). Un indice de tableau ne peut qu'ajouter à la fin.
+- **Couches** : chacune garde de quoi être remise **à l'identique** (BOM, alphabet / remplissage / retours à la ligne du base64, niveau zlib…). Les étiquettes exposées au front peuvent porter un détail (`base64:url,nopad`, `palworld:31`) : le front compare avec `layerName()` et renvoie l'étiquette telle quelle à `encode_save_code` / `edit_save_code`.
+- **LZString** : la crate `lz-str` ajoute un `=` de trop ; `codec::lz_encode` refait le remplissage comme lz-string JS. Un test compare avec des vecteurs générés par lz-string 1.5 (`test-fixtures/lz_vectors.json`).
+- **Codes collés** : toute modification de champs passe par `edit_save_code` (tous formats). Ne jamais ré-encoder `rawText` pour un format binaire.
+- **Liste des fichiers** : `EDITABLE_EXT` + détection par le contenu (`editor::sniff`) pour les extensions inconnues ou absentes. Les fichiers `*.savevault*` ne sont jamais proposés.
+- **Accès fichier** : dossier personnel, Documents / AppData / Bureau (souvent redirigés sur un autre disque), Documents publics, `ProgramData`, plus les chemins choisis par l'utilisateur (dossiers de jeux ajoutés à la main, fichier ouvert par la boîte de dialogue : commande `allow_path`). Dossiers système (`Windows`, `Program Files`, `/etc`…) **toujours** refusés.
+- `MAX_FIELDS` = 30 000 ; le front ne crée les lignes d'un groupe qu'à son ouverture (`FieldGroup`).
 
 ---
 

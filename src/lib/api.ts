@@ -42,11 +42,17 @@ export interface Field {
   value: unknown;
 }
 export interface SaveDocument {
-  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "sqlite" | "renpy" | "reg";
-  /** Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary */
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg";
+  /**
+   * Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary, palworld…
+   * Une étiquette peut porter un détail après « : » (`palworld:31`, `base64:url,nopad`) : il doit
+   * être renvoyé tel quel à `encodeSaveCode` ; utiliser `layerName()` pour comparer.
+   */
   layers: string[];
   fields: Field[];
   truncated: boolean;
+  /** Une partie du fichier n'a pas pu être lue : certains champs ne sont pas affichés. */
+  partial: boolean;
   sizeBytes: number;
   rawText?: string;
 }
@@ -90,11 +96,15 @@ const demoGames: DetectedGame[] = [
   { id: "old-quest", name: "Old Quest", savePath: "C:/Users/demo/Documents/Old Quest/Saves", source: "heuristic", fileCount: 0, sizeBytes: 0, lastModified: null, editableCount: 0, missing: true },
   { id: "my-indie", name: "Lantern Drift", savePath: "C:/Users/demo/Saved Games/Lantern Drift", source: "heuristic", fileCount: 3, sizeBytes: 220_000, lastModified: now - 86400 * 30, editableCount: 1 },
 ];
+/** Nom d'une couche sans son détail (`base64:url` → `base64`). */
+export const layerName = (l: string) => l.split(":")[0];
+
 const demoDoc: SaveDocument = {
   format: "json",
   layers: ["gzip", "base64"],
   sizeBytes: 2048,
   truncated: false,
+  partial: false,
   rawText: JSON.stringify(
     {
       player: { name: "Aria", gold: 12450, level: 27, hardcore: false },
@@ -124,11 +134,14 @@ const demo: Record<string, unknown> = {
   list_editable_files: [{ path: "demo/save.json", relative: "slot1/save.json", format: "json", sizeBytes: 4200, modified: now }],
   read_save_file: demoDoc,
   write_raw_save_file: null,
+  write_export: null,
   compare_with_backup: [{ path: ["player", "gold"], before: 9000, after: 12450 }],
   scan_binary: { hits: [{ offset: 4096, value: 100 }, { offset: 8212, value: 100 }], total: 2, truncated: false },
   read_binary_chunk: { offset: 0, totalSize: 256, bytes: Array.from({ length: 256 }, (_, i) => (i * 7) % 256) },
   open_save_folder: null,
+  allow_path: null,
   decode_save_code: demoDoc,
+  edit_save_code: "eydwbGF5ZXInOiB7J25hbWUnOiAnQXJpYScsICdnb2xkJzogOTk5OTk5fX0=",
   encode_save_code: "eydwbGF5ZXInOiB7J25hbWUnOiAnQXJpYScsICdnb2xkJzogOTk5OTk5fX0=",
 };
 const call = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
@@ -157,12 +170,16 @@ export const restoreBackup = (game: DetectedGame, backupId: string, maxBackups: 
   call<void>("restore_backup", { gameId: game.id, backupId, savePath: game.savePath, maxBackups });
 export const importSave = (game: DetectedGame, sourcePath: string, maxBackups: number) =>
   call<void>("import_save", { gameId: game.id, sourcePath, savePath: game.savePath, maxBackups });
+/** Autorise l'édition d'un chemin choisi par l'utilisateur dans une boîte de dialogue native. */
+const allowPath = (path: string) => call<void>("allow_path", { path });
 export const listEditableFiles = (savePath: string) => call<EditableFile[]>("list_editable_files", { savePath });
 export const readSaveFile = (path: string) => call<SaveDocument>("read_save_file", { path });
 export const writeSaveFile = (path: string, changes: FieldChange[], dest?: string) =>
   call<void>("write_save_file", { path, changes, dest: dest ?? null });
 export const writeRawSaveFile = (path: string, content: string, dest?: string) =>
   call<void>("write_raw_save_file", { path, content, dest: dest ?? null });
+/** Écrit un texte tel quel dans un nouveau fichier (code collé déjà encodé). */
+export const writeExport = (dest: string, content: string) => call<void>("write_export", { dest, content });
 export const compareWithBackup = (game: DetectedGame, backupId: string, path: string) =>
   call<FieldDiff[]>("compare_with_backup", { gameId: game.id, backupId, savePath: game.savePath, path });
 export const scanBinary = (path: string, kind: NumKind, value: number, restrict?: number[]) =>
@@ -173,13 +190,17 @@ export const readBinaryChunk = (path: string, offset: number, length: number) =>
   call<HexChunk>("read_binary_chunk", { path, offset, length });
 export const openSaveFolder = (path: string) => call<void>("open_save_folder", { path });
 export const decodeSaveCode = (code: string) => call<SaveDocument>("decode_save_code", { code });
+/** Applique des champs modifiés à un code collé (tous formats) et renvoie le code ré-encodé à l'identique. */
+export const editSaveCode = (code: string, changes: FieldChange[]) => call<string>("edit_save_code", { code, changes });
 export const encodeSaveCode = (layers: string[], content: string) =>
   call<string>("encode_save_code", { layers, content });
 
 /** Boîte « Enregistrer sous… » native. */
 export async function pickSavePath(defaultName: string): Promise<string | null> {
   if (!inTauri) return "C:/Users/demo/Downloads/" + defaultName;
-  return (await save({ defaultPath: defaultName })) ?? null;
+  const dest = (await save({ defaultPath: defaultName })) ?? null;
+  if (dest) await allowPath(dest);
+  return dest;
 }
 
 /** Ouvre le sélecteur de fichier/dossier natif. */
@@ -190,5 +211,8 @@ export async function pickPath(kind: "folder" | "zip" | "file"): Promise<string 
     directory: kind === "folder",
     filters: kind === "zip" ? [{ name: "Archive", extensions: ["zip"] }] : undefined,
   });
-  return typeof res === "string" ? res : null;
+  const path = typeof res === "string" ? res : null;
+  // Un fichier ouvert à la main peut se trouver n'importe où (autre disque, dossier du jeu…).
+  if (path && kind === "file") await allowPath(path);
+  return path;
 }

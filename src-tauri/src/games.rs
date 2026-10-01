@@ -27,12 +27,15 @@ const SAVE_EXT: &[&str] = &[
 ];
 /// Extensions plus ambiguës : acceptées seulement dans les dossiers 100 % jeux (Saved Games, LocalLow).
 const WEAK_EXT: &[&str] = &["dat", "profile"];
-/// Extensions que l'éditeur sait lire/écrire.
+/// Extensions que l'éditeur sait lire/écrire. Le contenu décide du format réel (voir `editor::parse`) ;
+/// les fichiers d'une autre extension sont repérés par leur contenu (`editor::sniff`).
 pub const EDITABLE_EXT: &[&str] = &[
-    "json", "ini", "cfg", "sav", "save", "dat", "rpgsave", "rmmzsave", "es3", "sol", "gz", "sqlite", "db", "txt", "res", "reg",
+    "json", "ini", "cfg", "conf", "sav", "save", "dat", "bin", "bytes", "nrbf", "gd", "rpgsave", "rmmzsave", "es3", "nson",
+    "sol", "gz", "zlib", "b64", "base64", "lzstring", "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
+    "data", "state", "userdata", "gamesave",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
-const NOT_SAVE_EXT: &[&str] = &[
+pub const NOT_SAVE_EXT: &[&str] = &[
     "log", "txt", "md", "png", "jpg", "jpeg", "gif", "bmp", "webp", "dds", "tga", "psd", "svg", "ico", "mp3",
     "wav", "ogg", "flac", "mp4", "avi", "mkv", "webm", "tmp", "dmp", "crash", "etl", "lnk", "url", "exe", "dll",
     "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "csv", "py", "js", "ts", "tsx", "rs", "cs", "cpp", "h",

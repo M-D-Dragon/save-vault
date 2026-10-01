@@ -15,10 +15,14 @@ import { RawTextEditor } from "@/components/editor/RawTextEditor";
 import { AddFieldDialog } from "@/components/editor/AddFieldDialog";
 import { PasteCodeDialog } from "@/components/editor/PasteCodeDialog";
 import { BulkActionsBar } from "@/components/editor/BulkActionsBar";
+import { FieldGroup } from "@/components/editor/FieldGroup";
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
-const LAYER_LABEL: Record<string, string> = { gzip: "GZIP", zlib: "ZLIB", base64: "Base64", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes" };
+const LAYER_LABEL: Record<string, string> = {
+  gzip: "GZIP", zlib: "ZLIB", base64: "Base64", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
+  utf16le: "UTF-16", utf16le_nobom: "UTF-16", utf16be: "UTF-16 BE", utf8bom: "UTF-8 BOM", palworld: "PlZ", palworld_oodle: "PlM (Oodle)",
+};
 type Tab = "fields" | "raw" | "changes" | "scanner" | "hex";
 type FilterKind = "all" | "number" | "string" | "boolean" | "modified";
 
@@ -44,6 +48,7 @@ export default function Editor() {
 
   const [standalone, setStandalone] = useState<api.EditableFile | null>(null);
   const [isPastedCode, setIsPastedCode] = useState(false);
+  const [pastedCode, setPastedCode] = useState("");
   const [pasteCodeOpen, setPasteCodeOpen] = useState(false);
   const [files, setFiles] = useState<api.EditableFile[]>([]);
   const [file, setFile] = useState<api.EditableFile | null>(null);
@@ -117,6 +122,7 @@ export default function Editor() {
   const handleCodeLoaded = (loadedDoc: api.SaveDocument, rawCode: string) => {
     openEditor(null);
     setIsPastedCode(true);
+    setPastedCode(rawCode);
     const mockFile: api.EditableFile = {
       path: "pasted_save_code",
       relative: "savegame.txt",
@@ -188,7 +194,9 @@ export default function Editor() {
     for (const f of filtered) {
       if (keySet.has(keyOf(f.path))) continue;
       const name = groupOf(f);
-      g.set(name, [...(g.get(name) ?? []), f]);
+      const list = g.get(name);
+      if (list) list.push(f);
+      else g.set(name, [f]);
     }
     return {
       keyFields: key,
@@ -248,62 +256,36 @@ export default function Editor() {
     ? (tab === "hex" ? "hex" : "scanner")
     : (tab === "scanner" || tab === "hex" ? "fields" : tab);
 
+  const layerNames = useMemo(() => (doc?.layers ?? []).map(api.layerName), [doc]);
+
   const engineBadge = useMemo(() => {
     if (!doc) return "";
+    if (layerNames.includes("palworld") || layerNames.includes("palworld_oodle")) return t("editor.engine.palworld");
     if (doc.format === "gvas") return t("editor.engine.gvas");
     if (doc.format === "nrbf") return t("editor.engine.nrbf");
     if (doc.format === "sol") return t("editor.engine.sol");
     if (doc.format === "renpy") return t("editor.engine.renpy");
-    if (doc.format === "sqlite") return t("editor.engine.sqlite");
     if (doc.format === "reg") return t("editor.engine.reg");
-    if (doc.layers.includes("unity_binary")) return t("editor.engine.unityBinary");
-    if (doc.layers.includes("unity_pipes")) return "Unity Pipes";
-    if (doc.layers.includes("lzstring")) return t("editor.engine.rpgmaker");
-    if (doc.layers.includes("gzip") && doc.layers.includes("base64")) return t("editor.engine.jsonGzip");
-    if (doc.layers.includes("base64")) return t("editor.engine.jsonB64");
+    if (layerNames.includes("unity_binary")) return t("editor.engine.unityBinary");
+    if (layerNames.includes("unity_pipes")) return "Unity Pipes";
+    if (layerNames.includes("lzstring")) return t("editor.engine.rpgmaker");
+    if (layerNames.includes("gzip") && layerNames.includes("base64")) return t("editor.engine.jsonGzip");
+    if (layerNames.includes("base64")) return t("editor.engine.jsonB64");
     if (doc.format === "json") return t("editor.engine.json");
     if (doc.format === "ini") return t("editor.engine.ini");
     return t("editor.engine.binary");
-  }, [doc, t]);
+  }, [doc, layerNames, t]);
+
+  /** Code collé modifié. Les champs passent par le backend pour tous les formats : il ré-encode avec les mêmes couches. */
+  const encodePasted = async (): Promise<string> => {
+    if (!doc) return "";
+    return activeTab === "raw" ? api.encodeSaveCode(doc.layers, rawText) : api.editSaveCode(pastedCode, changes);
+  };
 
   const handleCopyModifiedCode = async () => {
     if (!doc) return;
     try {
-      let contentToEncode = "";
-      if (activeTab === "raw") {
-        contentToEncode = rawText;
-      } else if (doc.format === "json") {
-        let obj: Record<string, unknown> = {};
-        if (doc.rawText) {
-          try {
-            obj = JSON.parse(doc.rawText) as Record<string, unknown>;
-          } catch {
-            obj = {};
-          }
-        }
-        for (const f of doc.fields) {
-          const k = keyOf(f.path);
-          const val = k in edits ? edits[k] : f.value;
-          let cur: Record<string, unknown> = obj;
-          for (let i = 0; i < f.path.length; i++) {
-            const seg = f.path[i];
-            if (i === f.path.length - 1) {
-              cur[seg] = val;
-            } else {
-              if (!cur[seg] || typeof cur[seg] !== "object") {
-                cur[seg] = {};
-              }
-              cur = cur[seg] as Record<string, unknown>;
-            }
-          }
-        }
-        contentToEncode = JSON.stringify(obj, null, 2);
-      } else {
-        contentToEncode = rawText || (doc.rawText ?? "");
-      }
-
-      const encoded = await api.encodeSaveCode(doc.layers, contentToEncode);
-      await navigator.clipboard.writeText(encoded);
+      await navigator.clipboard.writeText(await encodePasted());
       toast.success(t("editor.codeCopied"), { description: t("editor.codeCopiedDesc") });
     } catch (e) {
       toast.error(t("editor.saveFailed"), { description: errMsg(e) });
@@ -324,35 +306,9 @@ export default function Editor() {
       }
 
       if (isPastedCode) {
-        let contentToEncode = rawText || (doc.rawText ?? "");
-        if (doc.format === "json" && activeTab !== "raw") {
-          let obj: Record<string, unknown> = {};
-          if (doc.rawText) {
-            try {
-              obj = JSON.parse(doc.rawText) as Record<string, unknown>;
-            } catch {
-              obj = {};
-            }
-          }
-          for (const f of doc.fields) {
-            const k = keyOf(f.path);
-            const val = k in edits ? edits[k] : f.value;
-            let cur: Record<string, unknown> = obj;
-            for (let i = 0; i < f.path.length; i++) {
-              const seg = f.path[i];
-              if (i === f.path.length - 1) {
-                cur[seg] = val;
-              } else {
-                if (!cur[seg] || typeof cur[seg] !== "object") cur[seg] = {};
-                cur = cur[seg] as Record<string, unknown>;
-              }
-            }
-          }
-          contentToEncode = JSON.stringify(obj, null, 2);
-        }
-        const encoded = await api.encodeSaveCode(doc.layers, contentToEncode);
+        const encoded = await encodePasted();
         if (dest) {
-          await api.writeRawSaveFile(dest, encoded);
+          await api.writeExport(dest, encoded);
           toast.success(t("editor.copySaved"), { description: dest });
         } else {
           await navigator.clipboard.writeText(encoded);
@@ -522,7 +478,7 @@ export default function Editor() {
                 </div>
                 <span className="ml-auto rounded-full border border-ink/10 bg-well px-2.5 py-1 text-[11px] font-medium text-fg-soft" title={t("editor.layersTitle")}>
                   {engineBadge}
-                  {doc.layers.length > 0 && ` (${doc.layers.map((l) => LAYER_LABEL[l] ?? l).join(" › ")})`}
+                  {layerNames.length > 0 && ` (${layerNames.map((l) => LAYER_LABEL[l] ?? l).join(" › ")})`}
                 </span>
                 {!isPastedCode && (
                   <Button variant="ghost" size="icon" onClick={() => void load(file)} title={t("editor.reload")} aria-label={t("editor.reload")}>
@@ -536,8 +492,9 @@ export default function Editor() {
                 <span>
                   {[
                     !isPastedCode && t("editor.warnClose"),
-                    doc.format === "ini" && t("editor.warnIni"),
-                    doc.truncated && t("editor.warnTruncated"),
+                    layerNames.includes("palworld_oodle") && t("editor.warnOodle"),
+                    doc.partial && t("editor.warnPartial"),
+                    doc.truncated && t("editor.warnTruncated", { count: doc.fields.length }),
                   ].filter(Boolean).join(" ")}
                 </span>
               </div>
@@ -626,12 +583,13 @@ export default function Editor() {
                     )}
 
                     {groups.map(([name, fields]) => (
-                      <details key={name} open={doc.fields.length <= 200 || !!query || filterKind !== "all"} className="mb-2 rounded-xl border border-ink/10 bg-well">
-                        <summary className="cursor-pointer select-none px-4 py-2.5 font-display text-sm font-semibold">
-                          {name} <span className="ml-1 text-xs font-normal text-fg-faint">{fields.length}</span>
-                        </summary>
-                        <div className="px-2 pb-2">{fields.map((f) => row(f, labelOf(f), false))}</div>
-                      </details>
+                      <FieldGroup
+                        key={name}
+                        name={name}
+                        fields={fields}
+                        defaultOpen={doc.fields.length <= 200 || !!query || filterKind !== "all"}
+                        renderRow={(f) => row(f, labelOf(f), false)}
+                      />
                     ))}
 
                     {keyFields.length === 0 && groups.length === 0 && (
