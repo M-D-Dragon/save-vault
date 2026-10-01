@@ -16,6 +16,8 @@ pub struct BackupInfo {
     pub id: String,
     pub path: String,
     pub game_id: String,
+    #[serde(default)]
+    pub game_name: Option<String>,
     pub label: String,
     pub created_at: u64,
     pub size_bytes: u64,
@@ -67,10 +69,16 @@ fn info_from_path(game_id: &str, p: &Path) -> Result<BackupInfo> {
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_secs())
         .unwrap_or(0);
+    let game_name = p.parent().and_then(|dir| {
+        fs::read_to_string(dir.join(META_FILE)).ok().and_then(|txt| {
+            serde_json::from_str::<GameMeta>(&txt).ok().map(|m| m.name)
+        })
+    });
     Ok(BackupInfo {
         id,
         path: p.to_string_lossy().into_owned(),
         game_id: game_id.into(),
+        game_name,
         label,
         created_at,
         size_bytes: md.len(),
@@ -157,6 +165,26 @@ pub fn list_backups(root: &Path, game_id: &str) -> Result<Vec<BackupInfo>> {
         .filter_map(|p| info_from_path(game_id, &p).ok())
         .collect();
     out.sort_by(|a, b| b.id.cmp(&a.id));
+    Ok(out)
+}
+
+/// Liste tous les backups existants dans le coffre, tous jeux confondus, triés par date décroissante.
+pub fn list_all_backups(root: &Path) -> Result<Vec<BackupInfo>> {
+    let Ok(rd) = fs::read_dir(root) else { return Ok(vec![]) };
+    let mut out: Vec<BackupInfo> = Vec::new();
+    for entry in rd.filter_map(|e| e.ok()) {
+        if !entry.file_type().map_or(false, |ft| ft.is_dir()) {
+            continue;
+        }
+        let game_id = entry.file_name().to_string_lossy().into_owned();
+        if !valid_id(&game_id) {
+            continue;
+        }
+        if let Ok(backups) = list_backups(root, &game_id) {
+            out.extend(backups);
+        }
+    }
+    out.sort_by(|a, b| b.created_at.cmp(&a.created_at));
     Ok(out)
 }
 
@@ -1270,6 +1298,30 @@ mod tests {
         let backups = list_backups(&root, "mygame").unwrap();
         assert_eq!(backups.len(), 1);
         assert_eq!(backups[0].label, "avant-suppression-fichier");
+
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn liste_tous_les_backups() {
+        let base = tmp("list_all");
+        let root = base.join("backups");
+        let save_a = base.join("save_a");
+        let save_b = base.join("save_b");
+        fs::create_dir_all(&save_a).unwrap();
+        fs::create_dir_all(&save_b).unwrap();
+        fs::write(save_a.join("a.sav"), b"data-a").unwrap();
+        fs::write(save_b.join("b.sav"), b"data-b").unwrap();
+
+        // Crée des backups pour deux jeux différents
+        let b1 = create_backup(&root, "game-one", &save_a, "manuel", 20).unwrap();
+        let b2 = create_backup(&root, "game-two", &save_b, "auto", 20).unwrap();
+
+        let all = list_all_backups(&root).unwrap();
+        assert_eq!(all.len(), 2);
+        let ids: Vec<&str> = all.iter().map(|b| b.id.as_str()).collect();
+        assert!(ids.contains(&b1.id.as_str()));
+        assert!(ids.contains(&b2.id.as_str()));
 
         let _ = fs::remove_dir_all(base);
     }

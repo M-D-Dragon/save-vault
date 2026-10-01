@@ -54,6 +54,7 @@ export interface BackupInfo {
   id: string;
   path: string;
   gameId: string;
+  gameName?: string;
   label: string;
   createdAt: number;
   sizeBytes: number;
@@ -177,11 +178,18 @@ const demoManifest: GlobalBackupManifest = {
     alreadyExists: !g.missing,
   })),
 };
+const demoBackups: BackupInfo[] = [
+  { id: "20261001-203000_manuel.zip", path: "C:/Users/demo/AppData/Roaming/com.savevault.app/backups/elden-ring/20261001-203000_manuel.zip", gameId: "elden-ring", gameName: "Elden Ring", label: "manuel", createdAt: now - 3600, sizeBytes: 14_200_000 },
+  { id: "20260930-184512_avant-edition.zip", path: "C:/Users/demo/AppData/Roaming/com.savevault.app/backups/elden-ring/20260930-184512_avant-edition.zip", gameId: "elden-ring", gameName: "Elden Ring", label: "avant-edition", createdAt: now - 86400, sizeBytes: 14_180_000 },
+  { id: "20260928-142010_auto.zip", path: "C:/Users/demo/AppData/Roaming/com.savevault.app/backups/stardew-valley/20260928-142010_auto.zip", gameId: "stardew-valley", gameName: "Stardew Valley", label: "auto", createdAt: now - 86400 * 3, sizeBytes: 1_950_000 },
+  { id: "20260920-091500_avant-suppression.zip", path: "C:/Users/demo/AppData/Roaming/com.savevault.app/backups/old-quest/20260920-091500_avant-suppression.zip", gameId: "old-quest", gameName: "Old Quest", label: "avant-suppression", createdAt: now - 86400 * 11, sizeBytes: 520_000 },
+];
 const demo: Record<string, unknown> = {
   scan_games: demoGames,
   get_backups_dir: "C:/Users/demo/AppData/Roaming/com.savevault.app/backups",
   create_backup: { id: "20260929-120000_manuel.zip", path: "", gameId: "x", label: "manuel", createdAt: now, sizeBytes: 1_200_000 },
   list_backups: [],
+  list_all_backups: demoBackups,
   delete_save: null,
   delete_save_files: 1,
   delete_all_backups: 0,
@@ -210,6 +218,7 @@ export const getBackupsDir = () => call<string>("get_backups_dir");
 export const createBackup = (game: DetectedGame, label: string, maxBackups: number) =>
   call<BackupInfo>("create_backup", { gameId: game.id, savePath: game.savePath, label, maxBackups });
 export const listBackups = (gameId: string) => call<BackupInfo[]>("list_backups", { gameId });
+export const listAllBackups = () => call<BackupInfo[]>("list_all_backups");
 export const deleteBackup = (gameId: string, backupId: string) =>
   call<void>("delete_backup", { gameId, backupId });
 export const deleteAllBackups = (gameId: string) => call<number>("delete_all_backups", { gameId });

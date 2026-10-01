@@ -86,6 +86,12 @@ async fn list_backups(app: tauri::AppHandle, game_id: String) -> Result<Vec<Back
 }
 
 #[tauri::command]
+async fn list_all_backups(app: tauri::AppHandle) -> Result<Vec<BackupInfo>> {
+    let root = backups_root(&app)?;
+    blocking(move || backup::list_all_backups(&root)).await
+}
+
+#[tauri::command]
 async fn delete_backup(app: tauri::AppHandle, game_id: String, backup_id: String) -> Result<()> {
     let root = backups_root(&app)?;
     blocking(move || backup::delete_backup(&root, &game_id, &backup_id)).await
@@ -346,6 +352,7 @@ pub fn run() {
             get_backups_dir,
             create_backup,
             list_backups,
+            list_all_backups,
             delete_backup,
             delete_all_backups,
             delete_save,

@@ -8,12 +8,13 @@ import { Sidebar } from "@/components/Sidebar";
 
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Games = lazy(() => import("@/pages/Games"));
+const Backups = lazy(() => import("@/pages/Backups"));
 const Editor = lazy(() => import("@/pages/Editor"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 
 function Shell() {
   const { page } = useApp();
-  const View = { dashboard: Dashboard, games: Games, editor: Editor, settings: SettingsPage }[page];
+  const View = { dashboard: Dashboard, games: Games, backups: Backups, editor: Editor, settings: SettingsPage }[page];
   return (
     <div className="flex h-full">
       <Sidebar />

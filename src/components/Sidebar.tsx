@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Gamepad2, LayoutDashboard, Moon, PencilLine, Settings, Sun, Vault } from "lucide-react";
+import { Archive, Gamepad2, LayoutDashboard, Moon, PencilLine, Settings, Sun, Vault } from "lucide-react";
 import { useApp, type Page } from "@/lib/store";
 import { LANGUAGES, useI18n, type Lang, type TKey } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const ITEMS: { id: Page; label: TKey; icon: typeof Vault }[] = [
   { id: "dashboard", label: "nav.dashboard", icon: LayoutDashboard },
   { id: "games", label: "nav.games", icon: Gamepad2 },
+  { id: "backups", label: "nav.backups", icon: Archive },
   { id: "editor", label: "nav.editor", icon: PencilLine },
   { id: "settings", label: "nav.settings", icon: Settings },
 ];

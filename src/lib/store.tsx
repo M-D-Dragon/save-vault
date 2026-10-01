@@ -4,7 +4,7 @@ import * as api from "./api";
 import { errMsg } from "./utils";
 import { tr } from "./i18n";
 
-export type Page = "dashboard" | "games" | "editor" | "settings";
+export type Page = "dashboard" | "games" | "backups" | "editor" | "settings";
 
 export interface Settings {
   backupBeforeEdit: boolean;

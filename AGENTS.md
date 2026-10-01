@@ -58,7 +58,7 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src/lib/i18n.tsx` | Traductions FR / EN / ES, pluriels, formats |
 | `src/lib/theme.tsx` | Thème clair/sombre + palettes d'accent (variables CSS) |
 | `src/components/` | `GameCard`, `BackupsDialog`, `ImportDialog`, `DeleteSaveDialog`, `Sidebar`, `editor/*`, `ui/*` |
-| `src/pages/` | `Dashboard`, `Games`, `Editor`, `SettingsPage` |
+| `src/pages/` | `Dashboard`, `Games`, `Backups`, `Editor`, `SettingsPage` |
 
 ---
 
