@@ -53,11 +53,15 @@ Dans `editor.rs` : une variante de `Parsed` (détectée par `parse()`), sa lectu
 - **Unity & .NET BinaryFormatter (`NRBF`)** : lecture complète du flux (classes, objets imbriqués, tableaux, listes, références, `ClassWithId`) : deux objets de même classe ont chacun leurs champs (`items › [1] › count`). Préfixes Unity `Binary` / `||` + Base64 gérés. Les chaînes peuvent changer de longueur.
 - **Flash Local SharedObject (`.sol`)** : détection et décodage AMF0 des variables scalaires (nombres f64, booléens, chaînes) avec modification directe.
 - **Ren'Py (`.save` / ZIP / Python Pickle)** : détection automatique des archives Ren'Py et flux pickle, décompilation sans risque du bytecode PVM, extraction de toutes les variables du `store` (affection, statistiques, points, flags, chaînes), et ré-encodage transparent à la sauvegarde.
-- **RPG Maker (`.rpgsave`, `.rmmzsave`)** : décodage automatique des couches LZString et JSON avec ré-encodage transparent à la sauvegarde.
+- **RPG Maker (`.rpgsave`, `.rmmzsave`)** : décodage automatique des couches LZString et JSON, ré-encodage transparent à la sauvegarde, et inspecteur dédié avec onglets Équipe & Or, Héros (PV, PM, Niveau 99), Objets & Équipements (Tous x99), Variables et Interrupteurs.
+- **Actions rapides & Boosters par domaine (inspiré de paradoxie/saveeditor)** : classement intelligent des champs de n'importe quelle sauvegarde en 5 domaines clés (💰 Argent & Or, ⭐ Niveau & XP, ⚔️ Stats & Combat, 🎒 Objets & Stock, 🚩 Flags & Progrès) avec boutons boosters rapides (+10k, +100k, Max, x2, x99, Tout débloquer) et ajustements pas-à-pas `[-]` / `[+]`.
+- **Assistant Comparateur Diff Avant / Après** : isolez en 1 seconde la variable exacte d'une ressource ou stat en comparant deux sauvegardes avant et après une action de jeu (dépense, combat, quête). Compatible entre slots, backups ou fichiers sur disque, avec injection directe dans l'éditeur.
 - **« Coller un code » (inspiré de SaveEditOnline)** : collez directement un code de sauvegarde ou une chaîne exportée (Base64, LZString RPG Maker, JSON, chaînes URL-encodées, Unity Binary), éditez toutes les variables, puis copiez le code ré-encodé dans le presse-papiers ou téléchargez-le.
 - **Actions groupées** : barre d'actions groupées pour appliquer instantanément une valeur ou un modificateur (+1k, +10k, x2, Max, Tous Vrai/Faux) à toutes les variables filtrées.
 - **Fichier lisible (JSON / INI / GVAS / NRBF / SOL / Ren'Py)** :
-  - *Onglet Champs* : filtres par type avec compteurs (Tous, Nombres, Textes, Booléens, Modifiés), actions rapides sur les valeurs clés (+1k, +10k, x2, Max), et bouton « Ajouter un champ ».
+  - *Onglet Actions rapides* : vue catégorisée par domaine de jeu avec boosters et contrôles directs.
+  - *Onglet RPG Maker* : inspecteur spécialisé pour les héros, l'or, les objets et les interrupteurs.
+  - *Onglet Champs* : filtres par type avec compteurs, recherche par nom ou valeur exacte, et actions clés.
   - *Onglet Code / Texte brut* : éditeur complet avec numéros de lignes, validation JSON en direct et bouton « Formater le JSON ».
   - *Onglet Changements* : « Instantané » avant de jouer pour isoler ce qui change en jeu, ou comparaison avec n'importe quel backup.
 - **Fichier binaire** :

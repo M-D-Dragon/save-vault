@@ -6,6 +6,7 @@ import {
   Copy,
   FileJson,
   FolderOpen,
+  GitCompare,
   ListChecks,
   Plus,
   RefreshCw,
@@ -14,6 +15,7 @@ import {
   Search,
   Sparkles,
   Square,
+  Target,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,6 +35,9 @@ import { PasteCodeDialog } from "@/components/editor/PasteCodeDialog";
 import { BulkActionsBar } from "@/components/editor/BulkActionsBar";
 import { FieldGroup } from "@/components/editor/FieldGroup";
 import { DeleteFilesDialog } from "@/components/editor/DeleteFilesDialog";
+import { QuickFieldEditor } from "@/components/editor/QuickFieldEditor";
+import { DiffWizardDialog } from "@/components/editor/DiffWizardDialog";
+import { RpgMakerInspector, isRpgMakerSave } from "@/components/editor/RpgMakerInspector";
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
@@ -40,7 +45,7 @@ const LAYER_LABEL: Record<string, string> = {
   gzip: "GZIP", zlib: "ZLIB", base64: "Base64", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
   utf16le: "UTF-16", utf16le_nobom: "UTF-16", utf16be: "UTF-16 BE", utf8bom: "UTF-8 BOM", palworld: "PlZ", palworld_oodle: "PlM (Oodle)",
 };
-type Tab = "fields" | "raw" | "changes" | "scanner" | "hex";
+type Tab = "quick" | "rpgmaker" | "fields" | "raw" | "changes" | "scanner" | "hex";
 type FilterKind = "all" | "number" | "string" | "boolean" | "modified";
 
 function diffLocal(a: api.Field[], b: api.Field[]): api.FieldDiff[] {
@@ -73,9 +78,11 @@ export default function Editor() {
   const [rawText, setRawText] = useState("");
   const [edits, setEdits] = useState<Record<string, unknown>>({});
   const [binEdits, setBinEdits] = useState<Record<number, BinEdit>>({});
-  const [tab, setTab] = useState<Tab>("fields");
+  const [tab, setTab] = useState<Tab>("quick");
   const [filterKind, setFilterKind] = useState<FilterKind>("all");
   const [addFieldOpen, setAddFieldOpen] = useState(false);
+  const [diffWizardOpen, setDiffWizardOpen] = useState(false);
+  const [searchExact, setSearchExact] = useState(false);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [snapshot, setSnapshot] = useState<{ path: string; fields: api.Field[] } | null>(null);
@@ -109,7 +116,7 @@ export default function Editor() {
   const select = useCallback(async (f: api.EditableFile) => {
     setFile(f); setQuery(""); setBackupId(""); setBackupDiff(null); setSnapshot(null); setFilterKind("all");
     const d = await load(f);
-    if (d) setTab(d.format === "binary" ? "scanner" : "fields");
+    if (d) setTab(d.format === "binary" ? "scanner" : "quick");
   }, [load]);
 
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
@@ -219,7 +226,7 @@ export default function Editor() {
     setBinEdits({});
     setQuery("");
     setFilterKind("all");
-    setTab(loadedDoc.format === "binary" ? "scanner" : "fields");
+    setTab(loadedDoc.format === "binary" ? "scanner" : "quick");
   };
 
   const closeFile = () => {
@@ -256,14 +263,23 @@ export default function Editor() {
     const booleans = allFields.filter((f) => f.kind === "boolean").length;
 
     const filtered = allFields.filter((f) => {
-      if (q && !`${f.path.join(" ")} ${String(f.value)}`.toLowerCase().includes(q)) {
-        return false;
+      const k = keyOf(f.path);
+      const curr = k in edits ? edits[k] : f.value;
+      const strVal = String(curr);
+
+      if (q) {
+        if (searchExact) {
+          if (strVal.toLowerCase() !== q) return false;
+        } else {
+          if (!`${f.path.join(" ")} ${strVal}`.toLowerCase().includes(q)) {
+            return false;
+          }
+        }
       }
       if (filterKind === "number") return f.kind === "number";
       if (filterKind === "string") return f.kind === "string";
       if (filterKind === "boolean") return f.kind === "boolean";
       if (filterKind === "modified") {
-        const k = keyOf(f.path);
         return k in edits && edits[k] !== f.value;
       }
       return true;
@@ -286,7 +302,7 @@ export default function Editor() {
       counts: { all: allFields.length, number: numbers, string: strings, boolean: booleans },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, query, filterKind, edits, t]);
+  }, [doc, query, searchExact, filterKind, edits, t]);
 
   const existingSections = useMemo(() => {
     const s = new Set<string>();
@@ -333,9 +349,11 @@ export default function Editor() {
     ? (rawChanged ? 1 : 0)
     : changes.length;
 
+  const isRpg = useMemo(() => isRpgMakerSave(doc?.fields ?? []), [doc]);
+
   const activeTab: Tab = isBinary
     ? (tab === "hex" ? "hex" : "scanner")
-    : (tab === "scanner" || tab === "hex" ? "fields" : tab);
+    : (tab === "scanner" || tab === "hex" ? "quick" : tab === "rpgmaker" && !isRpg ? "quick" : tab);
 
   const layerNames = useMemo(() => (doc?.layers ?? []).map(api.layerName), [doc]);
 
@@ -494,6 +512,8 @@ export default function Editor() {
         { id: "hex", label: t("editor.tabHex") },
       ]
     : [
+        { id: "quick", label: t("editor.tabQuick") },
+        ...(isRpg ? [{ id: "rpgmaker" as Tab, label: t("editor.tabRpgMaker") }] : []),
         { id: "fields", label: t("editor.tabFields") },
         { id: "raw", label: t("editor.tabRaw") },
         { id: "changes", label: `${t("editor.tabChanges")}${pending.length ? ` (${pending.length})` : ""}` },
@@ -518,14 +538,39 @@ export default function Editor() {
             {game ? t("editor.changeGame") : t("editor.closeFile")}
           </button>
         </div>
+        <Button variant="glass" size="sm" onClick={() => setDiffWizardOpen(true)} className="gap-1.5" title={t("editor.diffWizard.title")}>
+          <GitCompare size={15} className="text-accent-soft" /> {t("editor.diffWizard.btn")}
+        </Button>
         <Button variant="glass" size="sm" onClick={() => setPasteCodeOpen(true)} className="gap-1.5">
           <Code size={15} /> {t("editor.pasteCode")}
         </Button>
         {game && <Button variant="glass" size="sm" onClick={openFile}><FolderOpen size={15} /> {t("editor.openFile")}</Button>}
         {!isBinary && activeTab === "fields" && (
-          <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint" />
-            <input className="field-input w-64 pl-9" placeholder={t("editor.searchPh")} value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("editor.searchAria")} />
+          <div className="flex items-center gap-1.5">
+            <div className="relative">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-faint" />
+              <input
+                className="field-input w-64 pl-9"
+                placeholder={searchExact ? "Valeur exacte…" : t("editor.searchPh")}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label={t("editor.searchAria")}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setSearchExact((prev) => !prev)}
+              className={cn(
+                "flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs transition-colors",
+                searchExact
+                  ? "border-accent bg-accent/20 text-fg font-medium"
+                  : "border-ink/10 text-fg-muted hover:bg-ink/[0.04] hover:text-fg"
+              )}
+              title="Basculer entre recherche textuelle et recherche de valeur exacte"
+            >
+              <Target size={13} className={searchExact ? "text-accent-soft" : "text-fg-faint"} />
+              <span className="hidden sm:inline">Valeur</span>
+            </button>
           </div>
         )}
       </header>
@@ -714,6 +759,26 @@ export default function Editor() {
               </div>
 
               <div className="flex-1 overflow-y-auto p-3">
+                {activeTab === "quick" && (
+                  <QuickFieldEditor
+                    key={file.path}
+                    fields={doc.fields}
+                    edits={edits}
+                    onEdit={(p, v) => setEdits((prev) => ({ ...prev, [keyOf(p)]: v }))}
+                    onBulkEdit={(updates) => setEdits((prev) => ({ ...prev, ...updates }))}
+                  />
+                )}
+
+                {activeTab === "rpgmaker" && (
+                  <RpgMakerInspector
+                    key={file.path}
+                    fields={doc.fields}
+                    edits={edits}
+                    onEdit={(p, v) => setEdits((prev) => ({ ...prev, [keyOf(p)]: v }))}
+                    onBulkEdit={(updates) => setEdits((prev) => ({ ...prev, ...updates }))}
+                  />
+                )}
+
                 {activeTab === "scanner" && <BinaryScanner key={file.path} path={file.path} edits={binEdits} onEdits={setBinEdits} />}
 
                 {activeTab === "hex" && <HexInspector key={file.path} path={file.path} />}
@@ -877,6 +942,18 @@ export default function Editor() {
         open={deleteFilesOpen}
         onClose={() => setDeleteFilesOpen(false)}
         onDeleted={handleFilesDeleted}
+      />
+
+      <DiffWizardDialog
+        open={diffWizardOpen}
+        onOpenChange={setDiffWizardOpen}
+        currentFile={file}
+        currentGame={game}
+        availableFiles={files}
+        backups={backups}
+        onApplyChangeToEditor={(path, value) => {
+          setEdits((prev) => ({ ...prev, [keyOf(path)]: value }));
+        }}
       />
     </div>
   );

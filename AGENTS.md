@@ -254,6 +254,27 @@ Flux voulu (ne pas le raccourcir) :
   - Backup de sécurité automatique `avant-suppression-fichier` créé avant toute suppression (activé par défaut, désactivation explicite possible avec avertissement rouge).
   - Renommage atomique en `*.savevault_del` avant effacement pour détecter les verrous actifs (jeu en cours d'exécution), avec restauration immédiate si échec.
   - Nettoyage automatique des sous-dossiers devenus vides.
+- **Mode Actions Rapides & Boosters par catégorie (`QuickFieldEditor`)** (Inspiré de paradoxie/saveeditor) :
+  - Classement visuel automatique des champs en 5 domaines clés du jeu : 💰 **Argent & Or**, ⭐ **Niveau & XP**, ⚔️ **Stats & Combat**, 🎒 **Objets & Stock**, 🚩 **Flags & Progrès**.
+  - Boosters instantanés groupés par catégorie : `+10k`, `+100k`, `Max 999k`, `99M`, `Niveau 99`, `Max XP`, `Stats x2`, `+50`, `Objets x99`, `Tout débloquer` (vrai/faux).
+  - Contrôles numériques interactifs avec pas-à-pas `[-]` et `[+]` et réinitialisation rapide.
+- **Assistant Comparateur Diff Avant / Après (`DiffWizardDialog`)** (Inspiré de paradoxie/saveeditor) :
+  - Permet de localiser immédiatement la variable exacte d'une statistique, de l'or ou d'un objet en comparant deux sauvegardes (ex: avant et après une dépense ou un gain d'XP).
+  - Modes de comparaison flexibles :
+    - Comparaison de la sauvegarde active avec un autre slot du jeu, un backup de l'historique ou un fichier choisi sur disque.
+    - Comparaison arbitraire entre deux fichiers sur le disque (Fichier Avant / Fichier Après).
+  - Détection automatique des deltas numériques (`+10`, `-5`), calcul du niveau de confiance et étiquetage de domaine.
+  - Action directe 1-clic : injection et application immédiate de la valeur sélectionnée dans l'éditeur actif.
+- **Inspecteur spécialisé RPG Maker (`RpgMakerInspector`)** (Inspiré de paradoxie/saveeditor) :
+  - Détection automatique des structures RPG Maker (`$gameParty`, `$gameActors`, `$gameVariables`, `$gameSwitches` ou archives `.rpgsave` LZ-String).
+  - 5 sous-panneaux dédiés :
+    1. **Équipe & Or** : trésorerie de l'équipe (`_gold`) avec boosters +10k, +100k, Max (9 999 999) et suivi des pas (`_steps`).
+    2. **Héros** : gestion de chaque personnage avec nom, niveau, PV / PM actuels et maximaux, et booster « Équipe Niveau 99 ».
+    3. **Objets & Équipements** : inventaire complet d'objets, armes et armures avec action « Tous les objets x99 » et formulaire d'ajout d'objet par ID.
+    4. **Variables du jeu** : tableau filtrable de toutes les `$gameVariables` avec édition en place.
+    5. **Interrupteurs (Switches)** : bascule interactive des drapeaux booléens avec recherche d'interrupteur.
+- **Recherche avancée avec bascule Valeur exacte / Nom** :
+  - Bouton cible permettant de basculer la recherche entre filtre textuel classique et recherche par valeur numérique/textuelle exacte (idéal quand le joueur sait qu'il a par exemple exactement 420 pièces d'or en jeu).
 
 ---
 
