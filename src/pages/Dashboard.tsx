@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Archive, ArrowRight, Cpu, FileCog, FolderInput, Gamepad2, HardDrive, Library, ShieldPlus } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { formatBytes, timeAgo, useI18n, type TKey } from "@/lib/i18n";
@@ -12,11 +12,11 @@ export default function Dashboard() {
   const { t } = useI18n();
   const [globalBackupOpen, setGlobalBackupOpen] = useState(false);
   const [globalImportOpen, setGlobalImportOpen] = useState(false);
-  const games = allGames.filter((g) => !g.missing); // les sauvegardes supprimées n'ont rien à sauvegarder ni à éditer
-  const recent = [...games].sort((a, b) => (b.lastModified ?? 0) - (a.lastModified ?? 0));
+  const games = useMemo(() => allGames.filter((g) => !g.missing), [allGames]);
+  const recent = useMemo(() => [...games].sort((a, b) => (b.lastModified ?? 0) - (a.lastModified ?? 0)), [games]);
   const last = recent[0];
-  const totalSize = games.reduce((n, g) => n + g.sizeBytes, 0);
-  const editable = games.reduce((n, g) => n + g.editableCount, 0);
+  const totalSize = useMemo(() => games.reduce((n, g) => n + g.sizeBytes, 0), [games]);
+  const editable = useMemo(() => games.reduce((n, g) => n + g.editableCount, 0), [games]);
 
   const stats = [
     { icon: Library, label: t("dash.statGames"), value: String(games.length) },

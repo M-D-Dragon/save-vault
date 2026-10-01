@@ -176,7 +176,17 @@ fn b64_decode(text: &str) -> Option<(Vec<u8>, B64Style)> {
         return None;
     }
     let pad = clean.ends_with('=');
-    let dec = b64_engine(url_safe, pad).decode(clean.as_bytes()).ok()?;
+    let missing_pad = match clean.len() % 4 {
+        2 => "==",
+        3 => "=",
+        _ => "",
+    };
+    let clean_padded = if !missing_pad.is_empty() {
+        format!("{clean}{missing_pad}")
+    } else {
+        clean
+    };
+    let dec = b64_engine(url_safe, pad).decode(clean_padded.as_bytes()).ok()?;
     let style = B64Style {
         url_safe,
         pad,

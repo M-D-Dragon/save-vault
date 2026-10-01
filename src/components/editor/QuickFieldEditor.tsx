@@ -23,10 +23,10 @@ import { NumberInput } from "@/components/editor/FieldRow";
 export type QuickCategory = "money" | "level" | "stats" | "items" | "flags";
 
 const MONEY_REGEX = /gold|money|cash|coin|credit|argent|gem|souls|caps|currency|fund|rupee|\bor\b|wealth|token|diamond/i;
-const LEVEL_REGEX = /level|lvl|niveau|exp\b|xp\b|skill|rank|ap\b|sp\b|grade|talent|mastery/i;
+const LEVEL_REGEX = /level|lvl|niveau|exp\b|xp\b|skill|rank|ap\b|sp\b|grade|talent|mastery|chapter|chapitre|stage|world|monde|puzzle|room|checkpoint|stars|score|step|inversion/i;
 const STATS_REGEX = /\bhp\b|\bmp\b|\bsp\b|health|stamina|mana|attack|\batk\b|defense|\bdef\b|strength|\bstr\b|agility|\bagi\b|vitality|\bvit\b|dexterity|\bdex\b|intelligence|\bint\b|wisdom|luck|\bluk\b|vie|magie|force|speed|armor|shield|power/i;
 const ITEMS_REGEX = /item|inventory|inv|bag|material|resource|potion|qty|quantity|amount|weapon|equip|consumable|stock|slot/i;
-const FLAGS_REGEX = /switch|flag|unlock|achievement|clear|complete|discovered|enabled|active|interrupteur|debloque|unlocked|quest|mission|trophy/i;
+const FLAGS_REGEX = /switch|flag|unlock|achievement|clear|complete|discovered|enabled|active|interrupteur|debloque|unlocked|quest|mission|trophy|solved|beaten|finish|done|won|passed/i;
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 
@@ -37,6 +37,13 @@ export function classifyField(f: Field): QuickCategory | null {
   if (f.kind === "boolean") {
     if (FLAGS_REGEX.test(last) || FLAGS_REGEX.test(full)) return "flags";
     return "flags";
+  }
+
+  if (f.kind === "string") {
+    const s = String(f.value).toLowerCase();
+    if (s === "true" || s === "false") {
+      return "flags";
+    }
   }
 
   if (f.kind === "number") {
@@ -55,6 +62,7 @@ interface QuickFieldEditorProps {
   edits: Record<string, unknown>;
   onEdit: (path: string[], value: unknown) => void;
   onBulkEdit: (updates: Record<string, unknown>) => void;
+  onSwitchToFields?: () => void;
 }
 
 export function QuickFieldEditor({
@@ -62,6 +70,7 @@ export function QuickFieldEditor({
   edits,
   onEdit,
   onBulkEdit,
+  onSwitchToFields,
 }: QuickFieldEditorProps) {
   const { t } = useI18n();
   const [activeCategory, setActiveCategory] = useState<QuickCategory>("money");
@@ -85,6 +94,31 @@ export function QuickFieldEditor({
 
     return map;
   }, [fields]);
+
+  const totalQuickFields = Object.values(categorized).reduce((acc, curr) => acc + curr.length, 0);
+
+  if (totalQuickFields === 0) {
+    return (
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-dashed border-accent/30 bg-accent/[0.04] p-8 text-center">
+          <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-accent/15 text-accent-soft">
+            <Sparkles size={24} />
+          </div>
+          <h4 className="font-semibold text-base text-fg">
+            {t("editor.quick.emptyPuzzleTitle")}
+          </h4>
+          <p className="mx-auto mt-2 max-w-md text-xs text-fg-muted leading-relaxed">
+            {t("editor.quick.emptyPuzzle")}
+          </p>
+          {onSwitchToFields && (
+            <Button variant="primary" size="sm" onClick={onSwitchToFields} className="mt-4 gap-1.5">
+              <span>{t("editor.quick.goToFields")}</span>
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const categoriesConfig: {
     id: QuickCategory;
@@ -182,8 +216,6 @@ export function QuickFieldEditor({
 
   const activeConf = categoriesConfig.find((c) => c.id === activeCategory)!;
   const ActiveIcon = activeConf.icon;
-
-  const totalQuickFields = Object.values(categorized).reduce((acc, curr) => acc + curr.length, 0);
 
   return (
     <div className="space-y-4">
@@ -445,6 +477,11 @@ export function QuickFieldEditor({
             <p className="mt-1 text-xs text-fg-faint max-w-md mx-auto">
               {t("editor.quick.noCategoryFieldsHint")}
             </p>
+            {onSwitchToFields && (
+              <Button variant="glass" size="sm" onClick={onSwitchToFields} className="mt-3 gap-1.5 text-xs">
+                <span>{t("editor.quick.goToFields")}</span>
+              </Button>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-ink/5 overflow-hidden rounded-xl border border-ink/10 bg-well/40">

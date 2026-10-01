@@ -78,8 +78,8 @@ fn info_from_path(game_id: &str, p: &Path) -> Result<BackupInfo> {
 }
 
 fn write_zip(src: &Path, dest: &Path) -> Result<()> {
-    let mut zip = ZipWriter::new(fs::File::create(dest)?);
-    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    let mut zip = ZipWriter::new(std::io::BufWriter::new(fs::File::create(dest)?));
+    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated).compression_level(Some(1));
     for entry in WalkDir::new(src).min_depth(1).into_iter().filter_map(|e| e.ok()) {
         let rel = entry
             .path()
@@ -90,7 +90,7 @@ fn write_zip(src: &Path, dest: &Path) -> Result<()> {
             zip.add_directory(format!("{name}/"), opts)?;
         } else if entry.file_type().is_file() {
             zip.start_file(name, opts)?;
-            let mut f = fs::File::open(entry.path())?;
+            let mut f = std::io::BufReader::new(fs::File::open(entry.path())?);
             io::copy(&mut f, &mut zip)?;
         }
     }
@@ -462,7 +462,7 @@ pub fn delete_save_files(
 }
 
 fn extract_zip(zip_path: &Path, dest: &Path, folder_name: &str) -> Result<()> {
-    let mut archive = ZipArchive::new(fs::File::open(zip_path)?)?;
+    let mut archive = ZipArchive::new(std::io::BufReader::new(fs::File::open(zip_path)?))?;
 
     // Analyse : refuse les chemins dangereux (zip-slip) et détecte un dossier racine unique.
     let mut tops: HashSet<String> = HashSet::new();
@@ -497,7 +497,8 @@ fn extract_zip(zip_path: &Path, dest: &Path, folder_name: &str) -> Result<()> {
             if let Some(parent) = out.parent() {
                 fs::create_dir_all(parent)?;
             }
-            io::copy(&mut f, &mut fs::File::create(&out)?)?;
+            let mut w = std::io::BufWriter::new(fs::File::create(&out)?);
+            io::copy(&mut f, &mut w)?;
         }
     }
     Ok(())
@@ -636,7 +637,7 @@ pub fn import_save(
 /// Lit un fichier précis à l'intérieur d'un backup (pour la comparaison avant/après).
 pub fn read_entry(root: &Path, game_id: &str, backup_id: &str, rel: &str) -> Result<Vec<u8>> {
     let zip_path = backup_file(root, game_id, backup_id)?;
-    let mut archive = ZipArchive::new(fs::File::open(zip_path)?)?;
+    let mut archive = ZipArchive::new(std::io::BufReader::new(fs::File::open(zip_path)?))?;
     for i in 0..archive.len() {
         let f = archive.by_index(i)?;
         let Some(p) = f.enclosed_name() else { continue };
@@ -835,9 +836,9 @@ pub fn create_global_backup(
         let _ = fs::remove_file(&part_path);
     }
 
-    let file = fs::File::create(&part_path)?;
+    let file = std::io::BufWriter::new(fs::File::create(&part_path)?);
     let mut zip = ZipWriter::new(file);
-    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated).compression_level(Some(1));
 
     // 1. Écrire le manifest.json
     let manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
@@ -862,8 +863,9 @@ pub fn create_global_backup(
                 zip.add_directory(format!("{zip_entry_name}/"), opts)?;
             } else if file_entry.file_type().is_file() {
                 zip.start_file(zip_entry_name, opts)?;
-                if let Ok(mut f) = fs::File::open(file_entry.path()) {
-                    let _ = io::copy(&mut f, &mut zip);
+                if let Ok(f) = fs::File::open(file_entry.path()) {
+                    let mut reader = std::io::BufReader::new(f);
+                    let _ = io::copy(&mut reader, &mut zip);
                 }
             }
         }
@@ -883,7 +885,7 @@ pub fn inspect_global_backup(archive_path: &Path) -> Result<GlobalBackupManifest
     if !archive_path.is_file() {
         return msg("Le fichier d'archive globale spécifié est introuvable.");
     }
-    let file = fs::File::open(archive_path)?;
+    let file = std::io::BufReader::new(fs::File::open(archive_path)?);
     let mut archive = ZipArchive::new(file)?;
 
     let mut manifest_file = archive.by_name("manifest.json").map_err(|_| {
@@ -925,6 +927,9 @@ pub fn restore_global_backup(
         skipped_games: 0,
         errors: Vec::new(),
     };
+
+    let file = fs::File::open(archive_path)?;
+    let mut archive = ZipArchive::new(std::io::BufReader::new(file))?;
 
     for game in &manifest.games {
         if !selected_set.contains(game.id.as_str()) {
@@ -977,8 +982,6 @@ pub fn restore_global_backup(
         }
 
         let extract_res = (|| -> Result<()> {
-            let file = fs::File::open(archive_path)?;
-            let mut archive = ZipArchive::new(file)?;
             let prefix = format!("{}/", game.zip_prefix.trim_end_matches('/'));
 
             for i in 0..archive.len() {
@@ -1003,7 +1006,7 @@ pub fn restore_global_backup(
                     if let Some(p) = out.parent() {
                         fs::create_dir_all(p)?;
                     }
-                    let mut dest_file = fs::File::create(&out)?;
+                    let mut dest_file = std::io::BufWriter::new(fs::File::create(&out)?);
                     io::copy(&mut f, &mut dest_file)?;
                 }
             }

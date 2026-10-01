@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import { Archive, FolderInput, FolderPlus, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
@@ -16,12 +16,24 @@ import { GlobalImportDialog } from "@/components/GlobalImportDialog";
 export default function Games() {
   const { games, scanning, rescan, backupGame, openEditor, settings, updateSettings } = useApp();
   const { t } = useI18n();
+  const [rawQuery, setRawQuery] = useState("");
   const [query, setQuery] = useState("");
   const [importing, setImporting] = useState<api.DetectedGame | null>(null);
   const [history, setHistory] = useState<api.DetectedGame | null>(null);
   const [deleting, setDeleting] = useState<api.DetectedGame | null>(null);
   const [globalBackupOpen, setGlobalBackupOpen] = useState(false);
   const [globalImportOpen, setGlobalImportOpen] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(rawQuery), 150);
+    return () => clearTimeout(timer);
+  }, [rawQuery]);
+
+  const handleBackup = useCallback(async (game: api.DetectedGame) => {
+    await backupGame(game);
+  }, [backupGame]);
+
+  const handleEdit = useCallback((game: api.DetectedGame) => openEditor(game.id), [openEditor]);
 
   const filtered = useMemo(
     () => games.filter((g) => g.name.toLowerCase().includes(query.trim().toLowerCase())),
@@ -51,8 +63,8 @@ export default function Games() {
           <input
             className="field-input w-64 pl-9"
             placeholder={t("games.search")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={rawQuery}
+            onChange={(e) => setRawQuery(e.target.value)}
             aria-label={t("games.search")}
           />
         </div>
@@ -92,11 +104,9 @@ export default function Games() {
                 key={g.id}
                 game={g}
                 index={i}
-                onBackup={async (game) => {
-                  await backupGame(game);
-                }}
+                onBackup={handleBackup}
                 onImport={setImporting}
-                onEdit={(game) => openEditor(game.id)}
+                onEdit={handleEdit}
                 onHistory={setHistory}
                 onDelete={setDeleting}
               />

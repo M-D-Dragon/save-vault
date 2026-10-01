@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, memo } from "react";
 import { motion } from "framer-motion";
-import { Cpu, Download, FolderOpen, Gamepad2, History, PencilLine, ShieldPlus, Trash2 } from "lucide-react";
+import { Copy, Cpu, Download, ExternalLink, FolderOpen, Gamepad2, History, PencilLine, ShieldPlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { openSaveFolder, type DetectedGame, type GameSource } from "@/lib/api";
 import { errMsg, hashString } from "@/lib/utils";
@@ -64,6 +64,7 @@ export function Cover({
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           onError={handleImgError}
           loading="lazy"
+          decoding="async"
         />
         {showGradient && (
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-surface via-surface/60 to-transparent" />
@@ -107,7 +108,7 @@ interface Props {
   onDelete: (g: DetectedGame) => void;
 }
 
-export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, onDelete }: Props) {
+export const GameCard = memo(function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, onDelete }: Props) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const missing = !!game.missing; // sauvegarde supprimée : il ne reste que les backups
@@ -151,7 +152,7 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
           className={`h-full w-full ${missing ? "opacity-60 grayscale" : ""}`}
         />
         <span
-          className={`glass absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ${
+          className={`absolute left-3 top-3 rounded-full border border-ink/10 bg-surface-2/85 px-2.5 py-1 text-[11px] font-medium shadow-sm ${
             missing ? "text-amber-600 dark:text-amber-300" : "text-fg"
           }`}
         >
@@ -160,7 +161,7 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
         <button
           type="button"
           onClick={openFolder}
-          className="glass absolute right-3 top-3 flex max-w-[170px] items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-fg shadow-sm backdrop-blur-md transition-all hover:bg-surface hover:text-accent-soft focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          className="absolute right-3 top-3 flex max-w-[170px] items-center gap-1.5 rounded-full border border-ink/10 bg-surface-2/85 px-2.5 py-1 text-[11px] font-medium text-fg shadow-sm transition-all hover:bg-surface hover:text-accent-soft focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
           title={t("card.openFolderTitle", { path: game.savePath })}
           aria-label={t("card.openFolder")}
         >
@@ -196,6 +197,33 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
               ? t("card.missingBody")
               : t("card.meta", { count: game.fileCount, size: formatBytes(game.sizeBytes), when: timeAgo(game.lastModified) })}
           </p>
+          <div className="mt-2.5 flex items-center justify-between gap-1.5 rounded-lg bg-well/60 px-2.5 py-1 text-[11px] text-fg-muted font-mono border border-ink/5">
+            <span className="truncate select-all" title={game.savePath}>
+              {game.savePath}
+            </span>
+            <div className="flex shrink-0 items-center gap-0.5">
+              <button
+                type="button"
+                className="rounded p-1 text-fg-muted hover:bg-ink/10 hover:text-fg transition-colors"
+                title={t("card.copyPath")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigator.clipboard.writeText(game.savePath);
+                  toast.success(t("card.pathCopied"));
+                }}
+              >
+                <Copy size={12} />
+              </button>
+              <button
+                type="button"
+                className="rounded p-1 text-fg-muted hover:bg-ink/10 hover:text-fg transition-colors"
+                title={t("card.openFolder")}
+                onClick={openFolder}
+              >
+                <ExternalLink size={12} />
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2 pt-2 border-t border-ink/5">
@@ -243,5 +271,5 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
       </div>
     </motion.article>
   );
-}
+});
 

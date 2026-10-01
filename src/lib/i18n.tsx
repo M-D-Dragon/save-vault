@@ -85,6 +85,8 @@ const fr = {
   "card.editDisabled": "Aucun fichier .json ou .ini éditable",
   "card.editOpen": "Ouvrir dans l'éditeur",
   "card.history": "Historique des backups",
+  "card.copyPath": "Copier le chemin",
+  "card.pathCopied": "Chemin de sauvegarde copié !",
 
   "backups.title": "Backups · {name}",
   "backups.desc": "Restaurer remplace la sauvegarde actuelle. Son état est d'abord archivé.",
@@ -244,6 +246,12 @@ const fr = {
   "editor.quick.noCategoryFields": "Aucun champ de type « {category} » détecté.",
   "editor.quick.noCategoryFieldsHint": "Ce fichier n'utilise pas de noms standards pour cette catégorie. Consultez l'onglet « Champs » ou le comparateur Diff.",
   "editor.quick.modifiedPill": "{count} modif.",
+  "editor.quick.emptyPuzzleTitle": "Sauvegarde de réflexion ou de configuration",
+  "editor.quick.emptyPuzzle": "Ce fichier ne contient pas de monnaie ou de stats RPG classiques. Toutes ses variables sont directement accessibles et modifiables dans l'onglet Champs.",
+  "editor.quick.goToFields": "Basculer vers l'onglet Champs",
+  "editor.fromsoftware.title": "Sauvegarde FromSoftware (.sl2 / .co2 - Elden Ring)",
+  "editor.fromsoftware.desc": "Ce fichier binaire gère 10 slots de personnage avec sommes de contrôle (checksum). Utilisez le scanner de valeurs ci-dessous pour rechercher vos runes et attributs, ou l'inspecteur hexadécimal pour visualiser les octets.",
+  "editor.fromsoftware.openFolder": "Ouvrir l'emplacement",
 
   // Assistant Diff Avant / Après
   "editor.diffWizard.btn": "Assistant Diff",
@@ -563,6 +571,8 @@ const en: Dict = {
   "card.editDisabled": "No editable .json or .ini file",
   "card.editOpen": "Open in editor",
   "card.history": "Backup history",
+  "card.copyPath": "Copy path",
+  "card.pathCopied": "Save path copied!",
 
   "backups.title": "Backups · {name}",
   "backups.desc": "Restoring replaces the current save. Its state is archived first.",
@@ -722,6 +732,12 @@ const en: Dict = {
   "editor.quick.noCategoryFields": "No \"{category}\" fields found in this save.",
   "editor.quick.noCategoryFieldsHint": "This save might use custom property names. Check the \"Fields\" tab or use the Diff Wizard.",
   "editor.quick.modifiedPill": "{count} modified",
+  "editor.quick.emptyPuzzleTitle": "Puzzle or Configuration Save",
+  "editor.quick.emptyPuzzle": "This file does not contain traditional RPG gold or stats. All variables are directly accessible and editable in the Fields tab.",
+  "editor.quick.goToFields": "Switch to Fields tab",
+  "editor.fromsoftware.title": "FromSoftware Save (.sl2 / .co2 - Elden Ring)",
+  "editor.fromsoftware.desc": "This binary file manages 10 character slots with integrity checksums. Use the value scanner below to find your runes and stats, or the hex inspector to view raw bytes.",
+  "editor.fromsoftware.openFolder": "Open folder",
 
   // Before / After Diff Wizard
   "editor.diffWizard.btn": "Diff Wizard",
@@ -1038,6 +1054,8 @@ const es: Dict = {
   "card.editDisabled": "Ningún archivo .json o .ini editable",
   "card.editOpen": "Abrir en el editor",
   "card.history": "Historial de backups",
+  "card.copyPath": "Copiar ruta",
+  "card.pathCopied": "¡Ruta de guardado copiada!",
 
   "backups.title": "Backups · {name}",
   "backups.desc": "Restaurar reemplaza el guardado actual. Su estado se archiva antes.",
@@ -1197,6 +1215,12 @@ const es: Dict = {
   "editor.quick.noCategoryFields": "No se detectaron campos de tipo «{category}».",
   "editor.quick.noCategoryFieldsHint": "Este guardado podría usar nombres personalizados. Consulta la pestaña «Campos» o el asistente Diff.",
   "editor.quick.modifiedPill": "{count} modif.",
+  "editor.quick.emptyPuzzleTitle": "Guardado de lógica o configuración",
+  "editor.quick.emptyPuzzle": "Este archivo no contiene dinero ni estadísticas de rol tradicionales. Todas sus variables están disponibles directamente en la pestaña Campos.",
+  "editor.quick.goToFields": "Cambiar a la pestaña Campos",
+  "editor.fromsoftware.title": "Guardado de FromSoftware (.sl2 / .co2 - Elden Ring)",
+  "editor.fromsoftware.desc": "Este archivo binario gestiona 10 ranuras de personajes con sumas de comprobación (checksum). Utilice el escáner de valores para buscar sus runas o el inspector hexadecimal.",
+  "editor.fromsoftware.openFolder": "Abrir carpeta",
 
   // Asistente Diff Antes / Después
   "editor.diffWizard.btn": "Asistente Diff",

@@ -24,6 +24,17 @@ function loadSettings(): Settings {
   }
 }
 
+const GAMES_CACHE_KEY = "savevault.games_cache";
+
+function loadCachedGames(): api.DetectedGame[] {
+  try {
+    const raw = localStorage.getItem(GAMES_CACHE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 interface Ctx {
   games: api.DetectedGame[];
   scanning: boolean;
@@ -46,8 +57,8 @@ export function useApp() {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [games, setGames] = useState<api.DetectedGame[]>([]);
-  const [scanning, setScanning] = useState(true);
+  const [games, setGames] = useState<api.DetectedGame[]>(loadCachedGames);
+  const [scanning, setScanning] = useState(() => loadCachedGames().length === 0);
   const [page, setPage] = useState<Page>("dashboard");
   const [editorGameId, setEditorGameId] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -55,7 +66,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const rescan = useCallback(async () => {
     setScanning(true);
     try {
-      setGames(await api.scanGames(settings.customPaths));
+      const data = await api.scanGames(settings.customPaths);
+      setGames(data);
+      try { localStorage.setItem(GAMES_CACHE_KEY, JSON.stringify(data)); } catch {}
     } catch (e) {
       toast.error(tr("toast.scanFailed"), { description: errMsg(e) });
     } finally {

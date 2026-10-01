@@ -63,23 +63,30 @@ const COMMON_ALIASES: Record<string, number> = {
   "p3r": 2161700,
 };
 
+/** Cache mémoire : chargé une seule fois depuis localStorage, mis à jour en mémoire et persisté en différé. */
+let memCache: Record<string, number | null> | null = null;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
 function getCachedApps(): Record<string, number | null> {
+  if (memCache) return memCache;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    memCache = raw ? JSON.parse(raw) : {};
   } catch {
-    return {};
+    memCache = {};
   }
+  return memCache!;
 }
 
 function setCachedApp(name: string, appId: number | null) {
-  try {
-    const current = getCachedApps();
-    current[name.toLowerCase().trim()] = appId;
-    localStorage.setItem(CACHE_KEY, JSON.stringify(current));
-  } catch {
-    // ignore
-  }
+  const cache = getCachedApps();
+  cache[name.toLowerCase().trim()] = appId;
+  // Persiste en différé pour éviter les écritures localStorage répétées
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = setTimeout(() => {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* stockage indisponible */ }
+    persistTimer = null;
+  }, 2000);
 }
 
 /** Jaquette haute définition widescreen 16:9 (616x353). */
@@ -113,8 +120,22 @@ function findAliasAppId(name: string): number | null {
   return null;
 }
 
+/** File d'attente : max 3 recherches Steam simultanées + déduplication des recherches en cours. */
+const pendingSearches = new Map<string, Promise<number | null>>();
+let activeSearches = 0;
+const MAX_CONCURRENT = 3;
+const searchQueue: Array<() => void> = [];
+
+function runNextSearch() {
+  if (searchQueue.length > 0 && activeSearches < MAX_CONCURRENT) {
+    activeSearches++;
+    const next = searchQueue.shift()!;
+    next();
+  }
+}
+
 /** Recherche Steam multi-sources : Store Search officiel puis recherche communautaire floue. */
-async function searchSteamAppId(cleanName: string): Promise<number | null> {
+async function searchSteamAppIdRaw(cleanName: string): Promise<number | null> {
   // 1. Recherche officielle Steam Store API
   try {
     const res = await fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(cleanName)}&l=english&cc=US`);
@@ -160,6 +181,30 @@ async function searchSteamAppId(cleanName: string): Promise<number | null> {
   }
 
   return null;
+}
+
+function searchSteamAppId(cleanName: string): Promise<number | null> {
+  const key = cleanName.toLowerCase();
+  const existing = pendingSearches.get(key);
+  if (existing) return existing;
+
+  const promise = new Promise<number | null>((resolve) => {
+    const execute = () => {
+      searchSteamAppIdRaw(cleanName).then(resolve).catch(() => resolve(null)).finally(() => {
+        activeSearches--;
+        pendingSearches.delete(key);
+        runNextSearch();
+      });
+    };
+    if (activeSearches < MAX_CONCURRENT) {
+      activeSearches++;
+      execute();
+    } else {
+      searchQueue.push(execute);
+    }
+  });
+  pendingSearches.set(key, promise);
+  return promise;
 }
 
 export function useSteamCoverUrls(gameName: string, steamAppId?: number | null) {

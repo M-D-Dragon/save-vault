@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Field } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -70,7 +70,7 @@ export function QuickBoost({
   );
 }
 
-export function FieldRow({
+export const FieldRow = memo(function FieldRow({
   field, label, current, changed, isKey = false, onChange, onReset,
 }: {
   field: Field; label: string; current: unknown; changed: boolean; isKey?: boolean;
@@ -105,4 +105,4 @@ export function FieldRow({
       </button>
     </div>
   );
-}
+});

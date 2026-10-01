@@ -212,7 +212,7 @@ Flux voulu (ne pas le raccourcir) :
   - Les tableaux d'octets (blobs, `RawData` de Palworld) sont consommés sans être exposés.
 - **Support Unity & .NET BinaryFormatter (`NRBF`)** :
   - Détection du flux NRBF et du préfixe Unity (`Binary` + Base64, ou `||` + Base64, typique de *Yes, Your Grace* et PlayerPrefs).
-  - **Fichiers multi-blobs** : plusieurs lignes `Binary...` / `||...` → une section `Blob N` par ligne ; seules les lignes modifiées sont réécrites, fins de ligne conservées.
+  - **Fichiers multi-blobs** : prise en charge des blocs multiples sur plusieurs lignes ou sur une ligne unique délimitée par `||` (*Yes, Your Grace*) → une section `Blob N` par bloc ; seules les parties modifiées sont réécrites, séparateurs et fins de ligne conservés.
   - Lecture complète de l'arbre d'objets : `ClassWithMembersAndTypes`, `SystemClass…`, `ClassWithId`, `BinaryArray`, `ArraySinglePrimitive/Object/String`, références, nulls multiples, `BinaryLibrary`. Chaque champ a un chemin unique (`items › [1] › count`) ; `<X>k__BackingField` est affiché `X`.
   - Écriture : taille fixe sur place ; une chaîne peut changer de longueur (NRBF ne référence jamais d'octets par position, seulement des identifiants d'objets). Résultat relu avant écriture.
 - **Support Flash Local SharedObject (`.sol`)** :
@@ -238,7 +238,7 @@ Flux voulu (ne pas le raccourcir) :
 - Avant toute écriture : copie `.savevault.bak` + backup `avant-edition` (réglage « backup avant édition »), puis **écriture atomique**.
 - « Enregistrer sous… » n'écrit jamais sur l'original.
 - Un nouveau format = une variante dans `Parsed` (détectée par `parse()`), sa lecture dans `fields_of()` / `read_save_file()` et son écriture dans le chemin d'écriture de `editor.rs`. Lire ces fonctions avant de commencer.
-- Les fichiers chiffrés ou propriétaires (`.sl2`…) ne sont **pas** éditables : ils restent sauvegardables/restaurables.
+- Les fichiers FromSoftware (`.sl2`, `.sl3`, `.co2` — *Elden Ring*, *Dark Souls*, *Armored Core VI*) sont inclus dans les fichiers éditables (taille max 64 Mo) : inspectables et modifiables via le Scanner de valeurs et l'Inspecteur Hexadécimal avec backup automatique avant édition, avec un bandeau explicatif sur les checksums internes et accès direct au dossier.
 - **Écriture INI** : ligne par ligne (`patch_ini`), jamais par re-sérialisation. Commentaires, ordre, espacement, guillemets et fins de ligne conservés ; une clé absente est ajoutée à la fin de sa section.
 - **Écriture JSON** : présentation d'origine conservée (`json_style` : indentation, CRLF, saut de ligne final). Un entier reste un entier (5.0 → 5, 5.5 refusé). Un indice de tableau ne peut qu'ajouter à la fin.
 - **Couches** : chacune garde de quoi être remise **à l'identique** (BOM, alphabet / remplissage / retours à la ligne du base64, niveau zlib…). Les étiquettes exposées au front peuvent porter un détail (`base64:url,nopad`, `palworld:31`) : le front compare avec `layerName()` et renvoie l'étiquette telle quelle à `encode_save_code` / `edit_save_code`.

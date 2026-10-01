@@ -33,7 +33,7 @@ const WEAK_EXT: &[&str] = &["dat", "profile"];
 pub const EDITABLE_EXT: &[&str] = &[
     "json", "ini", "cfg", "conf", "sav", "save", "dat", "bin", "bytes", "nrbf", "gd", "rpgsave", "rmmzsave", "es3", "nson",
     "sol", "gz", "zlib", "b64", "base64", "lzstring", "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
-    "data", "state", "userdata", "gamesave",
+    "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
 pub const NOT_SAVE_EXT: &[&str] = &[
@@ -1002,10 +1002,12 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
     games
 }
 
+static PARSED_KNOWN_DB: std::sync::OnceLock<Vec<KnownGame>> = std::sync::OnceLock::new();
+
 /// Scanne les emplacements standards + les dossiers ajoutés par l'utilisateur.
 pub fn scan(extra_paths: &[String]) -> Result<Vec<DetectedGame>> {
-    let db: Vec<KnownGame> = serde_json::from_str(KNOWN_DB)?;
-    Ok(build(&db, extra_paths, &default_roots()))
+    let db = PARSED_KNOWN_DB.get_or_init(|| serde_json::from_str(KNOWN_DB).unwrap_or_default());
+    Ok(build(db, extra_paths, &default_roots()))
 }
 
 #[cfg(test)]
@@ -1136,7 +1138,7 @@ mod tests {
 
     #[test]
     fn resolution_steam_app_id_par_nom() {
-        let db: Vec<KnownGame> = serde_json::from_str(KNOWN_DB).expect("parse known games");
+        let db = PARSED_KNOWN_DB.get_or_init(|| serde_json::from_str(KNOWN_DB).unwrap_or_default());
         assert_eq!(find_known_steam_app_id(&db, "Elden Ring"), Some(1245620));
         assert_eq!(find_known_steam_app_id(&db, "eldenring"), Some(1245620));
         assert_eq!(find_known_steam_app_id(&db, "WarmSnow"), Some(1296830));

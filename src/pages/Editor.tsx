@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from "react";
 import {
   AlertTriangle,
   CheckSquare,
@@ -13,6 +13,7 @@ import {
   Save,
   SaveAll,
   Search,
+  ShieldCheck,
   Sparkles,
   Square,
   Target,
@@ -27,17 +28,20 @@ import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/GameCard";
 import { FieldRow } from "@/components/editor/FieldRow";
 import { ChangesPanel, type PendingChange } from "@/components/editor/ChangesPanel";
-import { BinaryScanner, type BinEdit } from "@/components/editor/BinaryScanner";
-import { HexInspector } from "@/components/editor/HexInspector";
-import { RawTextEditor } from "@/components/editor/RawTextEditor";
+import { type BinEdit } from "@/components/editor/BinaryScanner";
 import { AddFieldDialog } from "@/components/editor/AddFieldDialog";
 import { PasteCodeDialog } from "@/components/editor/PasteCodeDialog";
 import { BulkActionsBar } from "@/components/editor/BulkActionsBar";
 import { FieldGroup } from "@/components/editor/FieldGroup";
 import { DeleteFilesDialog } from "@/components/editor/DeleteFilesDialog";
-import { QuickFieldEditor } from "@/components/editor/QuickFieldEditor";
-import { DiffWizardDialog } from "@/components/editor/DiffWizardDialog";
-import { RpgMakerInspector, isRpgMakerSave } from "@/components/editor/RpgMakerInspector";
+import { QuickFieldEditor, classifyField } from "@/components/editor/QuickFieldEditor";
+
+const HexInspector = lazy(() => import("@/components/editor/HexInspector").then(m => ({ default: m.HexInspector })));
+const BinaryScanner = lazy(() => import("@/components/editor/BinaryScanner").then(m => ({ default: m.BinaryScanner })));
+const RawTextEditor = lazy(() => import("@/components/editor/RawTextEditor").then(m => ({ default: m.RawTextEditor })));
+const DiffWizardDialog = lazy(() => import("@/components/editor/DiffWizardDialog").then(m => ({ default: m.DiffWizardDialog })));
+const RpgMakerInspector = lazy(() => import("@/components/editor/RpgMakerInspector").then(m => ({ default: m.RpgMakerInspector })));
+import { isRpgMakerSave } from "@/components/editor/RpgMakerInspector";
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
@@ -83,7 +87,14 @@ export default function Editor() {
   const [addFieldOpen, setAddFieldOpen] = useState(false);
   const [diffWizardOpen, setDiffWizardOpen] = useState(false);
   const [searchExact, setSearchExact] = useState(false);
+  const [rawQuery, setRawQuery] = useState("");
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(rawQuery), 200);
+    return () => clearTimeout(timer);
+  }, [rawQuery]);
+
   const [saving, setSaving] = useState(false);
   const [snapshot, setSnapshot] = useState<{ path: string; fields: api.Field[] } | null>(null);
   const [backups, setBackups] = useState<api.BackupInfo[]>([]);
@@ -116,7 +127,16 @@ export default function Editor() {
   const select = useCallback(async (f: api.EditableFile) => {
     setFile(f); setQuery(""); setBackupId(""); setBackupDiff(null); setSnapshot(null); setFilterKind("all");
     const d = await load(f);
-    if (d) setTab(d.format === "binary" ? "scanner" : "quick");
+    if (d) {
+      if (d.format === "binary") {
+        setTab("scanner");
+      } else if (isRpgMakerSave(d.fields)) {
+        setTab("rpgmaker");
+      } else {
+        const quickCount = d.fields.reduce((acc, fld) => acc + (classifyField(fld) ? 1 : 0), 0);
+        setTab(quickCount > 0 ? "quick" : "fields");
+      }
+    }
   }, [load]);
 
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
@@ -226,7 +246,16 @@ export default function Editor() {
     setBinEdits({});
     setQuery("");
     setFilterKind("all");
-    setTab(loadedDoc.format === "binary" ? "scanner" : "quick");
+    const quickCount = loadedDoc.fields.reduce((acc, fld) => acc + (classifyField(fld) ? 1 : 0), 0);
+    setTab(
+      loadedDoc.format === "binary"
+        ? "scanner"
+        : isRpgMakerSave(loadedDoc.fields)
+        ? "rpgmaker"
+        : quickCount > 0
+        ? "quick"
+        : "fields"
+    );
   };
 
   const closeFile = () => {
@@ -351,6 +380,12 @@ export default function Editor() {
 
   const isRpg = useMemo(() => isRpgMakerSave(doc?.fields ?? []), [doc]);
 
+  const isFromSoftware = useMemo(() => {
+    if (!file) return false;
+    const lower = file.path.toLowerCase();
+    return lower.endsWith(".sl2") || lower.endsWith(".sl3") || lower.endsWith(".co2") || game?.engine === "fromsoftware";
+  }, [file, game]);
+
   const activeTab: Tab = isBinary
     ? (tab === "hex" ? "hex" : "scanner")
     : (tab === "scanner" || tab === "hex" ? "quick" : tab === "rpgmaker" && !isRpg ? "quick" : tab);
@@ -359,6 +394,7 @@ export default function Editor() {
 
   const engineBadge = useMemo(() => {
     if (!doc) return "";
+    if (isFromSoftware) return "FromSoftware (.sl2)";
     if (layerNames.includes("palworld") || layerNames.includes("palworld_oodle")) return t("editor.engine.palworld");
     if (doc.format === "gvas") return t("editor.engine.gvas");
     if (doc.format === "nrbf") return t("editor.engine.nrbf");
@@ -373,7 +409,7 @@ export default function Editor() {
     if (doc.format === "json") return t("editor.engine.json");
     if (doc.format === "ini") return t("editor.engine.ini");
     return t("editor.engine.binary");
-  }, [doc, layerNames, t]);
+  }, [doc, layerNames, isFromSoftware, t]);
 
   /** Code collé modifié. Les champs passent par le backend pour tous les formats : il ré-encode avec les mêmes couches. */
   const encodePasted = async (): Promise<string> => {
@@ -552,8 +588,8 @@ export default function Editor() {
               <input
                 className="field-input w-64 pl-9"
                 placeholder={searchExact ? "Valeur exacte…" : t("editor.searchPh")}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                value={rawQuery}
+                onChange={(e) => setRawQuery(e.target.value)}
                 aria-label={t("editor.searchAria")}
               />
             </div>
@@ -758,6 +794,29 @@ export default function Editor() {
                 </span>
               </div>
 
+              {isFromSoftware && (
+                <div className="flex items-center justify-between gap-3 border-b border-accent/20 bg-accent/10 px-4 py-2.5 text-xs text-fg">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <ShieldCheck size={16} className="mt-0.5 shrink-0 text-accent-soft" />
+                    <div>
+                      <p className="font-semibold text-accent-soft">{t("editor.fromsoftware.title")}</p>
+                      <p className="mt-0.5 text-fg-muted">{t("editor.fromsoftware.desc")}</p>
+                    </div>
+                  </div>
+                  {game && (
+                    <Button
+                      variant="glass"
+                      size="sm"
+                      className="shrink-0 gap-1.5 text-xs"
+                      onClick={() => void api.openSaveFolder(game.savePath)}
+                    >
+                      <FolderOpen size={13} />
+                      <span>{t("editor.fromsoftware.openFolder")}</span>
+                    </Button>
+                  )}
+                </div>
+              )}
+
               <div className="flex-1 overflow-y-auto p-3">
                 {activeTab === "quick" && (
                   <QuickFieldEditor
@@ -766,31 +825,44 @@ export default function Editor() {
                     edits={edits}
                     onEdit={(p, v) => setEdits((prev) => ({ ...prev, [keyOf(p)]: v }))}
                     onBulkEdit={(updates) => setEdits((prev) => ({ ...prev, ...updates }))}
+                    onSwitchToFields={() => setTab("fields")}
                   />
                 )}
 
                 {activeTab === "rpgmaker" && (
-                  <RpgMakerInspector
-                    key={file.path}
-                    fields={doc.fields}
-                    edits={edits}
-                    onEdit={(p, v) => setEdits((prev) => ({ ...prev, [keyOf(p)]: v }))}
-                    onBulkEdit={(updates) => setEdits((prev) => ({ ...prev, ...updates }))}
-                  />
+                  <Suspense fallback={<p className="m-auto text-sm text-fg-muted">{t("common.loading")}</p>}>
+                    <RpgMakerInspector
+                      key={file.path}
+                      fields={doc.fields}
+                      edits={edits}
+                      onEdit={(p, v) => setEdits((prev) => ({ ...prev, [keyOf(p)]: v }))}
+                      onBulkEdit={(updates) => setEdits((prev) => ({ ...prev, ...updates }))}
+                    />
+                  </Suspense>
                 )}
 
-                {activeTab === "scanner" && <BinaryScanner key={file.path} path={file.path} edits={binEdits} onEdits={setBinEdits} />}
+                {activeTab === "scanner" && (
+                  <Suspense fallback={<p className="m-auto text-sm text-fg-muted">{t("common.loading")}</p>}>
+                    <BinaryScanner key={file.path} path={file.path} edits={binEdits} onEdits={setBinEdits} />
+                  </Suspense>
+                )}
 
-                {activeTab === "hex" && <HexInspector key={file.path} path={file.path} />}
+                {activeTab === "hex" && (
+                  <Suspense fallback={<p className="m-auto text-sm text-fg-muted">{t("common.loading")}</p>}>
+                    <HexInspector key={file.path} path={file.path} />
+                  </Suspense>
+                )}
 
                 {activeTab === "raw" && (
-                  <RawTextEditor
-                    key={file.path}
-                    format={doc.format}
-                    initialText={doc.rawText ?? ""}
-                    value={rawText}
-                    onChange={setRawText}
-                  />
+                  <Suspense fallback={<p className="m-auto text-sm text-fg-muted">{t("common.loading")}</p>}>
+                    <RawTextEditor
+                      key={file.path}
+                      format={doc.format}
+                      initialText={doc.rawText ?? ""}
+                      value={rawText}
+                      onChange={setRawText}
+                    />
+                  </Suspense>
                 )}
 
                 {activeTab === "changes" && (
@@ -944,17 +1016,19 @@ export default function Editor() {
         onDeleted={handleFilesDeleted}
       />
 
-      <DiffWizardDialog
-        open={diffWizardOpen}
-        onOpenChange={setDiffWizardOpen}
-        currentFile={file}
-        currentGame={game}
-        availableFiles={files}
-        backups={backups}
-        onApplyChangeToEditor={(path, value) => {
-          setEdits((prev) => ({ ...prev, [keyOf(path)]: value }));
-        }}
-      />
+      <Suspense fallback={null}>
+        <DiffWizardDialog
+          open={diffWizardOpen}
+          onOpenChange={setDiffWizardOpen}
+          currentFile={file}
+          currentGame={game}
+          availableFiles={files}
+          backups={backups}
+          onApplyChangeToEditor={(path, value) => {
+            setEdits((prev) => ({ ...prev, [keyOf(path)]: value }));
+          }}
+        />
+      </Suspense>
     </div>
   );
 }

@@ -1,13 +1,15 @@
+import { lazy, Suspense } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Toaster } from "sonner";
 import { AppProvider, useApp } from "@/lib/store";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { Sidebar } from "@/components/Sidebar";
-import Dashboard from "@/pages/Dashboard";
-import Games from "@/pages/Games";
-import Editor from "@/pages/Editor";
-import SettingsPage from "@/pages/SettingsPage";
+
+const Dashboard = lazy(() => import("@/pages/Dashboard"));
+const Games = lazy(() => import("@/pages/Games"));
+const Editor = lazy(() => import("@/pages/Editor"));
+const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 
 function Shell() {
   const { page } = useApp();
@@ -25,7 +27,9 @@ function Shell() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
           >
-            <View />
+            <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-fg-muted">Chargement…</div>}>
+              <View />
+            </Suspense>
           </motion.div>
         </AnimatePresence>
       </main>

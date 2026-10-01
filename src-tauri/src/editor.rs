@@ -14,7 +14,7 @@ use std::sync::Mutex;
 use std::{fs, time::UNIX_EPOCH};
 use walkdir::WalkDir;
 
-pub const MAX_BYTES: u64 = 20 * 1024 * 1024;
+pub const MAX_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_FIELDS: usize = 30_000;
 const MAX_DIFFS: usize = 2000;
 
@@ -76,20 +76,24 @@ fn home() -> Option<PathBuf> {
 
 /// Dossiers autorisés en plus du dossier personnel : on déplace souvent Documents / OneDrive
 /// sur un autre disque, et « Documents publics » n'est pas dans le dossier de l'utilisateur.
-fn known_roots() -> Vec<PathBuf> {
-    [
-        home(),
-        dirs::document_dir(),
-        dirs::data_dir(),
-        dirs::data_local_dir(),
-        dirs::public_dir(),
-        dirs::desktop_dir(),
-        std::env::var_os("ProgramData").map(PathBuf::from),
-    ]
-    .into_iter()
-    .flatten()
-    .filter_map(|p| p.canonicalize().ok())
-    .collect()
+static KNOWN_ROOTS_CACHE: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
+
+fn known_roots() -> &'static Vec<PathBuf> {
+    KNOWN_ROOTS_CACHE.get_or_init(|| {
+        [
+            home(),
+            dirs::document_dir(),
+            dirs::data_dir(),
+            dirs::data_local_dir(),
+            dirs::public_dir(),
+            dirs::desktop_dir(),
+            std::env::var_os("ProgramData").map(PathBuf::from),
+        ]
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p.canonicalize().ok())
+        .collect()
+    })
 }
 
 /// Chemins autorisés par l'utilisateur pendant la session : dossiers de jeux ajoutés à la main
@@ -365,53 +369,123 @@ pub fn parse(inner: &[u8]) -> Parsed {
     Parsed::Binary
 }
 
-/// Essaie de décoder un fichier multi-lignes Unity où chaque ligne est un blob NRBF
-/// préfixé par « Binary » ou « || ». Retourne None si ce n'est pas ce format.
+/// Essaie de décoder un fichier multi-blobs Unity où les blobs NRBF sont
+/// préfixés par « Binary » ou séparés par « || » (sur plusieurs lignes ou sur une seule ligne).
+/// Retourne None si ce n'est pas ce format.
 fn try_parse_multi_nrbf(text: &str) -> Option<Vec<MultiNrbfBlob>> {
     use base64::{engine::general_purpose::STANDARD, Engine};
 
-    let lines: Vec<&str> = text.lines().collect();
-    if lines.len() < 2 {
+    let trimmed = text.trim();
+    if !trimmed.starts_with("Binary") && !trimmed.starts_with("||") && !trimmed.contains("||") {
         return None;
     }
 
-    // Au moins 2 lignes doivent ressembler à des blobs Unity pour considérer ce format
-    let unity_like = lines.iter().filter(|l| {
-        let l = l.trim();
-        l.starts_with("Binary") || l.starts_with("||")
-    }).count();
-    if unity_like < 2 {
-        return None;
-    }
-
+    let has_newlines = text.contains('\n');
     let mut blobs = Vec::new();
-    for (idx, line) in lines.iter().enumerate() {
-        let l = line.trim();
-        if l.is_empty() {
-            continue;
+
+    if has_newlines {
+        let lines: Vec<&str> = text.lines().collect();
+        let unity_like = lines.iter().filter(|l| {
+            let l = l.trim();
+            l.starts_with("Binary") || l.starts_with("||")
+        }).count();
+        if unity_like >= 2 {
+            for (idx, line) in lines.iter().enumerate() {
+                let l = line.trim();
+                if l.is_empty() {
+                    continue;
+                }
+
+                let (prefix, b64_part) = if let Some(rest) = l.strip_prefix("Binary") {
+                    ("Binary".to_string(), rest.trim())
+                } else if let Some(rest) = l.strip_prefix("||") {
+                    ("||".to_string(), rest.trim())
+                } else {
+                    continue;
+                };
+
+                let decoded = match STANDARD.decode(b64_part) {
+                    Ok(d) => d,
+                    Err(_) => {
+                        let missing_pad = match b64_part.len() % 4 {
+                            2 => "==",
+                            3 => "=",
+                            _ => "",
+                        };
+                        if !missing_pad.is_empty() {
+                            match STANDARD.decode(format!("{b64_part}{missing_pad}")) {
+                                Ok(d) => d,
+                                Err(_) => continue,
+                            }
+                        } else {
+                            continue;
+                        }
+                    }
+                };
+
+                if crate::nrbf::is_nrbf(&decoded) {
+                    let props = crate::nrbf::parse_nrbf(&decoded).map(|d| d.props).unwrap_or_default();
+                    blobs.push(MultiNrbfBlob {
+                        line_idx: idx,
+                        prefix,
+                        raw: decoded,
+                        props,
+                    });
+                }
+            }
         }
+    }
 
-        let (prefix, b64_part) = if let Some(rest) = l.strip_prefix("Binary") {
-            ("Binary".to_string(), rest.trim())
-        } else if let Some(rest) = l.strip_prefix("||") {
-            ("||".to_string(), rest.trim())
-        } else {
-            continue;
-        };
+    // Si pas de blobs trouvés via les lignes, tester le découpage par « || » sur une seule ligne (ex: Yes, Your Grace)
+    if blobs.is_empty() && trimmed.contains("||") {
+        let parts: Vec<&str> = trimmed.split("||").collect();
+        if parts.len() >= 2 {
+            for (idx, part) in parts.iter().enumerate() {
+                let p = part.trim();
+                if p.is_empty() {
+                    continue;
+                }
+                let (prefix, b64_part) = if idx == 0 {
+                    if let Some(rest) = p.strip_prefix("Binary") {
+                        ("Binary".to_string(), rest.trim())
+                    } else if let Some(rest) = p.strip_prefix("||") {
+                        ("||".to_string(), rest.trim())
+                    } else {
+                        ("".to_string(), p)
+                    }
+                } else {
+                    ("||".to_string(), p)
+                };
 
-        let decoded = match STANDARD.decode(b64_part) {
-            Ok(d) => d,
-            Err(_) => continue,
-        };
+                let decoded = match STANDARD.decode(b64_part) {
+                    Ok(d) => d,
+                    Err(_) => {
+                        let missing_pad = match b64_part.len() % 4 {
+                            2 => "==",
+                            3 => "=",
+                            _ => "",
+                        };
+                        if !missing_pad.is_empty() {
+                            match STANDARD.decode(format!("{b64_part}{missing_pad}")) {
+                                Ok(d) => d,
+                                Err(_) => continue,
+                            }
+                        } else {
+                            continue;
+                        }
+                    }
+                };
 
-        if crate::nrbf::is_nrbf(&decoded) {
-            let props = crate::nrbf::parse_nrbf(&decoded).map(|d| d.props).unwrap_or_default();
-            blobs.push(MultiNrbfBlob {
-                line_idx: idx,
-                prefix,
-                raw: decoded,
-                props,
-            });
+                if crate::nrbf::is_nrbf(&decoded) {
+                    let props = crate::nrbf::parse_nrbf(&decoded).map(|d| d.props).unwrap_or_default();
+                    blobs.push(MultiNrbfBlob {
+                        line_idx: idx,
+                        prefix,
+                        raw: decoded,
+                        props,
+                    });
+                }
+            }
         }
     }
 
@@ -822,20 +896,34 @@ fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec<u8>> {
                 blob.props = crate::nrbf::parse_nrbf(&blob.raw).map(|d| d.props).unwrap_or_default();
             }
 
-            // On ne touche qu'aux lignes modifiées ; les fins de ligne d'origine sont conservées.
             let original = codec::text_of(inner).unwrap_or("");
             let crlf = original.contains("\r\n");
-            let mut lines: Vec<String> = original.lines().map(|x| x.to_string()).collect();
-            for blob in &blobs {
-                if let Some(slot) = lines.get_mut(blob.line_idx) {
-                    *slot = format!("{}{}", blob.prefix, STANDARD.encode(&blob.raw));
+            let has_newlines = original.contains('\n');
+
+            if has_newlines {
+                let mut lines: Vec<String> = original.lines().map(|x| x.to_string()).collect();
+                for blob in &blobs {
+                    if let Some(slot) = lines.get_mut(blob.line_idx) {
+                        *slot = format!("{}{}", blob.prefix, STANDARD.encode(&blob.raw));
+                    }
                 }
+                let mut out = lines.join(if crlf { "\r\n" } else { "\n" });
+                if original.ends_with('\n') {
+                    out.push_str(if crlf { "\r\n" } else { "\n" });
+                }
+                out.into_bytes()
+            } else {
+                // Ligne unique sans retours à la ligne (ex: Yes, Your Grace)
+                let mut out = String::new();
+                for blob in &blobs {
+                    out.push_str(&blob.prefix);
+                    out.push_str(&STANDARD.encode(&blob.raw));
+                }
+                if original.ends_with('\n') {
+                    out.push_str(if crlf { "\r\n" } else { "\n" });
+                }
+                out.into_bytes()
             }
-            let mut out = lines.join(if crlf { "\r\n" } else { "\n" });
-            if original.ends_with('\n') {
-                out.push_str(if crlf { "\r\n" } else { "\n" });
-            }
-            out.into_bytes()
         }
         Parsed::Renpy(save) => crate::renpy::apply_renpy_changes(&save, changes)?,
         Parsed::Reg(mut doc) => crate::reg::apply_changes(&mut doc, changes)?.into_bytes(),
@@ -1157,6 +1245,71 @@ mod tests {
             }
             _ => panic!("attendu MultiNrbf, obtenu autre chose"),
         }
+    }
+
+    /// Simule le vrai format de Yes, Your Grace (deux blobs sur une SEULE ligne séparés par « || »)
+    #[test]
+    fn multi_nrbf_yes_your_grace_single_line() {
+        fn build_nrbf_blob(field_name: &str, value: i32) -> Vec<u8> {
+            let mut buf = Vec::new();
+            buf.push(0x00);
+            buf.extend_from_slice(&1i32.to_le_bytes());
+            buf.extend_from_slice(&(-1i32).to_le_bytes());
+            buf.extend_from_slice(&1i32.to_le_bytes());
+            buf.extend_from_slice(&0i32.to_le_bytes());
+            buf.push(0x0C);
+            buf.extend_from_slice(&2i32.to_le_bytes());
+            buf.push(4);
+            buf.extend_from_slice(b"Game");
+            buf.push(0x05);
+            buf.extend_from_slice(&1i32.to_le_bytes());
+            buf.push(4);
+            buf.extend_from_slice(b"Save");
+            buf.extend_from_slice(&1i32.to_le_bytes());
+            buf.push(field_name.len() as u8);
+            buf.extend_from_slice(field_name.as_bytes());
+            buf.push(0);
+            buf.push(8);
+            buf.extend_from_slice(&2i32.to_le_bytes());
+            buf.extend_from_slice(&value.to_le_bytes());
+            buf.push(0x0B);
+            buf
+        }
+
+        let blob1 = build_nrbf_blob("gold", 777);
+        let blob2 = build_nrbf_blob("food", 333);
+
+        let b64_1 = base64::engine::general_purpose::STANDARD.encode(&blob1);
+        let b64_2 = base64::engine::general_purpose::STANDARD.encode(&blob2);
+
+        // Fichier une seule ligne séparé par ||
+        let file_content = format!("Binary{b64_1}||{b64_2}");
+        let inner = file_content.as_bytes();
+
+        let parsed = parse(inner);
+        let (fields, _truncated) = fields_of(&parsed);
+
+        assert_eq!(fields.len(), 2);
+        assert_eq!(fields[0].path, vec!["Blob 0", "gold"]);
+        assert_eq!(fields[0].value, json!(777));
+        assert_eq!(fields[1].path, vec!["Blob 1", "food"]);
+        assert_eq!(fields[1].value, json!(333));
+
+        // Test d'écriture / modification
+        let changes = vec![FieldChange {
+            path: vec!["Blob 0".into(), "gold".into()],
+            value: json!(9999),
+        }];
+        let new_bytes = apply_changes(inner, &changes).expect("application des modifications multi-nrbf");
+        let new_text = std::str::from_utf8(&new_bytes).unwrap();
+        assert!(!new_text.contains('\n'), "doit rester sur une seule ligne");
+        assert!(new_text.starts_with("Binary"));
+        assert!(new_text.contains("||"));
+
+        let re_parsed = parse(&new_bytes);
+        let (re_fields, _) = fields_of(&re_parsed);
+        assert_eq!(re_fields[0].value, json!(9999));
+        assert_eq!(re_fields[1].value, json!(333));
     }
 
     // ---------- de bout en bout : fichier réel → lecture → écriture → relecture ----------
