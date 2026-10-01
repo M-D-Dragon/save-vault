@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FolderPlus, RefreshCw, Search } from "lucide-react";
+import { Archive, FolderInput, FolderPlus, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { useApp } from "@/lib/store";
@@ -10,6 +10,8 @@ import { GameCard } from "@/components/GameCard";
 import { BackupsDialog } from "@/components/BackupsDialog";
 import { ImportDialog } from "@/components/ImportDialog";
 import { DeleteSaveDialog } from "@/components/DeleteSaveDialog";
+import { GlobalBackupDialog } from "@/components/GlobalBackupDialog";
+import { GlobalImportDialog } from "@/components/GlobalImportDialog";
 
 export default function Games() {
   const { games, scanning, rescan, backupGame, openEditor, settings, updateSettings } = useApp();
@@ -18,6 +20,8 @@ export default function Games() {
   const [importing, setImporting] = useState<api.DetectedGame | null>(null);
   const [history, setHistory] = useState<api.DetectedGame | null>(null);
   const [deleting, setDeleting] = useState<api.DetectedGame | null>(null);
+  const [globalBackupOpen, setGlobalBackupOpen] = useState(false);
+  const [globalImportOpen, setGlobalImportOpen] = useState(false);
 
   const filtered = useMemo(
     () => games.filter((g) => g.name.toLowerCase().includes(query.trim().toLowerCase())),
@@ -52,6 +56,12 @@ export default function Games() {
             aria-label={t("games.search")}
           />
         </div>
+        <Button variant="glass" onClick={() => setGlobalBackupOpen(true)} title={t("globalBackup.desc")}>
+          <Archive size={16} className="text-accent-soft" /> {t("globalBackup.btn")}
+        </Button>
+        <Button variant="glass" onClick={() => setGlobalImportOpen(true)} title={t("globalImport.desc")}>
+          <FolderInput size={16} /> {t("globalImport.btn")}
+        </Button>
         <Button variant="glass" onClick={addFolder}>
           <FolderPlus size={16} /> {t("games.addFolder")}
         </Button>
@@ -98,6 +108,8 @@ export default function Games() {
       <ImportDialog game={importing} onClose={() => setImporting(null)} />
       <BackupsDialog game={history} onClose={() => setHistory(null)} />
       <DeleteSaveDialog game={deleting} onClose={() => setDeleting(null)} />
+      <GlobalBackupDialog open={globalBackupOpen} onClose={() => setGlobalBackupOpen(false)} games={games} />
+      <GlobalImportDialog open={globalImportOpen} onClose={() => setGlobalImportOpen(false)} />
     </div>
   );
 }

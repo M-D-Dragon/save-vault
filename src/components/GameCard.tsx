@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, FolderOpen, History, PencilLine, ShieldPlus, Trash2 } from "lucide-react";
+import { Cpu, Download, FolderOpen, Gamepad2, History, PencilLine, ShieldPlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { openSaveFolder, type DetectedGame, type GameSource } from "@/lib/api";
 import { errMsg, hashString } from "@/lib/utils";
@@ -175,7 +175,23 @@ export function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, o
           <h3 className="truncate font-display text-base font-semibold" title={game.name}>
             {game.name}
           </h3>
-          <p className="mt-1 text-xs text-fg-muted">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span
+              className="inline-flex items-center gap-1 rounded-md bg-well px-2 py-0.5 text-[11px] font-medium text-fg-muted border border-ink/10"
+              title={t(`launcher.${game.launcher}` as TKey)}
+            >
+              <Gamepad2 size={11} className="shrink-0 text-accent-soft" />
+              <span>{t(`launcher.${game.launcher}` as TKey)}</span>
+            </span>
+            <span
+              className="inline-flex items-center gap-1 rounded-md bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent-soft border border-accent/20"
+              title={t(`engine.${game.engine}` as TKey)}
+            >
+              <Cpu size={11} className="shrink-0" />
+              <span>{t(`engine.${game.engine}` as TKey)}</span>
+            </span>
+          </div>
+          <p className="mt-2 text-xs text-fg-muted">
             {missing
               ? t("card.missingBody")
               : t("card.meta", { count: game.fileCount, size: formatBytes(game.sizeBytes), when: timeAgo(game.lastModified) })}

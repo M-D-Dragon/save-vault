@@ -16,6 +16,38 @@ export interface DetectedGame {
   missing?: boolean;
   /** Identifiant d'application Steam pour la jaquette officielle. */
   steamAppId?: number;
+  launcher: string;
+  engine: string;
+}
+
+export interface GlobalGameEntry {
+  id: string;
+  name: string;
+  originalPath: string;
+  pathTemplate?: string;
+  launcher: string;
+  engine: string;
+  steamAppId?: number;
+  fileCount: number;
+  sizeBytes: number;
+  zipPrefix: string;
+  resolvedTargetPath?: string;
+  alreadyExists?: boolean;
+}
+
+export interface GlobalBackupManifest {
+  version: number;
+  createdAt: number;
+  appVersion: string;
+  totalGames: number;
+  totalSizeBytes: number;
+  games: GlobalGameEntry[];
+}
+
+export interface GlobalImportReport {
+  importedGames: number;
+  skippedGames: number;
+  errors: string[];
 }
 
 export interface BackupInfo {
@@ -90,11 +122,11 @@ export interface HexChunk {
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const now = Math.floor(Date.now() / 1000);
 const demoGames: DetectedGame[] = [
-  { id: "elden-ring", name: "Elden Ring", savePath: "C:/Users/demo/AppData/Roaming/EldenRing", source: "known", fileCount: 6, sizeBytes: 28_400_000, lastModified: now - 3600, editableCount: 1, steamAppId: 1245620 },
-  { id: "stardew-valley", name: "Stardew Valley", savePath: "C:/Users/demo/AppData/Roaming/StardewValley/Saves", source: "known", fileCount: 14, sizeBytes: 3_900_000, lastModified: now - 86400 * 2, editableCount: 2, steamAppId: 413150 },
-  { id: "hollow-knight", name: "Hollow Knight", savePath: "C:/Users/demo/AppData/LocalLow/Team Cherry/Hollow Knight", source: "known", fileCount: 8, sizeBytes: 1_100_000, lastModified: now - 86400 * 9, editableCount: 0, steamAppId: 367520 },
-  { id: "old-quest", name: "Old Quest", savePath: "C:/Users/demo/Documents/Old Quest/Saves", source: "heuristic", fileCount: 0, sizeBytes: 0, lastModified: null, editableCount: 0, missing: true },
-  { id: "my-indie", name: "Lantern Drift", savePath: "C:/Users/demo/Saved Games/Lantern Drift", source: "heuristic", fileCount: 3, sizeBytes: 220_000, lastModified: now - 86400 * 30, editableCount: 1 },
+  { id: "elden-ring", name: "Elden Ring", savePath: "C:/Users/demo/AppData/Roaming/EldenRing", source: "known", fileCount: 6, sizeBytes: 28_400_000, lastModified: now - 3600, editableCount: 1, steamAppId: 1245620, launcher: "steam", engine: "fromsoftware" },
+  { id: "stardew-valley", name: "Stardew Valley", savePath: "C:/Users/demo/AppData/Roaming/StardewValley/Saves", source: "known", fileCount: 14, sizeBytes: 3_900_000, lastModified: now - 86400 * 2, editableCount: 2, steamAppId: 413150, launcher: "steam", engine: "custom" },
+  { id: "hollow-knight", name: "Hollow Knight", savePath: "C:/Users/demo/AppData/LocalLow/Team Cherry/Hollow Knight", source: "known", fileCount: 8, sizeBytes: 1_100_000, lastModified: now - 86400 * 9, editableCount: 0, steamAppId: 367520, launcher: "steam", engine: "unity" },
+  { id: "old-quest", name: "Old Quest", savePath: "C:/Users/demo/Documents/Old Quest/Saves", source: "heuristic", fileCount: 0, sizeBytes: 0, lastModified: null, editableCount: 0, missing: true, launcher: "other", engine: "custom" },
+  { id: "my-indie", name: "Lantern Drift", savePath: "C:/Users/demo/Saved Games/Lantern Drift", source: "heuristic", fileCount: 3, sizeBytes: 220_000, lastModified: now - 86400 * 30, editableCount: 1, launcher: "epic", engine: "godot" },
 ];
 /** Nom d'une couche sans son détail (`base64:url` → `base64`). */
 export const layerName = (l: string) => l.split(":")[0];
@@ -124,6 +156,27 @@ const demoDoc: SaveDocument = {
     { path: ["settings", "difficulty"], kind: "string", value: "normal" },
   ],
 };
+const demoManifest: GlobalBackupManifest = {
+  version: 1,
+  createdAt: now - 3600,
+  appVersion: "0.1.0",
+  totalGames: demoGames.length,
+  totalSizeBytes: demoGames.reduce((acc, g) => acc + g.sizeBytes, 0),
+  games: demoGames.map((g) => ({
+    id: g.id,
+    name: g.name,
+    originalPath: g.savePath,
+    pathTemplate: `{SavedGames}/${g.name}`,
+    launcher: g.launcher,
+    engine: g.engine,
+    steamAppId: g.steamAppId,
+    fileCount: g.fileCount,
+    sizeBytes: g.sizeBytes,
+    zipPrefix: `games/${g.id}`,
+    resolvedTargetPath: g.savePath,
+    alreadyExists: !g.missing,
+  })),
+};
 const demo: Record<string, unknown> = {
   scan_games: demoGames,
   get_backups_dir: "C:/Users/demo/AppData/Roaming/com.savevault.app/backups",
@@ -143,6 +196,9 @@ const demo: Record<string, unknown> = {
   decode_save_code: demoDoc,
   edit_save_code: "eydwbGF5ZXInOiB7J25hbWUnOiAnQXJpYScsICdnb2xkJzogOTk5OTk5fX0=",
   encode_save_code: "eydwbGF5ZXInOiB7J25hbWUnOiAnQXJpYScsICdnb2xkJzogOTk5OTk5fX0=",
+  export_all_games: demoManifest,
+  inspect_global_backup: demoManifest,
+  restore_global_backup: { importedGames: 2, skippedGames: 0, errors: [] },
 };
 const call = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
   inTauri ? invoke<T>(cmd, args) : Promise.resolve((demo[cmd] ?? null) as T);
@@ -194,6 +250,13 @@ export const decodeSaveCode = (code: string) => call<SaveDocument>("decode_save_
 export const editSaveCode = (code: string, changes: FieldChange[]) => call<string>("edit_save_code", { code, changes });
 export const encodeSaveCode = (layers: string[], content: string) =>
   call<string>("encode_save_code", { layers, content });
+
+export const exportAllGames = (games: DetectedGame[], destPath: string) =>
+  call<GlobalBackupManifest>("export_all_games", { games, destPath });
+export const inspectGlobalBackup = (archivePath: string) =>
+  call<GlobalBackupManifest>("inspect_global_backup", { archivePath });
+export const restoreGlobalBackup = (archivePath: string, selectedGameIds: string[], maxBackups: number) =>
+  call<GlobalImportReport>("restore_global_backup", { archivePath, selectedGameIds, maxBackups });
 
 /** Boîte « Enregistrer sous… » native. */
 export async function pickSavePath(defaultName: string): Promise<string | null> {

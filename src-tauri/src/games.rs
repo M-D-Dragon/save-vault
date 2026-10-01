@@ -15,6 +15,7 @@ use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 use walkdir::WalkDir;
@@ -86,7 +87,7 @@ struct KnownGame {
     steam_app_id: Option<u32>,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct DetectedGame {
     pub id: String,
@@ -102,6 +103,8 @@ pub struct DetectedGame {
     pub missing: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub steam_app_id: Option<u32>,
+    pub launcher: String,
+    pub engine: String,
 }
 
 pub fn slugify(s: &str) -> String {
@@ -175,6 +178,7 @@ struct Stats {
     size: u64,
     modified: Option<u64>,
     editable: usize,
+    sample_files: Vec<PathBuf>,
 }
 
 fn stats(path: &Path) -> Stats {
@@ -207,8 +211,151 @@ fn stats(path: &Path) -> Stats {
         if EDITABLE_EXT.contains(&ext.as_str()) {
             s.editable += 1;
         }
+        if s.sample_files.len() < 30 {
+            s.sample_files.push(e.path().to_path_buf());
+        }
     }
     s
+}
+
+/* ------------------ Détection Launcher & Moteur de jeu -------------------- */
+
+pub fn detect_engine(game_path: &Path, sample_files: &[PathBuf]) -> &'static str {
+    let lower_game_path = game_path.to_string_lossy().to_lowercase();
+
+    // 1. Détection par l'arborescence
+    if lower_game_path.contains("saved\\savegames")
+        || lower_game_path.contains("saved/savegames")
+        || lower_game_path.contains("windowsnoeditor")
+    {
+        return "unreal";
+    }
+    if lower_game_path.contains("locallow") {
+        return "unity";
+    }
+    if lower_game_path.contains("godot") {
+        return "godot";
+    }
+    if lower_game_path.contains("renpy") {
+        return "renpy";
+    }
+
+    // 2. Détection par les extensions et fichiers clés
+    for file_path in sample_files {
+        let ext = file_path
+            .extension()
+            .and_then(|x| x.to_str())
+            .map(|x| x.to_ascii_lowercase())
+            .unwrap_or_default();
+
+        match ext.as_str() {
+            "es3" => return "unity",
+            "rpgsave" | "rmmzsave" | "rxdata" | "rvdata" | "rvdata2" => return "rpgmaker",
+            "tres" | "tscn" | "pck" => return "godot",
+            "sl2" | "sl3" => return "fromsoftware",
+            "ess" | "fos" => return "bethesda",
+            "sol" => return "sol",
+            "reg" => return "unity",
+            _ => {}
+        }
+
+        let fname = file_path
+            .file_name()
+            .map(|n| n.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+
+        if fname == "engine.ini" || fname == "gameusersettings.ini" {
+            return "unreal";
+        }
+
+        // 3. Détection par signature magique du fichier
+        if ext == "sav" || ext == "dat" || ext == "save" || ext == "bin" {
+            if let Ok(mut f) = fs::File::open(file_path) {
+                let mut buf = [0u8; 16];
+                if let Ok(n) = f.read(&mut buf) {
+                    if n >= 4 && &buf[..4] == b"GVAS" {
+                        return "unreal";
+                    }
+                    if n >= 3 && (&buf[..3] == b"PlZ" || &buf[..3] == b"PlM") {
+                        return "unreal";
+                    }
+                    if n >= 4 && &buf[..4] == b"JSAV" {
+                        return "source";
+                    }
+                    if n >= 5 && &buf[..5] == [0, 1, 0, 0, 0] {
+                        return "unity";
+                    }
+                    if n >= 6 && &buf[..6] == b"Binary" {
+                        return "unity";
+                    }
+                    if n >= 2 && &buf[..2] == [0, 0xbf] {
+                        return "sol";
+                    }
+                    if n >= 4 && &buf[..4] == b"GDPC" {
+                        return "godot";
+                    }
+                    if n >= 4 && &buf[..4] == [0x50, 0x4b, 0x03, 0x04] && ext == "save" {
+                        return "renpy";
+                    }
+                }
+            }
+        }
+    }
+
+    "custom"
+}
+
+pub fn detect_launcher(game_path: &Path, steam_app_id: Option<u32>) -> &'static str {
+    if steam_app_id.is_some() {
+        return "steam";
+    }
+    let lower_path = game_path.to_string_lossy().to_lowercase();
+    if lower_path.contains("steam") || lower_path.contains("7656119") {
+        return "steam";
+    }
+    if (lower_path.contains("packages") && (lower_path.contains("wgs") || lower_path.contains("microsoft") || lower_path.contains("xbox")))
+        || lower_path.contains("xbox")
+        || lower_path.contains("gamingpass")
+        || lower_path.contains("gamingservices")
+    {
+        return "xbox";
+    }
+    if lower_path.contains("epic games") || lower_path.contains("epicgames") {
+        return "epic";
+    }
+    if lower_path.contains("gog.com") || lower_path.contains("gog games") || lower_path.contains("galaxy") {
+        return "gog";
+    }
+    if lower_path.contains("ubisoft") || lower_path.contains("uplay") {
+        return "ubisoft";
+    }
+    if lower_path.contains("electronic arts") || lower_path.contains("ea games") || lower_path.contains("origin") {
+        return "ea";
+    }
+    if lower_path.contains("battle.net") || lower_path.contains("blizzard") {
+        return "battlenet";
+    }
+
+    // Analyse rapide des noms de fichiers dans le dossier
+    if let Ok(rd) = fs::read_dir(game_path) {
+        for entry in rd.filter_map(|e| e.ok()) {
+            let name = entry.file_name().to_string_lossy().to_lowercase();
+            if name.contains("steam") || name.ends_with(".vdf") {
+                return "steam";
+            }
+            if name.contains("epic") || is_account_id(&name) {
+                return "epic";
+            }
+            if name.contains("gog") {
+                return "gog";
+            }
+            if name.contains("uplay") || name.contains("ubisoft") {
+                return "ubisoft";
+            }
+        }
+    }
+
+    "other"
 }
 
 /* ------------------------------ Aides de noms ------------------------------ */
@@ -525,6 +672,8 @@ struct Entry {
     source: &'static str,
     st: Stats,
     steam_app_id: Option<u32>,
+    launcher: String,
+    engine: String,
 }
 
 fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<DetectedGame> {
@@ -542,6 +691,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 if st.files > 0 {
                     claimed.push(p.clone());
                     let steam_app_id = g.steam_app_id.or_else(|| extract_steam_app_id(&p));
+                    let launcher = detect_launcher(&p, steam_app_id).to_string();
+                    let engine = detect_engine(&p, &st.sample_files).to_string();
                     entries.push(Entry {
                         id_base: g.name.clone(),
                         name: g.name.clone(),
@@ -550,6 +701,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                         source: "known",
                         st,
                         steam_app_id,
+                        launcher,
+                        engine,
                     });
                     break 'game;
                 }
@@ -572,6 +725,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
         let steam_app_id = extract_steam_app_id(&p)
             .or_else(|| find_known_steam_app_id(db, &id_base))
             .or_else(|| find_known_steam_app_id(db, &friendly_name(&p)));
+        let launcher = detect_launcher(&p, steam_app_id).to_string();
+        let engine = detect_engine(&p, &st.sample_files).to_string();
         entries.push(Entry {
             name: friendly_name(&p),
             id_base,
@@ -580,6 +735,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
             source: "custom",
             st,
             steam_app_id,
+            launcher,
+            engine,
         });
     }
 
@@ -596,6 +753,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
             claimed.push(c.path.clone());
             let steam_app_id = extract_steam_app_id(&c.path)
                 .or_else(|| find_known_steam_app_id(db, &c.name));
+            let launcher = detect_launcher(&c.path, steam_app_id).to_string();
+            let engine = detect_engine(&c.path, &st.sample_files).to_string();
             entries.push(Entry {
                 id_base: c.name.clone(),
                 name: c.name,
@@ -604,6 +763,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 source: "heuristic",
                 st,
                 steam_app_id,
+                launcher,
+                engine,
             });
         }
     }
@@ -640,6 +801,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
             editable_count: e.st.editable,
             missing: false,
             steam_app_id: e.steam_app_id,
+            launcher: e.launcher,
+            engine: e.engine,
         });
     }
     games.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
@@ -786,5 +949,51 @@ mod tests {
         assert_eq!(find_known_steam_app_id(&db, "WarmSnow"), Some(1296830));
         assert_eq!(find_known_steam_app_id(&db, "Yes Your Grace"), Some(1115690));
         assert_eq!(find_known_steam_app_id(&db, "JeuTotalementInconnu123"), None);
+    }
+
+    #[test]
+    fn detection_launcher_et_engine() {
+        let p_steam: PathBuf = ["Steam", "userdata", "12345", "100", "remote"].iter().collect();
+        assert_eq!(detect_launcher(&p_steam, Some(100)), "steam");
+
+        let p_xbox: PathBuf = ["AppData", "Local", "Packages", "Microsoft.XboxApp_8wekyb3d8bbwe", "SystemAppData", "wgs"].iter().collect();
+        assert_eq!(detect_launcher(&p_xbox, None), "xbox");
+
+        let p_epic: PathBuf = ["AppData", "Local", "EpicGamesLauncher", "Saved"].iter().collect();
+        assert_eq!(detect_launcher(&p_epic, None), "epic");
+
+        let p_gog: PathBuf = ["Galaxy", "Games", "MyGame"].iter().collect();
+        assert_eq!(detect_launcher(&p_gog, None), "gog");
+
+        let p_ubisoft: PathBuf = ["Ubisoft Game Launcher", "savegames", "1234"].iter().collect();
+        assert_eq!(detect_launcher(&p_ubisoft, None), "ubisoft");
+
+        let p_ea: PathBuf = ["Electronic Arts", "The Sims 4"].iter().collect();
+        assert_eq!(detect_launcher(&p_ea, None), "ea");
+
+        // Test moteurs
+        let ue_path: PathBuf = ["AppData", "Local", "MyGame", "Saved", "SaveGames"].iter().collect();
+        assert_eq!(detect_engine(&ue_path, &[]), "unreal");
+
+        let unity_path: PathBuf = ["AppData", "LocalLow", "Company", "Game"].iter().collect();
+        assert_eq!(detect_engine(&unity_path, &[]), "unity");
+
+        let godot_path: PathBuf = ["AppData", "Roaming", "Godot", "app_userdata", "Game"].iter().collect();
+        assert_eq!(detect_engine(&godot_path, &[]), "godot");
+
+        let renpy_path: PathBuf = ["AppData", "Roaming", "RenPy", "Game"].iter().collect();
+        assert_eq!(detect_engine(&renpy_path, &[]), "renpy");
+
+        let sample_es3 = vec![PathBuf::from("save.es3")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_es3), "unity");
+
+        let sample_rpg = vec![PathBuf::from("file1.rpgsave")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_rpg), "rpgmaker");
+
+        let sample_fs = vec![PathBuf::from("ER0000.sl2")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_fs), "fromsoftware");
+
+        let sample_beth = vec![PathBuf::from("quicksave.ess")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_beth), "bethesda");
     }
 }

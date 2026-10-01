@@ -4,7 +4,7 @@ use crate::error::{msg, AppError, Result};
 use crate::games::DetectedGame;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::{fs, time::UNIX_EPOCH};
 use walkdir::WalkDir;
@@ -200,6 +200,10 @@ pub struct GameMeta {
     pub name: String,
     pub save_path: String,
     pub source: String,
+    #[serde(default)]
+    pub launcher: Option<String>,
+    #[serde(default)]
+    pub engine: Option<String>,
 }
 
 pub fn write_meta(root: &Path, game_id: &str, meta: &GameMeta) -> Result<()> {
@@ -224,7 +228,13 @@ fn same_path(a: &str, b: &str) -> bool {
 pub fn sync_games(root: &Path, games: &mut Vec<DetectedGame>) {
     for g in games.iter() {
         if root.join(&g.id).is_dir() {
-            let meta = GameMeta { name: g.name.clone(), save_path: g.save_path.clone(), source: g.source.clone() };
+            let meta = GameMeta {
+                name: g.name.clone(),
+                save_path: g.save_path.clone(),
+                source: g.source.clone(),
+                launcher: Some(g.launcher.clone()),
+                engine: Some(g.engine.clone()),
+            };
             let _ = write_meta(root, &g.id, &meta);
         }
     }
@@ -256,6 +266,8 @@ pub fn sync_games(root: &Path, games: &mut Vec<DetectedGame>) {
             editable_count: 0,
             missing: true,
             steam_app_id: None,
+            launcher: meta.launcher.unwrap_or_else(|| "other".into()),
+            engine: meta.engine.unwrap_or_else(|| "custom".into()),
         });
     }
 }
@@ -545,6 +557,408 @@ pub fn read_entry(root: &Path, game_id: &str, backup_id: &str, rel: &str) -> Res
     msg("Ce fichier n'existe pas dans ce backup.")
 }
 
+/* ------------------- Sauvegarde Globale & Import Multi-Jeux ------------------- */
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalGameEntry {
+    pub id: String,
+    pub name: String,
+    pub original_path: String,
+    pub path_template: Option<String>,
+    pub launcher: String,
+    pub engine: String,
+    pub steam_app_id: Option<u32>,
+    pub file_count: usize,
+    pub size_bytes: u64,
+    pub zip_prefix: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resolved_target_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub already_exists: Option<bool>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalBackupManifest {
+    pub version: u32,
+    pub created_at: u64,
+    pub app_version: String,
+    pub total_games: usize,
+    pub total_size_bytes: u64,
+    pub games: Vec<GlobalGameEntry>,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalImportReport {
+    pub imported_games: usize,
+    pub skipped_games: usize,
+    pub errors: Vec<String>,
+}
+
+pub fn to_portable_template(path: &Path) -> Option<String> {
+    let check_base = |base_opt: Option<PathBuf>, token: &str| -> Option<String> {
+        let base = base_opt?;
+        if path.starts_with(&base) {
+            let rel = path.strip_prefix(&base).ok()?;
+            let rel_str = rel.to_string_lossy().replace('\\', "/");
+            let clean_rel = rel_str.trim_start_matches('/');
+            if clean_rel.is_empty() {
+                Some(format!("{{{token}}}"))
+            } else {
+                Some(format!("{{{token}}}/{clean_rel}"))
+            }
+        } else {
+            None
+        }
+    };
+
+    let home = dirs::home_dir();
+    if let Some(res) = check_base(home.as_ref().map(|h| h.join("AppData").join("LocalLow")), "LocalLow") {
+        return Some(res);
+    }
+    if let Some(res) = check_base(home.as_ref().map(|h| h.join("Saved Games")), "SavedGames") {
+        return Some(res);
+    }
+    if let Some(res) = check_base(dirs::data_local_dir(), "LocalAppData") {
+        return Some(res);
+    }
+    if let Some(res) = check_base(dirs::config_dir(), "AppData") {
+        return Some(res);
+    }
+    if let Some(res) = check_base(dirs::document_dir(), "Documents") {
+        return Some(res);
+    }
+    if let Some(res) = check_base(dirs::public_dir().map(|p| p.join("Documents")), "Public") {
+        return Some(res);
+    }
+    if let Some(res) = check_base(home, "Home") {
+        return Some(res);
+    }
+
+    None
+}
+
+pub fn resolve_portable_template(template: &str, fallback_name: &str) -> PathBuf {
+    if template.starts_with('{') {
+        if let Some(end) = template.find('}') {
+            let token = &template[1..end];
+            let rest = template[end + 1..].trim_start_matches(['/', '\\']);
+            let base = match token {
+                "Documents" => dirs::document_dir(),
+                "AppData" => dirs::config_dir(),
+                "LocalAppData" => dirs::data_local_dir(),
+                "LocalLow" => dirs::home_dir().map(|h| h.join("AppData").join("LocalLow")),
+                "SavedGames" => dirs::home_dir().map(|h| h.join("Saved Games")),
+                "Public" => dirs::public_dir().map(|p| p.join("Documents")),
+                "Home" => dirs::home_dir(),
+                _ => None,
+            };
+            if let Some(base) = base {
+                let mut path = base;
+                for part in rest.split(['/', '\\']).filter(|s| !s.is_empty()) {
+                    path.push(part);
+                }
+                return path;
+            }
+        }
+    }
+
+    let p = Path::new(template);
+    if let Some(Component::Prefix(prefix)) = p.components().next() {
+        let prefix_path = PathBuf::from(format!("{}:\\", prefix.as_os_str().to_string_lossy().trim_end_matches([':', '\\'])));
+        if prefix_path.exists() {
+            return p.to_path_buf();
+        }
+    }
+
+    let base = dirs::home_dir()
+        .map(|h| h.join("Saved Games"))
+        .or_else(dirs::document_dir)
+        .unwrap_or_else(|| PathBuf::from("."));
+    base.join(fallback_name)
+}
+
+pub fn create_global_backup(
+    games: &[DetectedGame],
+    dest_zip: &Path,
+) -> Result<GlobalBackupManifest> {
+    if let Some(parent) = dest_zip.parent() {
+        fs::create_dir_all(parent)?;
+    }
+
+    let mut valid_games: Vec<GlobalGameEntry> = Vec::new();
+    let mut total_size = 0u64;
+
+    for g in games {
+        if g.missing {
+            continue;
+        }
+        let sp = Path::new(&g.save_path);
+        if !sp.is_dir() {
+            continue;
+        }
+        let tpl = to_portable_template(sp);
+        let prefix = format!("games/{}", g.id);
+        total_size += g.size_bytes;
+        valid_games.push(GlobalGameEntry {
+            id: g.id.clone(),
+            name: g.name.clone(),
+            original_path: g.save_path.clone(),
+            path_template: tpl,
+            launcher: g.launcher.clone(),
+            engine: g.engine.clone(),
+            steam_app_id: g.steam_app_id,
+            file_count: g.file_count,
+            size_bytes: g.size_bytes,
+            zip_prefix: prefix,
+            resolved_target_path: None,
+            already_exists: None,
+        });
+    }
+
+    if valid_games.is_empty() {
+        return msg("Aucun jeu valide à sauvegarder.");
+    }
+
+    let now = std::time::SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+
+    let manifest = GlobalBackupManifest {
+        version: 1,
+        created_at: now,
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        total_games: valid_games.len(),
+        total_size_bytes: total_size,
+        games: valid_games,
+    };
+
+    let part_path = dest_zip.with_extension("zip.part");
+    if part_path.exists() {
+        let _ = fs::remove_file(&part_path);
+    }
+
+    let file = fs::File::create(&part_path)?;
+    let mut zip = ZipWriter::new(file);
+    let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+
+    // 1. Écrire le manifest.json
+    let manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
+    zip.start_file("manifest.json", opts)?;
+    zip.write_all(&manifest_bytes)?;
+
+    // 2. Écrire les fichiers de chaque jeu
+    for entry in &manifest.games {
+        let src_path = Path::new(&entry.original_path);
+        if !src_path.is_dir() {
+            continue;
+        }
+        for file_entry in WalkDir::new(src_path).min_depth(1).into_iter().filter_map(|e| e.ok()) {
+            let rel = match file_entry.path().strip_prefix(src_path) {
+                Ok(r) => r,
+                Err(_) => continue,
+            };
+            let rel_str = rel.to_string_lossy().replace('\\', "/");
+            let zip_entry_name = format!("{}/{}", entry.zip_prefix, rel_str);
+
+            if file_entry.file_type().is_dir() {
+                zip.add_directory(format!("{zip_entry_name}/"), opts)?;
+            } else if file_entry.file_type().is_file() {
+                zip.start_file(zip_entry_name, opts)?;
+                if let Ok(mut f) = fs::File::open(file_entry.path()) {
+                    let _ = io::copy(&mut f, &mut zip);
+                }
+            }
+        }
+    }
+
+    zip.finish()?;
+
+    if dest_zip.exists() {
+        let _ = fs::remove_file(dest_zip);
+    }
+    fs::rename(&part_path, dest_zip)?;
+
+    Ok(manifest)
+}
+
+pub fn inspect_global_backup(archive_path: &Path) -> Result<GlobalBackupManifest> {
+    if !archive_path.is_file() {
+        return msg("Le fichier d'archive globale spécifié est introuvable.");
+    }
+    let file = fs::File::open(archive_path)?;
+    let mut archive = ZipArchive::new(file)?;
+
+    let mut manifest_file = archive.by_name("manifest.json").map_err(|_| {
+        AppError::Msg("L'archive ne contient pas de manifest.json valide (ce n'est pas un pack global SaveVault).".into())
+    })?;
+
+    let mut manifest_content = String::new();
+    manifest_file.read_to_string(&mut manifest_content)?;
+    let mut manifest: GlobalBackupManifest = serde_json::from_str(&manifest_content)?;
+
+    // Enrichit avec la résolution locale sur ce PC
+    for g in &mut manifest.games {
+        let target = if let Some(tpl) = &g.path_template {
+            resolve_portable_template(tpl, &g.name)
+        } else {
+            resolve_portable_template(&g.original_path, &g.name)
+        };
+        g.already_exists = Some(target.exists());
+        g.resolved_target_path = Some(target.to_string_lossy().into_owned());
+    }
+
+    Ok(manifest)
+}
+
+pub fn restore_global_backup(
+    root: &Path,
+    archive_path: &Path,
+    selected_game_ids: &[String],
+    max_backups: usize,
+) -> Result<GlobalImportReport> {
+    if !archive_path.is_file() {
+        return msg("L'archive spécifiée est introuvable.");
+    }
+    let manifest = inspect_global_backup(archive_path)?;
+
+    let selected_set: HashSet<&str> = selected_game_ids.iter().map(|s| s.as_str()).collect();
+    let mut report = GlobalImportReport {
+        imported_games: 0,
+        skipped_games: 0,
+        errors: Vec::new(),
+    };
+
+    for game in &manifest.games {
+        if !selected_set.contains(game.id.as_str()) {
+            report.skipped_games += 1;
+            continue;
+        }
+
+        let target_path_str = match &game.resolved_target_path {
+            Some(t) => t.clone(),
+            None => {
+                let target = if let Some(tpl) = &game.path_template {
+                    resolve_portable_template(tpl, &game.name)
+                } else {
+                    resolve_portable_template(&game.original_path, &game.name)
+                };
+                target.to_string_lossy().into_owned()
+            }
+        };
+        let target_path = PathBuf::from(&target_path_str);
+
+        if let Err(e) = ensure_deletable(&target_path) {
+            report.errors.push(format!("{}: chemin protégé ({e})", game.name));
+            continue;
+        }
+
+        let parent = match target_path.parent() {
+            Some(p) => p,
+            None => {
+                report.errors.push(format!("{}: chemin parent invalide", game.name));
+                continue;
+            }
+        };
+        if let Err(e) = fs::create_dir_all(parent) {
+            report.errors.push(format!("{}: impossible de créer le dossier parent : {e}", game.name));
+            continue;
+        }
+
+        let fname = folder_name(&target_path);
+        let tmp = parent.join(format!("{fname}.savevault_tmp"));
+        let old = parent.join(format!("{fname}.savevault_old"));
+
+        for p in [&tmp, &old] {
+            if p.exists() {
+                let _ = fs::remove_dir_all(p);
+            }
+        }
+        if let Err(e) = fs::create_dir_all(&tmp) {
+            report.errors.push(format!("{}: impossible de créer le dossier temporaire : {e}", game.name));
+            continue;
+        }
+
+        let extract_res = (|| -> Result<()> {
+            let file = fs::File::open(archive_path)?;
+            let mut archive = ZipArchive::new(file)?;
+            let prefix = format!("{}/", game.zip_prefix.trim_end_matches('/'));
+
+            for i in 0..archive.len() {
+                let mut f = archive.by_index(i)?;
+                let name = f.name().to_string();
+                if !name.starts_with(&prefix) {
+                    continue;
+                }
+                let rel_in_game = &name[prefix.len()..];
+                if rel_in_game.is_empty() {
+                    continue;
+                }
+                let Some(enclosed) = f.enclosed_name() else { continue };
+                let clean_rel: PathBuf = enclosed.components().skip(2).collect();
+                if clean_rel.as_os_str().is_empty() {
+                    continue;
+                }
+                let out = tmp.join(&clean_rel);
+                if f.is_dir() {
+                    fs::create_dir_all(&out)?;
+                } else {
+                    if let Some(p) = out.parent() {
+                        fs::create_dir_all(p)?;
+                    }
+                    let mut dest_file = fs::File::create(&out)?;
+                    io::copy(&mut f, &mut dest_file)?;
+                }
+            }
+            Ok(())
+        })();
+
+        if let Err(e) = extract_res {
+            let _ = fs::remove_dir_all(&tmp);
+            report.errors.push(format!("{}: échec d'extraction : {e}", game.name));
+            continue;
+        }
+
+        if target_path.exists() {
+            let _ = create_backup(root, &game.id, &target_path, "avant-import-global", max_backups);
+            if let Err(e) = fs::rename(&target_path, &old) {
+                let _ = fs::remove_dir_all(&tmp);
+                report.errors.push(format!("{}: impossible de remplacer le dossier existant (jeu ouvert ?) : {e}", game.name));
+                continue;
+            }
+        }
+
+        if let Err(e) = fs::rename(&tmp, &target_path) {
+            if old.exists() {
+                let _ = fs::rename(&old, &target_path);
+            }
+            let _ = fs::remove_dir_all(&tmp);
+            report.errors.push(format!("{}: échec du renommage final : {e}", game.name));
+            continue;
+        }
+
+        if old.exists() {
+            let _ = fs::remove_dir_all(&old);
+        }
+
+        let meta = GameMeta {
+            name: game.name.clone(),
+            save_path: target_path.to_string_lossy().into_owned(),
+            source: "custom".into(),
+            launcher: Some(game.launcher.clone()),
+            engine: Some(game.engine.clone()),
+        };
+        let _ = write_meta(root, &game.id, &meta);
+
+        report.imported_games += 1;
+    }
+
+    Ok(report)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -579,7 +993,13 @@ mod tests {
         assert!(backups[0].label.starts_with("avant-suppression"));
 
         // Le jeu réapparaît comme « supprimé » grâce à sa fiche
-        write_meta(&root, "foo", &GameMeta { name: "Foo".into(), save_path: save.to_string_lossy().into(), source: "custom".into() }).unwrap();
+        write_meta(&root, "foo", &GameMeta {
+            name: "Foo".into(),
+            save_path: save.to_string_lossy().into(),
+            source: "custom".into(),
+            launcher: None,
+            engine: None,
+        }).unwrap();
         let mut games = Vec::new();
         sync_games(&root, &mut games);
         assert_eq!(games.len(), 1);
@@ -636,6 +1056,69 @@ mod tests {
         assert_eq!(delete_all_backups(&root, "foo").unwrap(), 2);
         assert!(list_backups(&root, "foo").unwrap().is_empty());
         assert!(!root.join("foo").exists());
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn export_et_import_global_multi_jeux() {
+        let base = tmp("global");
+        let root = base.join("backups");
+        let save_a = base.join("game_a");
+        let save_b = base.join("game_b");
+        fs::create_dir_all(&save_a).unwrap();
+        fs::create_dir_all(&save_b).unwrap();
+        fs::write(save_a.join("slot.sav"), b"data_a").unwrap();
+        fs::write(save_b.join("config.ini"), b"data_b").unwrap();
+
+        let games = vec![
+            DetectedGame {
+                id: "game-a".into(),
+                name: "Game A".into(),
+                save_path: save_a.to_string_lossy().into(),
+                source: "custom".into(),
+                file_count: 1,
+                size_bytes: 6,
+                last_modified: None,
+                editable_count: 1,
+                missing: false,
+                steam_app_id: None,
+                launcher: "steam".into(),
+                engine: "unreal".into(),
+            },
+            DetectedGame {
+                id: "game-b".into(),
+                name: "Game B".into(),
+                save_path: save_b.to_string_lossy().into(),
+                source: "custom".into(),
+                file_count: 1,
+                size_bytes: 6,
+                last_modified: None,
+                editable_count: 1,
+                missing: false,
+                steam_app_id: None,
+                launcher: "gog".into(),
+                engine: "unity".into(),
+            },
+        ];
+
+        let archive_zip = base.join("savevault_all.zip");
+        let manifest = create_global_backup(&games, &archive_zip).unwrap();
+        assert_eq!(manifest.total_games, 2);
+        assert!(archive_zip.exists());
+
+        // Inspection
+        let inspected = inspect_global_backup(&archive_zip).unwrap();
+        assert_eq!(inspected.games.len(), 2);
+        assert_eq!(inspected.games[0].id, "game-a");
+        assert_eq!(inspected.games[0].launcher, "steam");
+        assert_eq!(inspected.games[0].engine, "unreal");
+
+        let selected = vec!["game-a".to_string(), "game-b".to_string()];
+        
+        let report = restore_global_backup(&root, &archive_zip, &selected, 20).unwrap();
+        assert_eq!(report.imported_games, 2);
+        assert_eq!(report.skipped_games, 0);
+
         let _ = fs::remove_dir_all(base);
     }
 }

@@ -112,7 +112,13 @@ async fn delete_save(
     blocking(move || {
         // La fiche est écrite AVANT de supprimer : le jeu restera visible (et restaurable) ensuite.
         if backup_first {
-            let meta = backup::GameMeta { name: game_name, save_path: save_path.clone(), source };
+            let meta = backup::GameMeta {
+                name: game_name,
+                save_path: save_path.clone(),
+                source,
+                launcher: None,
+                engine: None,
+            };
             backup::write_meta(&root, &game_id, &meta)?;
         }
         backup::delete_save(
@@ -279,6 +285,35 @@ async fn encode_save_code(layers: Vec<String>, content: String) -> Result<String
     blocking(move || editor::encode_save_code(&layers, &content)).await
 }
 
+#[tauri::command]
+async fn export_all_games(games: Vec<DetectedGame>, dest_path: String) -> Result<backup::GlobalBackupManifest> {
+    blocking(move || backup::create_global_backup(&games, PathBuf::from(dest_path).as_path())).await
+}
+
+#[tauri::command]
+async fn inspect_global_backup(archive_path: String) -> Result<backup::GlobalBackupManifest> {
+    blocking(move || backup::inspect_global_backup(PathBuf::from(archive_path).as_path())).await
+}
+
+#[tauri::command]
+async fn restore_global_backup(
+    app: tauri::AppHandle,
+    archive_path: String,
+    selected_game_ids: Vec<String>,
+    max_backups: Option<usize>,
+) -> Result<backup::GlobalImportReport> {
+    let root = backups_root(&app)?;
+    blocking(move || {
+        backup::restore_global_backup(
+            &root,
+            PathBuf::from(archive_path).as_path(),
+            &selected_game_ids,
+            max_backups.unwrap_or(DEFAULT_MAX_BACKUPS),
+        )
+    })
+    .await
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -292,6 +327,9 @@ pub fn run() {
             delete_save,
             restore_backup,
             import_save,
+            export_all_games,
+            inspect_global_backup,
+            restore_global_backup,
             allow_path,
             list_editable_files,
             read_save_file,

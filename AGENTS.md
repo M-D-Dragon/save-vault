@@ -137,6 +137,35 @@ Les sous-dossiers d'un éditeur listé dans `PUBLISHERS` (KoeiTecmo, Capcom, NBG
 - **Éditeur** : ajouter son nom (sans espaces ni casse) à `PUBLISHERS`.
 - Toute évolution de la détection = **un test** dans `games.rs` (`#[cfg(test)]`), avec une arborescence temporaire qui reproduit le cas réel.
 
+### 5.7 Détection du Launcher & Moteur de jeu (`games.rs`)
+
+- **Launcher** : déterminé selon les indices dans le chemin et les fichiers du dossier (`detect_launcher`) :
+  - `steam` : `steamAppId` présent, chemin contenant `Steam`, compte Steam (17 chiffres `7656119...`) ou fichiers `.vdf` ;
+  - `xbox` : `AppData/Local/Packages` avec `wgs`, `Xbox`, `SystemAppData`, `Microsoft.Xbox` ;
+  - `epic` : `EpicGames`, `Epic Games` ou identifiant de compte 32 hex ;
+  - `gog` : `GOG.com`, `Galaxy`, `gog` ;
+  - `ubisoft` : `Ubisoft`, `uplay`, `savegames` ;
+  - `ea` : `Electronic Arts`, `EA Games`, `Origin` ;
+  - `battlenet` : `Battle.net`, `Blizzard` ;
+  - sinon `other`.
+- **Moteur de jeu (Game Engine)** : déterminé par `detect_engine` via arborescence, extensions et signatures magiques des fichiers sans impact de performance :
+  - `unreal` : `GVAS`, `PlZ`, `PlM`, dossiers `Saved/SaveGames`, `WindowsNoEditor`, `Engine.ini` ;
+  - `unity` : `AppData/LocalLow`, extension `.es3`, PlayerPrefs `.reg`, signatures NRBF (`\x00\x01\x00\x00\x00`, `Binary...`, `||...`) ;
+  - `godot` : `AppData/Roaming/Godot`, extensions `.tres`, `.tscn`, `.pck`, signature `GDPC` ;
+  - `rpgmaker` : `.rpgsave`, `.rmmzsave`, `.rxdata`, `.rvdata` ;
+  - `renpy` : archives `.save` pickle / zip avec membre `log` ou `store.` ;
+  - `fromsoftware` : `.sl2`, `.sl3` ;
+  - `bethesda` : `.ess`, `.fos` ;
+  - `source` : signature `JSAV`, `VALVE` ;
+  - `sol` : signature `\x00\xbf` TCSO (Flash AMF) ;
+  - sinon `custom`.
+
+### 5.8 Sauvegarde globale & Importation sur un autre PC (`backup.rs`)
+
+- **Sauvegarde globale (`export_all_games`)** : archive `.zip` unique contenant l'intégralité des sauvegardes des jeux sélectionnés sous `games/<id>/...` et un `manifest.json`.
+- **Templates portables (`to_portable_template` / `resolve_portable_template`)** : les chemins sont convertis avec des jetons dynamiques (`{AppData}`, `{LocalAppData}`, `{LocalLow}`, `{Documents}`, `{SavedGames}`) pour être immédiatement restaurables sur un autre PC avec un compte utilisateur ou une arborescence différente.
+- **Importation globale (`inspect_global_backup` / `restore_global_backup`)** : inspection interactive de l'archive, résolution des cibles sur le PC hôte, backup de sécurité préalable automatique `avant-import-global` pour tout dossier existant, extraction atomique sans risque de zip-slip (`enclosed_name`), et mise à jour de `game.json` pour la persistance immédiate.
+
 ---
 
 ## 6. Sécurité des données (règle n°1 du projet)
