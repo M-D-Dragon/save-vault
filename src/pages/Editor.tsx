@@ -255,6 +255,7 @@ export default function Editor() {
     if (doc.format === "sol") return t("editor.engine.sol");
     if (doc.format === "renpy") return t("editor.engine.renpy");
     if (doc.format === "sqlite") return t("editor.engine.sqlite");
+    if (doc.format === "reg") return t("editor.engine.reg");
     if (doc.layers.includes("unity_binary")) return t("editor.engine.unityBinary");
     if (doc.layers.includes("unity_pipes")) return "Unity Pipes";
     if (doc.layers.includes("lzstring")) return t("editor.engine.rpgmaker");

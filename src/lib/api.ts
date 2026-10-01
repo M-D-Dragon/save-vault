@@ -42,7 +42,7 @@ export interface Field {
   value: unknown;
 }
 export interface SaveDocument {
-  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "sqlite" | "renpy";
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "sqlite" | "renpy" | "reg";
   /** Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary */
   layers: string[];
   fields: Field[];

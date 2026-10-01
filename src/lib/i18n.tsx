@@ -324,6 +324,7 @@ const fr = {
   "editor.engine.jsonB64": "JSON (Base64)",
   "editor.engine.json": "JSON",
   "editor.engine.ini": "Configuration (INI)",
+  "editor.engine.reg": "Registre Windows / Unity (.reg)",
   "editor.engine.binary": "Binaire",
 };
 
@@ -637,6 +638,7 @@ const en: Dict = {
   "editor.engine.jsonB64": "JSON (Base64)",
   "editor.engine.json": "JSON",
   "editor.engine.ini": "Configuration (INI)",
+  "editor.engine.reg": "Windows Registry / Unity (.reg)",
   "editor.engine.binary": "Binary",
 };
 
@@ -947,6 +949,7 @@ const es: Dict = {
   "editor.engine.jsonB64": "JSON (Base64)",
   "editor.engine.json": "JSON",
   "editor.engine.ini": "Configuración (INI)",
+  "editor.engine.reg": "Registro de Windows / Unity (.reg)",
   "editor.engine.binary": "Binario",
 };
 

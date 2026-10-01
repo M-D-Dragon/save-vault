@@ -8,6 +8,7 @@ pub mod gvas;
 pub mod nrbf;
 pub mod renpy;
 pub mod sol;
+pub mod reg;
 
 use backup::BackupInfo;
 use binary::{BinaryEdit, NumKind, ScanResult};

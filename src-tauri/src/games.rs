@@ -29,7 +29,7 @@ const SAVE_EXT: &[&str] = &[
 const WEAK_EXT: &[&str] = &["dat", "profile"];
 /// Extensions que l'éditeur sait lire/écrire.
 pub const EDITABLE_EXT: &[&str] = &[
-    "json", "ini", "cfg", "sav", "save", "dat", "rpgsave", "rmmzsave", "es3", "sol", "gz", "sqlite", "db", "txt", "res",
+    "json", "ini", "cfg", "sav", "save", "dat", "rpgsave", "rmmzsave", "es3", "sol", "gz", "sqlite", "db", "txt", "res", "reg",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
 const NOT_SAVE_EXT: &[&str] = &[

@@ -22,6 +22,8 @@ pub enum Layer {
     UnityBinary,
     /// Préfixe « || » + Base64 (variante Unity PlayerPrefs / Yes, Your Grace)
     UnityPipes,
+    Utf16Le,
+    Utf16Be,
 }
 
 impl Layer {
@@ -33,6 +35,8 @@ impl Layer {
             Layer::LzBase64 => "lzstring",
             Layer::UnityBinary => "unity_binary",
             Layer::UnityPipes => "unity_pipes",
+            Layer::Utf16Le => "utf16le",
+            Layer::Utf16Be => "utf16be",
         }
     }
 
@@ -44,6 +48,8 @@ impl Layer {
             "lzstring" => Some(Layer::LzBase64),
             "unity_binary" => Some(Layer::UnityBinary),
             "unity_pipes" => Some(Layer::UnityPipes),
+            "utf16le" => Some(Layer::Utf16Le),
+            "utf16be" => Some(Layer::Utf16Be),
             _ => None,
         }
     }
@@ -115,9 +121,59 @@ fn lz_decode(t: &str) -> Option<String> {
     String::from_utf16(&units).ok()
 }
 
+fn is_likely_utf16_le_no_bom(bytes: &[u8]) -> bool {
+    if bytes.len() < 8 || bytes.len() % 2 != 0 {
+        return false;
+    }
+    let sample = &bytes[..bytes.len().min(256)];
+    let mut ascii_null_pairs = 0;
+    let chunks = sample.len() / 2;
+    for chunk in sample.chunks_exact(2) {
+        if chunk[1] == 0 && (chunk[0].is_ascii_graphic() || chunk[0] == b' ' || chunk[0] == b'\r' || chunk[0] == b'\n' || chunk[0] == b'\t') {
+            ascii_null_pairs += 1;
+        }
+    }
+    if chunks > 0 && ascii_null_pairs * 100 / chunks >= 80 {
+        let u16s: Vec<u16> = bytes.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+        return String::from_utf16(&u16s).is_ok();
+    }
+    false
+}
+
 pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
     let mut layers = Vec::new();
     let mut cur = raw.to_vec();
+
+    // Détection UTF-16 (BOM LE, BOM BE ou détection heuristique LE sans BOM)
+    if cur.len() >= 2 && cur[0] == 0xFF && cur[1] == 0xFE {
+        let u16s: Vec<u16> = cur[2..]
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .collect();
+        if let Ok(s) = String::from_utf16(&u16s) {
+            layers.push(Layer::Utf16Le);
+            cur = s.into_bytes();
+        }
+    } else if cur.len() >= 2 && cur[0] == 0xFE && cur[1] == 0xFF {
+        let u16s: Vec<u16> = cur[2..]
+            .chunks_exact(2)
+            .map(|c| u16::from_be_bytes([c[0], c[1]]))
+            .collect();
+        if let Ok(s) = String::from_utf16(&u16s) {
+            layers.push(Layer::Utf16Be);
+            cur = s.into_bytes();
+        }
+    } else if is_likely_utf16_le_no_bom(&cur) {
+        let u16s: Vec<u16> = cur
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .collect();
+        if let Ok(s) = String::from_utf16(&u16s) {
+            layers.push(Layer::Utf16Le);
+            cur = s.into_bytes();
+        }
+    }
+
     for _ in 0..4 {
         if cur.len() >= 2 && cur[0] == 0x1f && cur[1] == 0x8b {
             match read_limited(GzDecoder::new(&cur[..])) {
@@ -223,6 +279,24 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
                 let s = String::from_utf8(cur)
                     .map_err(|_| AppError::Msg("Contenu LZString invalide.".into()))?;
                 lz_str::compress_to_base64(&s).into_bytes()
+            }
+            Layer::Utf16Le => {
+                let s = String::from_utf8(cur)
+                    .map_err(|_| AppError::Msg("Contenu UTF-16 invalide.".into()))?;
+                let mut res = vec![0xFF, 0xFE];
+                for unit in s.encode_utf16() {
+                    res.extend_from_slice(&unit.to_le_bytes());
+                }
+                res
+            }
+            Layer::Utf16Be => {
+                let s = String::from_utf8(cur)
+                    .map_err(|_| AppError::Msg("Contenu UTF-16 invalide.".into()))?;
+                let mut res = vec![0xFE, 0xFF];
+                for unit in s.encode_utf16() {
+                    res.extend_from_slice(&unit.to_be_bytes());
+                }
+                res
             }
         };
     }

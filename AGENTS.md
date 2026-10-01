@@ -168,7 +168,12 @@ Flux voulu (ne pas le raccourcir) :
 
 ## 8. Éditeur
 
-- Formats : JSON, INI, GVAS (Unreal Engine), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), binaire ; couches gzip / zlib / base64 / LZString / préfixe UnityBinary retirées puis **remises à l'identique** à l'écriture.
+- Formats : JSON, INI, GVAS (Unreal Engine), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), Ren'Py (Pickle / ZIP), Windows Registry / Unity PlayerPrefs (.reg), binaire ; couches gzip / zlib / base64 / LZString / préfixe UnityBinary / encodages UTF-16 (LE et BE avec BOM) retirées puis **remises à l'identique** à l'écriture.
+- **Support Windows Registry & Unity PlayerPrefs (`.reg` / `.sav`)** :
+  - Détection automatique des fichiers de registre Windows (`Windows Registry Editor Version 5.00` ou sections `[HKEY_...]`).
+  - Prise en charge des fichiers encodés en **UTF-16 LE** (avec ou sans BOM `FF FE`), décompressés en UTF-8 pour l'éditeur et ré-encodés à l'identique avec préservation du BOM à l'enregistrement (*The Wind Road* / JIAYUAN).
+  - Décodage des clés Unity PlayerPrefs et des valeurs typées : entiers hexadécimaux (`dword:00000780` → 1920), flottants IEEE 754 32/64 bits (`hex(4):...`), chaînes UTF-8 avec terminateur nul (`hex:45,73,63,...` → "Escape"), entiers 64 bits (`hex(b):...`), chaînes textuelles entre guillemets.
+  - Dépliage automatique des lignes multi-lignes terminées par « \ » et ré-encodage fidèle.
 - **Support Unreal Engine GVAS (`.sav`)** :
   - Détection automatique de la signature `GVAS`.
   - Extraction des propriétés scalaires (`IntProperty`, `Int64Property`, `FloatProperty`, `DoubleProperty`, `BoolProperty`, `StrProperty`).

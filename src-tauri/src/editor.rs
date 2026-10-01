@@ -197,6 +197,7 @@ pub enum Parsed {
     /// Stocke : (index_ligne, préfixe, octets_décodés, propriétés).
     MultiNrbf(Vec<MultiNrbfBlob>),
     Renpy(crate::renpy::RenpySave),
+    Reg(crate::reg::RegDoc),
     Binary,
 }
 
@@ -246,6 +247,13 @@ pub fn parse(inner: &[u8]) -> Parsed {
         if let Some(multi) = try_parse_multi_nrbf(t) {
             if !multi.is_empty() {
                 return Parsed::MultiNrbf(multi);
+            }
+        }
+
+        // Fichiers de registre Windows (.reg / Unity PlayerPrefs, ex: The Wind Road)
+        if crate::reg::is_reg(t) {
+            if let Some(doc) = crate::reg::parse_reg(t) {
+                return Parsed::Reg(doc);
             }
         }
 
@@ -423,6 +431,13 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 truncated = true;
             }
         }
+        Parsed::Reg(doc) => {
+            fields = crate::reg::reg_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
         Parsed::Binary => {}
     }
     (fields, truncated)
@@ -438,6 +453,7 @@ pub fn read_save_file(path: &str) -> Result<SaveDocument> {
         Parsed::Nrbf(_) | Parsed::MultiNrbf(_) => "nrbf",
         Parsed::Sol(_) => "sol",
         Parsed::Renpy(_) => "renpy",
+        Parsed::Reg(_) => "reg",
         Parsed::Binary => "binary",
     };
     let (fields, truncated) = fields_of(&parsed);
@@ -608,6 +624,10 @@ pub fn write_save_file(path: &str, changes: &[FieldChange], dest: Option<&str>) 
         Parsed::Renpy(save) => {
             crate::renpy::apply_renpy_changes(&save, changes)?
         }
+        Parsed::Reg(mut doc) => {
+            let reg_text = crate::reg::apply_changes(&mut doc, changes)?;
+            reg_text.into_bytes()
+        }
         Parsed::Binary => {
             return msg("Ce fichier est binaire : utilisez le scanner de valeurs.");
         }
@@ -676,6 +696,7 @@ pub fn decode_save_code(code: &str) -> Result<SaveDocument> {
         Parsed::Nrbf(_) | Parsed::MultiNrbf(_) => "nrbf",
         Parsed::Sol(_) => "sol",
         Parsed::Renpy(_) => "renpy",
+        Parsed::Reg(_) => "reg",
         Parsed::Binary => "binary",
     };
     let (fields, truncated) = fields_of(&parsed);
