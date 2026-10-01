@@ -337,7 +337,8 @@ const fr = {
   "launcher.ubisoft": "Ubisoft Connect",
   "launcher.ea": "EA App",
   "launcher.battlenet": "Battle.net",
-  "launcher.other": "Autre launcher",
+  "launcher.amazon": "Amazon Games",
+  "launcher.other": "Sans launcher / Autre",
 
   // Engines
   "engine.unreal": "Unreal Engine",
@@ -386,6 +387,30 @@ const fr = {
   "globalImport.failed": "Échec de l'importation globale.",
   "globalImport.noGames": "Aucun jeu sélectionné à importer.",
   "globalImport.safetyNote": "Sécurité : les sauvegardes existantes sur ce PC reçoivent automatiquement un backup de sécurité avant tout remplacement.",
+
+  // File deletion from editor
+  "label.beforeDeleteFile": "avant suppression de fichier",
+  "editor.deleteFiles": "Supprimer des fichiers",
+  "editor.deleteFilesTitle": "Supprimer des fichiers · {name}",
+  "editor.deleteFilesDesc": "Vous vous apprêtez à supprimer ces fichiers de sauvegarde de votre ordinateur. Les autres sauvegardes resteront intactes.",
+  "editor.deleteFilesSummary.one": "{count} fichier ({size}) sera supprimé :",
+  "editor.deleteFilesSummary.other": "{count} fichiers ({size}) seront supprimés :",
+  "editor.deleteFilesBackup": "Créer un backup avant de supprimer",
+  "editor.deleteFilesBackupHint": "Recommandé : vous pourrez tout restaurer depuis l'historique du jeu.",
+  "editor.deleteFilesWarning": "Sans backup, la suppression de ces fichiers est définitive : impossible de revenir en arrière.",
+  "editor.deleteFilesConfirm": "Supprimer",
+  "editor.deleteFilesConfirmForever": "Supprimer définitivement",
+  "editor.deleteFilesRunning": "Suppression…",
+  "editor.deleteFilesSuccess.one": "{count} fichier de sauvegarde supprimé",
+  "editor.deleteFilesSuccess.other": "{count} fichiers de sauvegarde supprimés",
+  "editor.deleteFilesFailed": "Suppression impossible",
+  "editor.deleteSinglePrompt": "Supprimer ce fichier de sauvegarde",
+  "editor.selectMode": "Sélectionner",
+  "editor.cancelSelect": "Annuler la sélection",
+  "editor.selectedCount": "{count} sélectionné(s)",
+  "editor.deleteSelected": "Supprimer ({count})",
+  "editor.selectAllFiles": "Tout cocher",
+  "editor.deselectAllFiles": "Tout décocher",
 };
 
 type Key = keyof typeof fr;
@@ -711,7 +736,8 @@ const en: Dict = {
   "launcher.ubisoft": "Ubisoft Connect",
   "launcher.ea": "EA App",
   "launcher.battlenet": "Battle.net",
-  "launcher.other": "Other launcher",
+  "launcher.amazon": "Amazon Games",
+  "launcher.other": "No launcher / Other",
 
   // Engines
   "engine.unreal": "Unreal Engine",
@@ -760,6 +786,30 @@ const en: Dict = {
   "globalImport.failed": "Global import failed.",
   "globalImport.noGames": "No games selected to import.",
   "globalImport.safetyNote": "Safety: existing saves on this PC receive an automatic safety backup before being replaced.",
+
+  // File deletion from editor
+  "label.beforeDeleteFile": "before file deletion",
+  "editor.deleteFiles": "Delete files",
+  "editor.deleteFilesTitle": "Delete save files · {name}",
+  "editor.deleteFilesDesc": "You are about to delete these save files from your computer. The rest of your saves will stay intact.",
+  "editor.deleteFilesSummary.one": "{count} file ({size}) will be deleted:",
+  "editor.deleteFilesSummary.other": "{count} files ({size}) will be deleted:",
+  "editor.deleteFilesBackup": "Create a backup before deleting",
+  "editor.deleteFilesBackupHint": "Recommended: you will be able to restore everything from the game history.",
+  "editor.deleteFilesWarning": "Without a backup, deletion of these files is permanent and cannot be undone.",
+  "editor.deleteFilesConfirm": "Delete",
+  "editor.deleteFilesConfirmForever": "Delete permanently",
+  "editor.deleteFilesRunning": "Deleting…",
+  "editor.deleteFilesSuccess.one": "{count} save file deleted",
+  "editor.deleteFilesSuccess.other": "{count} save files deleted",
+  "editor.deleteFilesFailed": "Deletion failed",
+  "editor.deleteSinglePrompt": "Delete this save file",
+  "editor.selectMode": "Select",
+  "editor.cancelSelect": "Cancel selection",
+  "editor.selectedCount": "{count} selected",
+  "editor.deleteSelected": "Delete ({count})",
+  "editor.selectAllFiles": "Select all",
+  "editor.deselectAllFiles": "Deselect all",
 };
 
 const es: Dict = {
@@ -1082,7 +1132,8 @@ const es: Dict = {
   "launcher.ubisoft": "Ubisoft Connect",
   "launcher.ea": "EA App",
   "launcher.battlenet": "Battle.net",
-  "launcher.other": "Otro launcher",
+  "launcher.amazon": "Amazon Games",
+  "launcher.other": "Sin launcher / Otro",
 
   // Engines
   "engine.unreal": "Unreal Engine",
@@ -1131,6 +1182,30 @@ const es: Dict = {
   "globalImport.failed": "Error en la importación global.",
   "globalImport.noGames": "Ningún juego seleccionado para importar.",
   "globalImport.safetyNote": "Seguridad: las partidas existentes en esta PC reciben automáticamente una copia previa antes de ser reemplazadas.",
+
+  // File deletion from editor
+  "label.beforeDeleteFile": "antes de borrar archivo",
+  "editor.deleteFiles": "Borrar archivos",
+  "editor.deleteFilesTitle": "Borrar archivos de guardado · {name}",
+  "editor.deleteFilesDesc": "Está a punto de borrar estos archivos de guardado de su ordenador. Las demás partidas permanecerán intactas.",
+  "editor.deleteFilesSummary.one": "{count} archivo ({size}) será eliminado:",
+  "editor.deleteFilesSummary.other": "{count} archivos ({size}) serán eliminados:",
+  "editor.deleteFilesBackup": "Crear una copia de seguridad antes de borrar",
+  "editor.deleteFilesBackupHint": "Recomendado: podrá restaurar todo desde el historial del juego.",
+  "editor.deleteFilesWarning": "Sin copia de seguridad, la eliminación de estos archivos es definitiva: no se puede deshacer.",
+  "editor.deleteFilesConfirm": "Borrar",
+  "editor.deleteFilesConfirmForever": "Borrar definitivamente",
+  "editor.deleteFilesRunning": "Borrando…",
+  "editor.deleteFilesSuccess.one": "{count} archivo de guardado eliminado",
+  "editor.deleteFilesSuccess.other": "{count} archivos de guardado eliminados",
+  "editor.deleteFilesFailed": "No se pudo borrar",
+  "editor.deleteSinglePrompt": "Borrar este archivo de guardado",
+  "editor.selectMode": "Seleccionar",
+  "editor.cancelSelect": "Cancelar selección",
+  "editor.selectedCount": "{count} seleccionado(s)",
+  "editor.deleteSelected": "Borrar ({count})",
+  "editor.selectAllFiles": "Marcar todos",
+  "editor.deselectAllFiles": "Desmarcar todos",
 };
 
 const DICTS: Record<Lang, Dict> = { fr, en, es };
@@ -1230,6 +1305,8 @@ export function backupLabel(label: string): string {
       return tr("label.beforeReplace");
     case "avant-suppression":
       return tr("label.beforeDelete");
+    case "avant-suppression-fichier":
+      return tr("label.beforeDeleteFile");
     default:
       return label.replace(/-/g, " ");
   }

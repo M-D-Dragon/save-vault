@@ -50,7 +50,7 @@ fn sanitize_label(label: &str) -> String {
     let s: String = label
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
-        .take(24)
+        .take(32)
         .collect();
     let s = s.trim_matches('-').to_string();
     if s.is_empty() { "manuel".into() } else { s }
@@ -365,6 +365,100 @@ pub fn delete_save(
         return msg(format!("Suppression incomplète : {e}"));
     }
     Ok(())
+}
+
+/// Supprime un ou plusieurs fichiers de sauvegarde spécifiques d'un jeu (nettoyage d'anciens slots).
+/// Par défaut, un backup de sécurité « avant-suppression-fichier » est créé d'abord.
+/// Chaque fichier supprimé doit se trouver obligatoirement à l'intérieur du dossier de sauvegarde du jeu.
+pub fn delete_save_files(
+    root: &Path,
+    game_id: &str,
+    save_path: &Path,
+    file_paths: &[String],
+    backup_first: bool,
+    max_backups: usize,
+) -> Result<usize> {
+    game_dir(root, game_id)?; // Valide l'identifiant du jeu
+    if !save_path.is_dir() {
+        return msg("Le dossier de sauvegarde est introuvable.");
+    }
+    ensure_deletable(save_path)?;
+    if file_paths.is_empty() {
+        return Ok(0);
+    }
+
+    let canonical_save = save_path
+        .canonicalize()
+        .map_err(|_| AppError::Msg("Dossier de sauvegarde introuvable.".into()))?;
+
+    // Valider au préalable TOUS les fichiers avant de commencer toute suppression
+    let mut resolved_files: Vec<PathBuf> = Vec::with_capacity(file_paths.len());
+    for raw in file_paths {
+        let p = Path::new(raw);
+        let target = if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            save_path.join(p)
+        };
+        let canonical_file = target
+            .canonicalize()
+            .map_err(|_| AppError::Msg(format!("Fichier introuvable : {}", raw)))?;
+
+        // Sécurité stricte : le fichier doit être strictement contenu dans le dossier de sauvegarde
+        if !canonical_file.starts_with(&canonical_save) || canonical_file == canonical_save {
+            return msg("Suppression refusée : le fichier est hors du dossier de sauvegarde.");
+        }
+        if !canonical_file.is_file() {
+            return msg("Suppression refusée : la cible n'est pas un fichier.");
+        }
+        if !resolved_files.contains(&canonical_file) {
+            resolved_files.push(canonical_file);
+        }
+    }
+
+    // Backup de sécurité préalable si demandé
+    if backup_first {
+        create_backup(root, game_id, save_path, "avant-suppression-fichier", max_backups)?;
+    }
+
+    // Suppression sécurisée : renommer d'abord en .savevault_del pour détecter tout verrou actif (jeu ouvert),
+    // puis effacer.
+    let mut deleted_count = 0;
+    for file in resolved_files {
+        let parent = file
+            .parent()
+            .ok_or_else(|| AppError::Msg("Emplacement de fichier invalide.".into()))?;
+        let file_name = file
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "file".into());
+        let doomed = parent.join(format!("{file_name}.savevault_del"));
+        if doomed.exists() {
+            let _ = fs::remove_file(&doomed);
+        }
+        if let Err(e) = fs::rename(&file, &doomed) {
+            return msg(format!(
+                "Impossible de supprimer le fichier {file_name} (le jeu est-il ouvert ?) : {e}"
+            ));
+        }
+        if let Err(e) = fs::remove_file(&doomed) {
+            let _ = fs::rename(&doomed, &file); // Restauration en place si échec de suppression
+            return msg(format!("Suppression incomplète de {file_name} : {e}"));
+        }
+
+        // Si le sous-dossier parent est devenu vide et se trouve dans le dossier de sauvegarde, on le nettoie
+        if parent != canonical_save && parent.starts_with(&canonical_save) {
+            if let Ok(mut rd) = fs::read_dir(parent) {
+                if rd.next().is_none() {
+                    let _ = fs::remove_dir(parent);
+                }
+            }
+        }
+
+        deleted_count += 1;
+    }
+
+    Ok(deleted_count)
 }
 
 fn extract_zip(zip_path: &Path, dest: &Path, folder_name: &str) -> Result<()> {
@@ -1118,6 +1212,61 @@ mod tests {
         let report = restore_global_backup(&root, &archive_zip, &selected, 20).unwrap();
         assert_eq!(report.imported_games, 2);
         assert_eq!(report.skipped_games, 0);
+
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn suppression_de_fichiers_specifiques_avec_backup() {
+        let base = tmp("delete_files");
+        let root = base.join("backups");
+        let save = base.join("saves");
+        let sub = save.join("profiles");
+        fs::create_dir_all(&sub).unwrap();
+
+        let f1 = save.join("slot1.sav");
+        let f2 = save.join("slot2.sav");
+        let f10 = save.join("slot10.sav");
+        let sub_file = sub.join("user.dat");
+
+        fs::write(&f1, b"slot 1 content").unwrap();
+        fs::write(&f2, b"slot 2 content").unwrap();
+        fs::write(&f10, b"slot 10 content").unwrap();
+        fs::write(&sub_file, b"profile content").unwrap();
+
+        // Tentative malveillante / hors dossier
+        let outside = base.join("outside.txt");
+        fs::write(&outside, b"secret").unwrap();
+        assert!(delete_save_files(
+            &root,
+            "mygame",
+            &save,
+            &[outside.to_string_lossy().into()],
+            false,
+            20
+        ).is_err());
+        assert!(outside.exists(), "le fichier hors dossier est protégé");
+
+        // Suppression de slot1 et slot2 avec backup
+        let files_to_delete = vec![
+            f1.to_string_lossy().into(),
+            f2.to_string_lossy().into(),
+        ];
+        let deleted = delete_save_files(&root, "mygame", &save, &files_to_delete, true, 20).unwrap();
+        assert_eq!(deleted, 2);
+
+        // slot1 et slot2 n'existent plus
+        assert!(!f1.exists());
+        assert!(!f2.exists());
+
+        // slot10 et profile existent toujours
+        assert!(f10.exists());
+        assert!(sub_file.exists());
+
+        // Le backup automatique "avant-suppression-fichier" existe bien
+        let backups = list_backups(&root, "mygame").unwrap();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(backups[0].label, "avant-suppression-fichier");
 
         let _ = fs::remove_dir_all(base);
     }

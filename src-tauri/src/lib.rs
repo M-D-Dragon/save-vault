@@ -132,6 +132,30 @@ async fn delete_save(
     .await
 }
 
+/// Supprime un ou plusieurs fichiers de sauvegarde spécifiques (nettoyage de vieux slots).
+#[tauri::command]
+async fn delete_save_files(
+    app: tauri::AppHandle,
+    game_id: String,
+    save_path: String,
+    file_paths: Vec<String>,
+    backup_first: bool,
+    max_backups: Option<usize>,
+) -> Result<usize> {
+    let root = backups_root(&app)?;
+    blocking(move || {
+        backup::delete_save_files(
+            &root,
+            &game_id,
+            PathBuf::from(save_path).as_path(),
+            &file_paths,
+            backup_first,
+            max_backups.unwrap_or(DEFAULT_MAX_BACKUPS),
+        )
+    })
+    .await
+}
+
 #[tauri::command]
 async fn restore_backup(
     app: tauri::AppHandle,
@@ -325,6 +349,7 @@ pub fn run() {
             delete_backup,
             delete_all_backups,
             delete_save,
+            delete_save_files,
             restore_backup,
             import_save,
             export_all_games,

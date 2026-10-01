@@ -1,5 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Code, Copy, FileJson, FolderOpen, Plus, RefreshCw, Save, SaveAll, Search, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckSquare,
+  Code,
+  Copy,
+  FileJson,
+  FolderOpen,
+  ListChecks,
+  Plus,
+  RefreshCw,
+  Save,
+  SaveAll,
+  Search,
+  Sparkles,
+  Square,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { useApp } from "@/lib/store";
@@ -16,6 +32,7 @@ import { AddFieldDialog } from "@/components/editor/AddFieldDialog";
 import { PasteCodeDialog } from "@/components/editor/PasteCodeDialog";
 import { BulkActionsBar } from "@/components/editor/BulkActionsBar";
 import { FieldGroup } from "@/components/editor/FieldGroup";
+import { DeleteFilesDialog } from "@/components/editor/DeleteFilesDialog";
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
@@ -42,7 +59,7 @@ function diffLocal(a: api.Field[], b: api.Field[]): api.FieldDiff[] {
 }
 
 export default function Editor() {
-  const { games, editorGameId, openEditor, settings, backupGame } = useApp();
+  const { games, editorGameId, openEditor, settings, backupGame, rescan } = useApp();
   const { t } = useI18n();
   const game = games.find((g) => g.id === editorGameId) ?? null;
 
@@ -66,6 +83,12 @@ export default function Editor() {
   const [backupId, setBackupId] = useState("");
   const [backupDiff, setBackupDiff] = useState<api.FieldDiff[] | null>(null);
   const [comparing, setComparing] = useState(false);
+
+  // Suppression et sélection multiple de fichiers de sauvegarde
+  const [deleteFilesOpen, setDeleteFilesOpen] = useState(false);
+  const [filesToDelete, setFilesToDelete] = useState<api.EditableFile[]>([]);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedFilePaths, setSelectedFilePaths] = useState<Set<string>>(new Set());
 
   const load = useCallback(async (f: api.EditableFile) => {
     try {
@@ -92,10 +115,68 @@ export default function Editor() {
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
   useEffect(() => {
     setFile(null); setDoc(null); setRawText(""); setEdits({}); setBinEdits({}); setFiles([]); setIsPastedCode(false);
+    setFilesToDelete([]); setDeleteFilesOpen(false); setIsSelectionMode(false); setSelectedFilePaths(new Set());
     if (!game) return;
     setStandalone(null);
     api.listEditableFiles(game.savePath).then(setFiles).catch((e) => toast.error(tr("editor.readFailed"), { description: errMsg(e) }));
   }, [game]);
+
+  const handleFilesDeleted = useCallback(async () => {
+    if (!game) return;
+    try {
+      const updatedFiles = await api.listEditableFiles(game.savePath);
+      setFiles(updatedFiles);
+
+      // Si le fichier actif a été supprimé, sélectionner le premier restant ou vider l'éditeur
+      if (file && !updatedFiles.some((f) => f.path === file.path)) {
+        if (updatedFiles.length > 0) {
+          void select(updatedFiles[0]);
+        } else {
+          setFile(null);
+          setDoc(null);
+          setRawText("");
+          setEdits({});
+          setBinEdits({});
+        }
+      }
+
+      setIsSelectionMode(false);
+      setSelectedFilePaths(new Set());
+      setFilesToDelete([]);
+      void rescan();
+    } catch (e) {
+      toast.error(t("editor.readFailed"), { description: errMsg(e) });
+    }
+  }, [game, file, select, rescan, t]);
+
+  const toggleSelectFile = (filePath: string) => {
+    setSelectedFilePaths((prev) => {
+      const next = new Set(prev);
+      if (next.has(filePath)) next.delete(filePath);
+      else next.add(filePath);
+      return next;
+    });
+  };
+
+  const selectAllFiles = () => {
+    setSelectedFilePaths(new Set(files.map((f) => f.path)));
+  };
+
+  const deselectAllFiles = () => {
+    setSelectedFilePaths(new Set());
+  };
+
+  const handleOpenBulkDelete = () => {
+    const toDelete = files.filter((f) => selectedFilePaths.has(f.path));
+    if (toDelete.length === 0) return;
+    setFilesToDelete(toDelete);
+    setDeleteFilesOpen(true);
+  };
+
+  const handleSingleDelete = (f: api.EditableFile) => {
+    setFilesToDelete([f]);
+    setDeleteFilesOpen(true);
+  };
 
   // Fichier ouvert hors jeu
   useEffect(() => {
@@ -451,15 +532,148 @@ export default function Editor() {
 
       <div className="flex min-h-0 flex-1 gap-4">
         {game && (
-          <div className="glass w-64 shrink-0 space-y-1 overflow-y-auto rounded-2xl p-2">
-            {files.map((f) => (
-              <button key={f.path} onClick={() => void select(f)} className={cn("flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors", file?.path === f.path ? "bg-accent/15 text-fg" : "text-fg-soft hover:bg-ink/[0.06]")}>
-                <FileJson size={15} className="shrink-0 text-accent-soft" />
-                <span className="min-w-0 flex-1 truncate" title={f.relative}>{f.relative}</span>
-                <span className="text-[11px] text-fg-faint">{formatBytes(f.sizeBytes)}</span>
-              </button>
-            ))}
-            {files.length === 0 && <p className="p-3 text-sm text-fg-muted">{t("editor.noEditable")}</p>}
+          <div className="glass flex w-72 shrink-0 flex-col overflow-hidden rounded-2xl">
+            {/* Barre d'en-tête de la liste de fichiers */}
+            <div className="flex items-center justify-between border-b border-ink/10 px-3 py-2 text-xs">
+              {!isSelectionMode ? (
+                <>
+                  <span className="truncate font-medium text-fg-soft">
+                    {t("editor.filesEditable", { count: files.length })}
+                  </span>
+                  {files.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setIsSelectionMode(true)}
+                      className="flex items-center gap-1 rounded-md px-1.5 py-1 text-fg-muted transition-colors hover:bg-ink/[0.06] hover:text-fg"
+                      title={t("editor.selectMode")}
+                    >
+                      <ListChecks size={13} className="text-accent-soft" />
+                      <span>{t("editor.selectMode")}</span>
+                    </button>
+                  )}
+                </>
+              ) : (
+                <div className="flex w-full items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={selectAllFiles}
+                      className="text-fg-muted transition-colors hover:text-accent-soft"
+                      title={t("editor.selectAllFiles")}
+                    >
+                      <CheckSquare size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={deselectAllFiles}
+                      className="text-fg-muted transition-colors hover:text-fg"
+                      title={t("editor.deselectAllFiles")}
+                    >
+                      <Square size={14} />
+                    </button>
+                    <span className="font-medium text-accent-soft">
+                      {selectedFilePaths.size} / {files.length}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSelectionMode(false);
+                      setSelectedFilePaths(new Set());
+                    }}
+                    className="text-xs text-fg-muted transition-colors hover:text-fg"
+                  >
+                    {t("common.cancel")}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Liste scrollable des fichiers */}
+            <div className="flex-1 space-y-1 overflow-y-auto p-2">
+              {files.map((f) => {
+                const isSelected = selectedFilePaths.has(f.path);
+                const isActive = file?.path === f.path;
+
+                if (isSelectionMode) {
+                  return (
+                    <div
+                      key={f.path}
+                      onClick={() => toggleSelectFile(f.path)}
+                      className={cn(
+                        "flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors",
+                        isSelected
+                          ? "border border-accent/30 bg-accent/15 text-fg"
+                          : "border border-transparent text-fg-soft hover:bg-ink/[0.06]"
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => {}}
+                        className="pointer-events-none shrink-0 rounded border-ink/20 text-accent focus:ring-accent"
+                      />
+                      <FileJson size={14} className="shrink-0 text-accent-soft" />
+                      <span className="min-w-0 flex-1 truncate font-mono text-xs" title={f.relative}>
+                        {f.relative}
+                      </span>
+                      <span className="shrink-0 text-[10px] text-fg-faint">{formatBytes(f.sizeBytes)}</span>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={f.path}
+                    className={cn(
+                      "group flex w-full items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-left text-sm transition-colors",
+                      isActive ? "bg-accent/15 text-fg font-medium" : "text-fg-soft hover:bg-ink/[0.06]"
+                    )}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void select(f)}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left py-0.5"
+                    >
+                      <FileJson size={14} className="shrink-0 text-accent-soft" />
+                      <span className="min-w-0 flex-1 truncate font-mono text-xs" title={f.relative}>
+                        {f.relative}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-fg-faint">{formatBytes(f.sizeBytes)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSingleDelete(f);
+                      }}
+                      className="shrink-0 rounded p-1 text-fg-muted opacity-0 transition-all hover:bg-rose-500/10 hover:text-rose-500 group-hover:opacity-100"
+                      title={t("editor.deleteSinglePrompt")}
+                      aria-label={t("editor.deleteSinglePrompt")}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                );
+              })}
+              {files.length === 0 && <p className="p-3 text-sm text-fg-muted">{t("editor.noEditable")}</p>}
+            </div>
+
+            {/* Barre d'action en bas si mode sélection actif */}
+            {isSelectionMode && (
+              <div className="border-t border-ink/10 bg-well/50 p-2">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="w-full text-xs"
+                  disabled={selectedFilePaths.size === 0}
+                  onClick={handleOpenBulkDelete}
+                >
+                  <Trash2 size={13} />
+                  <span>{t("editor.deleteSelected", { count: selectedFilePaths.size })}</span>
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
@@ -655,6 +869,14 @@ export default function Editor() {
         open={pasteCodeOpen}
         onOpenChange={setPasteCodeOpen}
         onCodeLoaded={handleCodeLoaded}
+      />
+
+      <DeleteFilesDialog
+        game={game}
+        files={filesToDelete}
+        open={deleteFilesOpen}
+        onClose={() => setDeleteFilesOpen(false)}
+        onDeleted={handleFilesDeleted}
       />
     </div>
   );

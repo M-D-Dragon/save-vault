@@ -139,15 +139,16 @@ Les sous-dossiers d'un éditeur listé dans `PUBLISHERS` (KoeiTecmo, Capcom, NBG
 
 ### 5.7 Détection du Launcher & Moteur de jeu (`games.rs`)
 
-- **Launcher** : déterminé selon les indices dans le chemin et les fichiers du dossier (`detect_launcher`) :
-  - `steam` : `steamAppId` présent, chemin contenant `Steam`, compte Steam (17 chiffres `7656119...`) ou fichiers `.vdf` ;
-  - `xbox` : `AppData/Local/Packages` avec `wgs`, `Xbox`, `SystemAppData`, `Microsoft.Xbox` ;
-  - `epic` : `EpicGames`, `Epic Games` ou identifiant de compte 32 hex ;
-  - `gog` : `GOG.com`, `Galaxy`, `gog` ;
+- **Launcher** : déterminé selon les indices réels dans le chemin, les fichiers, les manifestes Epic et la bibliothèque Playnite (`detect_launcher`). **Attention** : `steamAppId` est **uniquement** un identifiant pour charger la jaquette Steam CDN — il ne doit **jamais** être utilisé pour déduire que le jeu provient de Steam :
+  - `epic` : `EpicGames`, `Epic Games`, `com.epicgames`, `EOS`, composant de chemin ou sous-dossier avec identifiant de compte Epic 32 caractères hexadécimaux (ex. *Brotato* `1734772ce4c84636b87b1222309f937c`), correspondances dans les manifestes cloud d'Epic Games Launcher (`%LOCALAPPDATA%/EpicGamesLauncher/Saved/Saves`), ou source/plugin Epic dans Playnite (`games.db`) ;
+  - `steam` : chemin sous `Steam/userdata` ou `steamapps`, identifiant de compte Steam 64 bits (17 chiffres `7656119...`), fichiers de synchronisation `.vdf` (`remotecache.vdf`, `steam_autocloud.vdf`), ou source/plugin Steam dans Playnite ;
+  - `xbox` : `AppData/Local/Packages` avec `wgs`, `Xbox`, `SystemAppData`, `Microsoft.Xbox`, ou `C:\XboxGames` ;
+  - `gog` : `GOG.com`, `Galaxy`, `goggame-*.info`, `goglog.ini`, ou source GOG dans Playnite ;
+  - `amazon` : `Amazon Games` ou source Amazon dans Playnite ;
   - `ubisoft` : `Ubisoft`, `uplay`, `savegames` ;
   - `ea` : `Electronic Arts`, `EA Games`, `Origin` ;
   - `battlenet` : `Battle.net`, `Blizzard` ;
-  - sinon `other`.
+  - sinon `other` : affiché dans l'interface comme « Sans launcher / Autre » (jeux DRM-free, indépendants, itch.io, etc.).
 - **Moteur de jeu (Game Engine)** : déterminé par `detect_engine` via arborescence, extensions et signatures magiques des fichiers sans impact de performance :
   - `unreal` : `GVAS`, `PlZ`, `PlM`, dossiers `Saved/SaveGames`, `WindowsNoEditor`, `Engine.ini` ;
   - `unity` : `AppData/LocalLow`, extension `.es3`, PlayerPrefs `.reg`, signatures NRBF (`\x00\x01\x00\x00\x00`, `Binary...`, `||...`) ;
@@ -246,6 +247,13 @@ Flux voulu (ne pas le raccourcir) :
 - **Liste des fichiers** : `EDITABLE_EXT` + détection par le contenu (`editor::sniff`) pour les extensions inconnues ou absentes. Les fichiers `*.savevault*` ne sont jamais proposés.
 - **Accès fichier** : dossier personnel, Documents / AppData / Bureau (souvent redirigés sur un autre disque), Documents publics, `ProgramData`, plus les chemins choisis par l'utilisateur (dossiers de jeux ajoutés à la main, fichier ouvert par la boîte de dialogue : commande `allow_path`). Dossiers système (`Windows`, `Program Files`, `/etc`…) **toujours** refusés.
 - `MAX_FIELDS` = 30 000 ; le front ne crée les lignes d'un groupe qu'à son ouverture (`FieldGroup`).
+- **Suppression ciblée de fichiers de sauvegarde (`delete_save_files` / `DeleteFilesDialog`)** :
+  - Permet de supprimer un ou plusieurs fichiers individuels (ex. anciens slots de sauvegarde comme `slot1`, `slot2`...) sans toucher aux sauvegardes récentes ni supprimer le dossier complet du jeu.
+  - Bouton corbeille discret au survol de chaque fichier dans la liste latérale de l'éditeur + mode de sélection groupée (« Sélectionner », « Tout cocher », « Supprimer (N) »).
+  - Validation stricte de sécurité côté backend (`canonical_file.starts_with(&canonical_save)` et interdiction de sortir du dossier de sauvegarde).
+  - Backup de sécurité automatique `avant-suppression-fichier` créé avant toute suppression (activé par défaut, désactivation explicite possible avec avertissement rouge).
+  - Renommage atomique en `*.savevault_del` avant effacement pour détecter les verrous actifs (jeu en cours d'exécution), avec restauration immédiate si échec.
+  - Nettoyage automatique des sous-dossiers devenus vides.
 
 ---
 

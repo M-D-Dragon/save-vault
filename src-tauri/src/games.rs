@@ -305,24 +305,199 @@ pub fn detect_engine(game_path: &Path, sample_files: &[PathBuf]) -> &'static str
     "custom"
 }
 
-pub fn detect_launcher(game_path: &Path, steam_app_id: Option<u32>) -> &'static str {
-    if steam_app_id.is_some() {
-        return "steam";
+/// ID de compte Steam (17 chiffres commençant par 7656119).
+pub fn is_steam_account_id(name: &str) -> bool {
+    let n = name.to_lowercase();
+    n.len() == 17 && n.starts_with("7656119") && n.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// ID de compte Epic (32 caractères hexadécimaux).
+pub fn is_epic_account_id(name: &str) -> bool {
+    let n = name.to_lowercase();
+    n.len() == 32 && n.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// ID de compte Steam (64 bits) ou Epic (32 caractères hexadécimaux).
+fn is_account_id(name: &str) -> bool {
+    is_steam_account_id(name) || is_epic_account_id(name)
+}
+
+/// Charge la base de données Playnite en mémoire si elle existe sur la machine.
+pub fn load_playnite_db() -> Option<Vec<u8>> {
+    let p = dirs::config_dir()?.join("Playnite").join("library").join("games.db");
+    fs::read(p).ok()
+}
+
+/// Scanne les manifestes cloud d'Epic Games Launcher pour identifier les dossiers de sauvegarde associés.
+pub fn load_epic_cloud_folders() -> Vec<String> {
+    let mut folders = Vec::new();
+    let Some(local_app_data) = dirs::data_local_dir() else { return folders };
+    let saves_dir = local_app_data.join("EpicGamesLauncher").join("Saved").join("Saves");
+    if !saves_dir.is_dir() {
+        return folders;
     }
+
+    let Ok(user_dirs) = fs::read_dir(&saves_dir) else { return folders };
+    for u in user_dirs.filter_map(|e| e.ok()) {
+        let Ok(game_dirs) = fs::read_dir(u.path()) else { continue };
+        for g in game_dirs.filter_map(|e| e.ok()) {
+            let cache_dir = g.path().join("CloudCache");
+            let Ok(manifests) = fs::read_dir(cache_dir) else { continue };
+            for m in manifests.filter_map(|e| e.ok()) {
+                if m.path().extension().and_then(|s| s.to_str()) == Some("manifest") {
+                    if let Ok(bytes) = fs::read(m.path()) {
+                        let text = if bytes.starts_with(&[0x78]) {
+                            let mut decoder = flate2::read::ZlibDecoder::new(&bytes[..]);
+                            let mut s = String::new();
+                            decoder.read_to_string(&mut s).ok();
+                            s
+                        } else {
+                            String::from_utf8_lossy(&bytes).into_owned()
+                        };
+                        for word in text.split_whitespace() {
+                            if word.contains("CloudSaveFolder") || word.contains('/') || word.contains('\\') {
+                                for segment in word.replace('\\', "/").split('/') {
+                                    let s = segment.trim_matches(|c: char| c == '{' || c == '}').to_lowercase();
+                                    if s.len() > 3
+                                        && s.is_ascii()
+                                        && !["appdata", "roaming", "local", "locallow", "saved", "saves", "documents"].contains(&s.as_str())
+                                        && !folders.contains(&s)
+                                    {
+                                        folders.push(s);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    folders
+}
+
+fn check_playnite_data(data: &[u8], game_name: &str) -> Option<&'static str> {
+    if game_name.trim().is_empty() {
+        return None;
+    }
+    let without_colon = game_name.replace(':', "");
+    let names: &[&str] = if without_colon != game_name {
+        &[game_name, &without_colon]
+    } else {
+        &[game_name]
+    };
+
+    for n in names {
+        let target = n.as_bytes();
+        let mut pos = 0;
+        while let Some(rel) = data[pos..].windows(target.len()).position(|w| w == target) {
+            let idx = pos + rel;
+            let start = idx.saturating_sub(1500);
+            let end = (idx + 1500).min(data.len());
+            let chunk = &data[start..end];
+
+            // Epic : SourceId Epic ou PluginId Epic
+            if chunk.windows(16).any(|w| {
+                w == [0xdf, 0x85, 0x94, 0x7f, 0x2b, 0x11, 0x30, 0x42, 0xab, 0x6a, 0x87, 0xab, 0x1a, 0x9e, 0xf1, 0x82]
+                    || w == [0x02, 0x00, 0x00, 0x00, 0xd1, 0xdb, 0xc6, 0x46, 0xb5, 0xd0, 0xb1, 0xba, 0x55, 0x9d, 0x10, 0xe4]
+            }) || chunk.windows(15).any(|w| w == b"00000002-dbd1-46") {
+                return Some("epic");
+            }
+
+            // Steam : SourceId Steam ou PluginId Steam
+            if chunk.windows(16).any(|w| {
+                w == [0xc7, 0xec, 0xc1, 0xb1, 0x8d, 0x0b, 0x12, 0x48, 0x82, 0xc0, 0x25, 0x21, 0x97, 0xea, 0x73, 0x21]
+                    || w == [0xc9, 0xdf, 0x91, 0xcb, 0x77, 0xb9, 0xbf, 0x43, 0x8e, 0x70, 0x55, 0xf4, 0x6e, 0x41, 0x0f, 0xab]
+            }) || chunk.windows(14).any(|w| w == b"cb91dfc9-b977-") {
+                return Some("steam");
+            }
+
+            // GOG
+            if chunk.windows(14).any(|w| w == b"aebe8b7c-6dc3-") {
+                return Some("gog");
+            }
+
+            // Xbox
+            if chunk.windows(14).any(|w| w == b"7e4fbb5e-2384-") {
+                return Some("xbox");
+            }
+
+            // Amazon Games
+            if chunk.windows(16).any(|w| {
+                w == [0xe6, 0x38, 0xaa, 0x54, 0x25, 0xa7, 0x1d, 0x48, 0x8c, 0xe9, 0x09, 0x13, 0xf6, 0x6d, 0x7b, 0xab]
+            }) || chunk.windows(14).any(|w| w == b"e6aad2c9-6e06-") {
+                return Some("amazon");
+            }
+
+            // Ubisoft
+            if chunk.windows(14).any(|w| w == b"c2f038e5-8b92-") {
+                return Some("ubisoft");
+            }
+
+            // EA
+            if chunk.windows(14).any(|w| w == b"85dd7072-a60f-") {
+                return Some("ea");
+            }
+
+            pos = idx + target.len();
+        }
+    }
+    None
+}
+
+/// Détermine le launcher d'un jeu PC avec inspection approfondie.
+#[allow(dead_code)]
+pub fn detect_launcher(game_path: &Path, game_name: &str) -> &'static str {
+    let playnite_db = load_playnite_db();
+    let epic_cloud_folders = load_epic_cloud_folders();
+    detect_launcher_with_cache(game_path, game_name, playnite_db.as_deref(), Some(&epic_cloud_folders))
+}
+
+pub fn detect_launcher_with_cache(
+    game_path: &Path,
+    game_name: &str,
+    playnite_db: Option<&[u8]>,
+    epic_cloud_folders: Option<&[String]>,
+) -> &'static str {
     let lower_path = game_path.to_string_lossy().to_lowercase();
-    if lower_path.contains("steam") || lower_path.contains("7656119") {
-        return "steam";
-    }
+
+    // 1. Xbox PC / Microsoft Store / Game Pass
     if (lower_path.contains("packages") && (lower_path.contains("wgs") || lower_path.contains("microsoft") || lower_path.contains("xbox")))
-        || lower_path.contains("xbox")
+        || lower_path.contains("xboxgames")
         || lower_path.contains("gamingpass")
         || lower_path.contains("gamingservices")
     {
         return "xbox";
     }
-    if lower_path.contains("epic games") || lower_path.contains("epicgames") {
+
+    // 2. Epic Games direct dans le chemin ou compte 32 hex
+    if lower_path.contains("epic games")
+        || lower_path.contains("epicgames")
+        || lower_path.contains("com.epicgames")
+        || lower_path.contains("eos")
+    {
         return "epic";
     }
+
+    for comp in game_path.components() {
+        let s = comp.as_os_str().to_string_lossy();
+        if is_epic_account_id(&s) {
+            return "epic";
+        }
+        if is_steam_account_id(&s) {
+            return "steam";
+        }
+    }
+
+    // 3. Steam direct dans le chemin
+    if lower_path.contains("steam/userdata")
+        || lower_path.contains("steam\\userdata")
+        || lower_path.contains("steamapps")
+    {
+        return "steam";
+    }
+
+    // 4. Autres launchers par arborescence
     if lower_path.contains("gog.com") || lower_path.contains("gog games") || lower_path.contains("galaxy") {
         return "gog";
     }
@@ -335,23 +510,42 @@ pub fn detect_launcher(game_path: &Path, steam_app_id: Option<u32>) -> &'static 
     if lower_path.contains("battle.net") || lower_path.contains("blizzard") {
         return "battlenet";
     }
+    if lower_path.contains("amazon games") {
+        return "amazon";
+    }
 
-    // Analyse rapide des noms de fichiers dans le dossier
+    // 5. Fichiers et dossiers enfants directs
     if let Ok(rd) = fs::read_dir(game_path) {
         for entry in rd.filter_map(|e| e.ok()) {
             let name = entry.file_name().to_string_lossy().to_lowercase();
-            if name.contains("steam") || name.ends_with(".vdf") {
+            if name.ends_with(".vdf") || is_steam_account_id(&name) {
                 return "steam";
             }
-            if name.contains("epic") || is_account_id(&name) {
+            if is_epic_account_id(&name) || name.contains("epic") {
                 return "epic";
             }
-            if name.contains("gog") {
+            if name.contains("gog") || name.ends_with(".gog") {
                 return "gog";
             }
             if name.contains("uplay") || name.contains("ubisoft") {
                 return "ubisoft";
             }
+        }
+    }
+
+    // 6. Dossiers synchronisés par Epic Games Launcher Cloud
+    if let Some(folders) = epic_cloud_folders {
+        for kw in folders {
+            if lower_path.contains(kw) {
+                return "epic";
+            }
+        }
+    }
+
+    // 7. Base de données Playnite (si présente sur le système)
+    if let Some(data) = playnite_db {
+        if let Some(launcher) = check_playnite_data(data, game_name) {
+            return launcher;
         }
     }
 
@@ -392,15 +586,12 @@ fn is_ignored(p: &Path) -> bool {
         || IGNORED.contains(&n.as_str())
 }
 
-/// ID de compte Steam (64 bits) ou Epic (32 caractères hexadécimaux).
-fn is_account_id(name: &str) -> bool {
-    let n = name.to_lowercase();
-    (n.len() == 17 && n.starts_with("7656119") && n.bytes().all(|b| b.is_ascii_digit()))
-        || (n.len() == 32 && n.bytes().all(|b| b.is_ascii_hexdigit()))
-}
-
 /// Extrait un App ID Steam d'un chemin (ex. Steam/userdata/<compte>/<appid>).
 fn extract_steam_app_id(path: &Path) -> Option<u32> {
+    let lower = path.to_string_lossy().to_lowercase();
+    if !lower.contains("steam") && !lower.contains("userdata") {
+        return None;
+    }
     for comp in path.components() {
         let s = comp.as_os_str().to_string_lossy();
         if let Ok(id) = s.parse::<u32>() {
@@ -679,6 +870,8 @@ struct Entry {
 fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<DetectedGame> {
     let mut entries: Vec<Entry> = Vec::new();
     let mut claimed: Vec<PathBuf> = Vec::new();
+    let playnite_db = load_playnite_db();
+    let epic_cloud_folders = load_epic_cloud_folders();
 
     // 1) Jeux connus
     for g in db {
@@ -691,7 +884,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 if st.files > 0 {
                     claimed.push(p.clone());
                     let steam_app_id = g.steam_app_id.or_else(|| extract_steam_app_id(&p));
-                    let launcher = detect_launcher(&p, steam_app_id).to_string();
+                    let launcher = detect_launcher_with_cache(&p, &g.name, playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
                     let engine = detect_engine(&p, &st.sample_files).to_string();
                     entries.push(Entry {
                         id_base: g.name.clone(),
@@ -725,7 +918,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
         let steam_app_id = extract_steam_app_id(&p)
             .or_else(|| find_known_steam_app_id(db, &id_base))
             .or_else(|| find_known_steam_app_id(db, &friendly_name(&p)));
-        let launcher = detect_launcher(&p, steam_app_id).to_string();
+        let launcher = detect_launcher_with_cache(&p, &friendly_name(&p), playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
         let engine = detect_engine(&p, &st.sample_files).to_string();
         entries.push(Entry {
             name: friendly_name(&p),
@@ -753,7 +946,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
             claimed.push(c.path.clone());
             let steam_app_id = extract_steam_app_id(&c.path)
                 .or_else(|| find_known_steam_app_id(db, &c.name));
-            let launcher = detect_launcher(&c.path, steam_app_id).to_string();
+            let launcher = detect_launcher_with_cache(&c.path, &c.name, playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
             let engine = detect_engine(&c.path, &st.sample_files).to_string();
             entries.push(Entry {
                 id_base: c.name.clone(),
@@ -954,22 +1147,34 @@ mod tests {
     #[test]
     fn detection_launcher_et_engine() {
         let p_steam: PathBuf = ["Steam", "userdata", "12345", "100", "remote"].iter().collect();
-        assert_eq!(detect_launcher(&p_steam, Some(100)), "steam");
+        assert_eq!(detect_launcher(&p_steam, "Jeu Steam"), "steam");
+
+        let p_steam_id: PathBuf = ["Marvel's Spider-Man Remastered", "76561199859097845"].iter().collect();
+        assert_eq!(detect_launcher(&p_steam_id, "Marvel's Spider-Man Remastered"), "steam");
 
         let p_xbox: PathBuf = ["AppData", "Local", "Packages", "Microsoft.XboxApp_8wekyb3d8bbwe", "SystemAppData", "wgs"].iter().collect();
-        assert_eq!(detect_launcher(&p_xbox, None), "xbox");
+        assert_eq!(detect_launcher(&p_xbox, "Jeu Xbox"), "xbox");
 
         let p_epic: PathBuf = ["AppData", "Local", "EpicGamesLauncher", "Saved"].iter().collect();
-        assert_eq!(detect_launcher(&p_epic, None), "epic");
+        assert_eq!(detect_launcher(&p_epic, "Jeu Epic"), "epic");
+
+        let p_epic_acc: PathBuf = ["AppData", "Roaming", "Brotato", "1734772ce4c84636b87b1222309f937c"].iter().collect();
+        assert_eq!(detect_launcher(&p_epic_acc, "Brotato"), "epic");
 
         let p_gog: PathBuf = ["Galaxy", "Games", "MyGame"].iter().collect();
-        assert_eq!(detect_launcher(&p_gog, None), "gog");
+        assert_eq!(detect_launcher(&p_gog, "Jeu GOG"), "gog");
 
         let p_ubisoft: PathBuf = ["Ubisoft Game Launcher", "savegames", "1234"].iter().collect();
-        assert_eq!(detect_launcher(&p_ubisoft, None), "ubisoft");
+        assert_eq!(detect_launcher(&p_ubisoft, "Jeu Ubisoft"), "ubisoft");
 
         let p_ea: PathBuf = ["Electronic Arts", "The Sims 4"].iter().collect();
-        assert_eq!(detect_launcher(&p_ea, None), "ea");
+        assert_eq!(detect_launcher(&p_ea, "The Sims 4"), "ea");
+
+        let p_other: PathBuf = ["Documents", "The Wind Road"].iter().collect();
+        assert_eq!(detect_launcher(&p_other, "The Wind Road"), "other");
+
+        let p_standalone: PathBuf = ["AppData", "LocalLow", "Brave At Night", "Yes, Your Grace"].iter().collect();
+        assert_eq!(detect_launcher(&p_standalone, "Yes, Your Grace"), "other");
 
         // Test moteurs
         let ue_path: PathBuf = ["AppData", "Local", "MyGame", "Saved", "SaveGames"].iter().collect();

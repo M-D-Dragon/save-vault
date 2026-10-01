@@ -183,6 +183,7 @@ const demo: Record<string, unknown> = {
   create_backup: { id: "20260929-120000_manuel.zip", path: "", gameId: "x", label: "manuel", createdAt: now, sizeBytes: 1_200_000 },
   list_backups: [],
   delete_save: null,
+  delete_save_files: 1,
   delete_all_backups: 0,
   list_editable_files: [{ path: "demo/save.json", relative: "slot1/save.json", format: "json", sizeBytes: 4200, modified: now }],
   read_save_file: demoDoc,
@@ -219,6 +220,20 @@ export const deleteSave = (game: DetectedGame, backupFirst: boolean, maxBackups:
     gameName: game.name,
     source: game.source,
     savePath: game.savePath,
+    backupFirst,
+    maxBackups,
+  });
+/** Supprime un ou plusieurs fichiers de sauvegarde spécifiques (ex. vieux slots). */
+export const deleteSaveFiles = (
+  game: DetectedGame,
+  filePaths: string[],
+  backupFirst: boolean,
+  maxBackups: number,
+) =>
+  call<number>("delete_save_files", {
+    gameId: game.id,
+    savePath: game.savePath,
+    filePaths,
     backupFirst,
     maxBackups,
   });
