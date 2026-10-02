@@ -1124,8 +1124,8 @@
   {
     "name": "The Wind Road",
     "paths": [
-      "{Documents}/The Wind Road",
-      "{LocalLow}/JIAYUAN/The Wind Road"
+      "{LocalLow}/JIAYUAN/The Wind Road",
+      "{Documents}/The Wind Road"
     ],
     "steamAppId": 1264670
   },

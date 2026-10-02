@@ -1372,4 +1372,15 @@ mod tests {
         let _ = fs::remove_dir_all(&p1);
         let _ = fs::remove_dir_all(&p2);
     }
+
+    #[test]
+    fn test_the_wind_road_unique() {
+        let games = super::scan(&[]).unwrap();
+        let wr: Vec<_> = games.iter().filter(|g| g.name.contains("The Wind Road")).collect();
+        if !wr.is_empty() {
+            assert_eq!(wr.len(), 1, "The Wind Road ne doit apparaître qu'une seule fois");
+            assert!(wr[0].save_path.contains("AppData") && wr[0].save_path.contains("LocalLow"),
+                "The Wind Road doit pointer sur sa vraie sauvegarde dans LocalLow: {}", wr[0].save_path);
+        }
+    }
 }
