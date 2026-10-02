@@ -24,16 +24,16 @@ const KNOWN_DB: &str = include_str!("../known_games.json");
 
 /// Extensions qui prouvent, à elles seules, une sauvegarde de jeu.
 const SAVE_EXT: &[&str] = &[
-    "sav", "save", "sl2", "ess", "fos", "rsav", "sr", "savegame", "zsav", "rpgsave", "rmmzsave", "es3",
+    "sav", "save", "sl2", "ess", "fos", "rsav", "sr", "savegame", "zsav", "rpgsave", "rmmzsave", "es3", "st", "set",
 ];
 /// Extensions plus ambiguës : acceptées seulement dans les dossiers 100 % jeux (Saved Games, LocalLow).
-const WEAK_EXT: &[&str] = &["dat", "profile"];
+const WEAK_EXT: &[&str] = &["dat", "profile", "cache"];
 /// Extensions que l'éditeur sait lire/écrire. Le contenu décide du format réel (voir `editor::parse`) ;
 /// les fichiers d'une autre extension sont repérés par leur contenu (`editor::sniff`).
 pub const EDITABLE_EXT: &[&str] = &[
     "json", "ini", "cfg", "conf", "sav", "save", "dat", "bin", "bytes", "nrbf", "gd", "rpgsave", "rmmzsave", "es3", "nson",
     "sol", "gz", "zlib", "b64", "base64", "lzstring", "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
-    "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2",
+    "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2", "st", "set", "cache",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
 pub const NOT_SAVE_EXT: &[&str] = &[
@@ -66,7 +66,7 @@ const IGNORED: &[&str] = &[
     "crashdumps", "windowspowershell", "powershell", "custom office templates", "outlook files",
     "onenote notebooks", "sound recordings", "screenshots", "screenshot", "captures", "downloads", "desktop",
     "pip", "python", "docker", "target", "dist", "build", "venv", "__pycache__", "unreal projects",
-    "isolatedstorage", "isolated storage", "user data", "chrome", "chromium",
+    "isolatedstorage", "isolated storage", "user data", "chrome", "chromium", "chenxiang",
 ];
 /// Éditeurs dont les sous-dossiers de Documents sont presque toujours des jeux (comparés sans espaces ni casse).
 const PUBLISHERS: &[&str] = &[
@@ -187,6 +187,7 @@ fn expand_all(template: &str) -> Vec<PathBuf> {
         "ProgramData" => std::env::var_os("ProgramData")
             .map(PathBuf::from)
             .or_else(|| Some(PathBuf::from(r"C:\ProgramData"))),
+        "PublicDocuments" => dirs::public_dir().map(|p| p.join("Documents")),
         "Steam" => find_steam_dir(),
         _ => None,
     };
@@ -671,14 +672,6 @@ fn find_known_steam_app_id(db: &[KnownGame], name: &str) -> Option<u32> {
             }
         }
     }
-    for g in db {
-        let g_norm = norm_key(&g.name);
-        if !g_norm.is_empty() && (target.starts_with(&g_norm) || g_norm.starts_with(&target)) {
-            if let Some(id) = g.steam_app_id {
-                return Some(id);
-            }
-        }
-    }
     None
 }
 
@@ -747,6 +740,21 @@ fn split_name(fname: &str) -> (&str, &str) {
     }
 }
 
+/// Détermine si un fichier texte ou log est en réalité une sauvegarde ou des statistiques (ex. Cube Runner Stats.txt).
+fn is_save_or_stat_file(stem: &str, ext: &str) -> bool {
+    if ext == "txt" || ext == "log" {
+        let s = stem.to_lowercase();
+        return s.contains("stat")
+            || s.contains("save")
+            || s.contains("prog")
+            || s.contains("score")
+            || s.contains("data")
+            || s.contains("player")
+            || s.contains("item");
+    }
+    false
+}
+
 /// Ce dossier contient-il (directement) des fichiers de sauvegarde ?
 fn dir_has_evidence(dir: &Path, root: &Root) -> bool {
     let name = lower_name(dir);
@@ -761,8 +769,8 @@ fn dir_has_evidence(dir: &Path, root: &Root) -> bool {
         if SAVE_EXT.contains(&ext) || (root.weak_ok && WEAK_EXT.contains(&ext)) {
             return true;
         }
-        let noise = NOT_SAVE_EXT.contains(&ext);
-        if !root.strict && !noise && (stem.contains("save") || stem.starts_with("slot")) {
+        let noise = NOT_SAVE_EXT.contains(&ext) && !is_save_or_stat_file(stem, ext);
+        if !root.strict && !noise && (stem.contains("save") || stem.starts_with("slot") || stem.contains("stat")) {
             return true;
         }
         if !noise && !CONFIG_EXT.contains(&ext) {
@@ -802,8 +810,9 @@ fn has_content(dir: &Path, depth: usize) -> bool {
         .take(500)
         .any(|e| {
             let f = e.file_name().to_string_lossy().to_lowercase();
-            let (_, ext) = split_name(&f);
-            !NOT_SAVE_EXT.contains(&ext) && !CONFIG_EXT.contains(&ext)
+            let (stem, ext) = split_name(&f);
+            let is_noise = NOT_SAVE_EXT.contains(&ext) && !is_save_or_stat_file(stem, ext);
+            !is_noise && !CONFIG_EXT.contains(&ext)
         })
 }
 
@@ -997,10 +1006,14 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 continue;
             }
             claimed.push(c.path.clone());
-            let steam_app_id = extract_steam_app_id(&c.path)
-                .or_else(|| find_known_steam_app_id(db, &c.name));
-            let launcher = detect_launcher_with_cache(&c.path, &c.name, playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
             let engine = detect_engine(&c.path, &st.sample_files).to_string();
+            let steam_app_id = if engine == "renpy" {
+                None
+            } else {
+                extract_steam_app_id(&c.path)
+                    .or_else(|| find_known_steam_app_id(db, &c.name))
+            };
+            let launcher = detect_launcher_with_cache(&c.path, &c.name, playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
             entries.push(Entry {
                 id_base: c.name.clone(),
                 name: c.name,
@@ -1196,6 +1209,7 @@ mod tests {
         assert_eq!(find_known_steam_app_id(&db, "eldenring"), Some(1245620));
         assert_eq!(find_known_steam_app_id(&db, "WarmSnow"), Some(1296830));
         assert_eq!(find_known_steam_app_id(&db, "Yes Your Grace"), Some(1115690));
+        assert_eq!(find_known_steam_app_id(&db, "Agency-1643047951"), None);
         assert_eq!(find_known_steam_app_id(&db, "JeuTotalementInconnu123"), None);
     }
 
@@ -1382,5 +1396,52 @@ mod tests {
             assert!(wr[0].save_path.contains("AppData") && wr[0].save_path.contains("LocalLow"),
                 "The Wind Road doit pointer sur sa vraie sauvegarde dans LocalLow: {}", wr[0].save_path);
         }
+    }
+
+    #[test]
+    fn test_known_games_coverage() {
+        let db = PARSED_KNOWN_DB.get_or_init(|| serde_json::from_str(KNOWN_DB).unwrap_or_default());
+        assert!(db.len() >= 40_000, "La base des jeux connus doit contenir plus de 40 000 jeux (actuellement {})", db.len());
+        assert!(db.iter().any(|g| g.name == "Spider-Man: Web of Shadows"), "Spider-Man: Web of Shadows doit être présent");
+        assert!(db.iter().any(|g| g.name == "Troublemaker"), "Troublemaker doit être présent");
+        assert!(db.iter().any(|g| g.name == "Rotatex"), "Rotatex doit être présent");
+        assert!(db.iter().any(|g| g.name == "Cube Runner"), "Cube Runner doit être présent");
+        assert!(db.iter().any(|g| g.name.contains("Tale of Immortal")), "Tale of Immortal doit être présent");
+        assert!(db.iter().any(|g| g.name.contains("Bloody Spell")), "Bloody Spell doit être présent");
+        assert!(!db.iter().any(|g| g.name == "Lotus Lantern: Rescue Mother"), "Lotus Lantern: Rescue Mother ne doit pas être présent");
+    }
+
+    #[test]
+    fn test_user_requested_games() {
+        let games = super::scan(&[]).unwrap();
+        // Rotatex
+        let rotatex: Vec<_> = games.iter().filter(|g| g.name.to_lowercase().contains("rotatex")).collect();
+        if !rotatex.is_empty() {
+            assert_eq!(rotatex[0].steam_app_id, Some(1069270));
+            assert!(rotatex[0].save_path.to_lowercase().contains("rotatex"));
+        }
+
+        // Cube Runner
+        let cube_runner: Vec<_> = games.iter().filter(|g| g.name.to_lowercase() == "cube runner").collect();
+        if !cube_runner.is_empty() {
+            assert_eq!(cube_runner[0].steam_app_id, Some(567280));
+            assert!(cube_runner[0].save_path.to_lowercase().contains("cube runner"));
+        }
+
+        // Tale of Immortal
+        let toi: Vec<_> = games.iter().filter(|g| g.name.contains("Tale of Immortal") || g.name.contains("鬼谷八荒")).collect();
+        if !toi.is_empty() {
+            assert_eq!(toi[0].steam_app_id, Some(1468810));
+        }
+
+        // Botanicula
+        let botanicula: Vec<_> = games.iter().filter(|g| g.name.to_lowercase() == "botanicula").collect();
+        assert!(!botanicula.is_empty(), "Botanicula doit être détecté");
+        assert_eq!(botanicula[0].steam_app_id, Some(207690));
+        assert!(botanicula[0].save_path.to_lowercase().contains("botanicula"), "Botanicula doit pointer sur son dossier de sauvegarde: {}", botanicula[0].save_path);
+
+        // Lotus Lantern / ChenXiang must NEVER be detected
+        let lotus: Vec<_> = games.iter().filter(|g| g.name.to_lowercase().contains("lotus lantern") || g.save_path.to_lowercase().contains("chenxiang")).collect();
+        assert!(lotus.is_empty(), "Lotus Lantern ou ChenXiang ne doit jamais être détecté");
     }
 }

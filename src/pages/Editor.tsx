@@ -523,7 +523,7 @@ export default function Editor() {
           <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
             {editable.map((g) => (
               <button key={g.id} onClick={() => openEditor(g.id)} className="glass flex items-center gap-3 rounded-2xl p-3 text-left transition-colors hover:border-accent/50">
-                <Cover name={g.name} steamAppId={g.steamAppId} className="h-12 w-12 shrink-0 rounded-xl [&_span]:text-lg" />
+                <Cover name={g.name} steamAppId={g.steamAppId} engine={g.engine} className="h-12 w-12 shrink-0 rounded-xl [&_span]:text-lg" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{g.name}</p>
                   <p className="text-xs text-fg-muted">{t("editor.filesEditable", { count: g.editableCount })}</p>
@@ -561,7 +561,7 @@ export default function Editor() {
       <header className="mb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex items-center gap-2.5 sm:gap-3 mr-auto min-w-[180px]">
           {game ? (
-            <Cover name={game.name} steamAppId={game.steamAppId} className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl [&_span]:text-base shrink-0" />
+            <Cover name={game.name} steamAppId={game.steamAppId} engine={game.engine} className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl [&_span]:text-base shrink-0" />
           ) : (
             <div className="grid h-10 w-10 sm:h-11 sm:w-11 place-items-center rounded-xl bg-accent/15 text-accent-soft shrink-0">
               {isPastedCode ? <Code size={18} /> : <FileJson size={18} />}

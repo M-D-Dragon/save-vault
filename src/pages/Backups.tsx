@@ -571,6 +571,7 @@ export default function Backups() {
                       <Cover
                         name={game.name}
                         steamAppId={game.steamAppId}
+                        engine={game.engine}
                         className="h-12 w-12 shrink-0 rounded-lg"
                       />
 
@@ -780,6 +781,7 @@ export default function Backups() {
                         <Cover
                           name={game.name}
                           steamAppId={game.steamAppId}
+                          engine={game.engine}
                           className="h-10 w-10 shrink-0 rounded-lg"
                         />
                       )}

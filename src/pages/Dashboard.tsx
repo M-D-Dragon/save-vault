@@ -83,6 +83,7 @@ export default function Dashboard() {
               <Cover
                 name={last.name}
                 steamAppId={last.steamAppId}
+                engine={last.engine}
                 className="h-full w-full transition-transform duration-500 group-hover:scale-105"
               />
             </div>
@@ -123,7 +124,7 @@ export default function Dashboard() {
           <div className="glass divide-y divide-ink/5 rounded-2xl">
             {recent.slice(1, 6).map((g) => (
               <div key={g.id} className="flex items-center gap-4 px-4 py-3">
-                <Cover name={g.name} steamAppId={g.steamAppId} className="h-10 w-10 shrink-0 rounded-lg [&_span]:text-sm" />
+                <Cover name={g.name} steamAppId={g.steamAppId} engine={g.engine} className="h-10 w-10 shrink-0 rounded-lg [&_span]:text-sm" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-sm font-medium">{g.name}</p>

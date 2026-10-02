@@ -19,17 +19,19 @@ const SOURCE_KEY: Record<GameSource, TKey> = {
 export function Cover({
   name,
   steamAppId,
+  engine,
   className = "",
   showGradient = false,
 }: {
   name: string;
   steamAppId?: number | null;
+  engine?: string;
   className?: string;
   showGradient?: boolean;
 }) {
   const { resolved } = useTheme();
   const light = resolved === "light";
-  const { coverUrl, fallbackUrl } = useSteamCoverUrls(name, steamAppId);
+  const { coverUrl, fallbackUrl } = useSteamCoverUrls(name, steamAppId, engine);
   const [src, setSrc] = useState<string | null>(coverUrl);
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -65,6 +67,7 @@ export function Cover({
           onError={handleImgError}
           loading="lazy"
           decoding="async"
+          referrerPolicy="no-referrer"
         />
         {showGradient && (
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-surface via-surface/60 to-transparent" />
@@ -160,6 +163,7 @@ export const GameCard = memo(function GameCard({
             <Cover
               name={game.name}
               steamAppId={game.steamAppId}
+              engine={game.engine}
               className={`h-full w-full ${missing ? "opacity-60 grayscale" : ""}`}
             />
           </div>
@@ -275,6 +279,7 @@ export const GameCard = memo(function GameCard({
         <Cover
           name={game.name}
           steamAppId={game.steamAppId}
+          engine={game.engine}
           className={`h-full w-full ${missing ? "opacity-60 grayscale" : ""}`}
         />
         <span

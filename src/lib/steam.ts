@@ -24,6 +24,30 @@ const COMMON_ALIASES: Record<string, number> = {
   "attack on titan2 aot2": 601050,
   "attack on titan 2 - a.o.t.2": 601050,
   "fairy tail 2": 3002850,
+  "upgun": 1575840,
+  "troublemaker": 1498740,
+  "rotatex": 1069270,
+  "cube runner": 567280,
+  "cuberunner": 567280,
+  "tale of immortal": 1468810,
+  "鬼谷八荒": 1468810,
+  "guigubahuang": 1468810,
+  "鬼谷八荒 tale of immortal": 1468810,
+  "bloody spell": 992300,
+  "bloodyspell": 992300,
+  "嗜血印": 992300,
+  "嗜血印 bloody spell": 992300,
+  "shixue": 992300,
+  "immortal life": 1201230,
+  "wizardry variants daphne": 2379740,
+  "adventure capitalist": 346900,
+  "adventurecapitalist": 346900,
+  "adcap": 346900,
+  "gujian3": 994280,
+  "gujian 3": 994280,
+  "古剑奇谭三": 994280,
+  "古剑奇谭三 (gujian3)": 994280,
+  "古剑奇谭三(gujian3)": 994280,
   "marvel's spider-man remastered": 1817070,
   "marvel's spider-man miles morales": 1817190,
   "spider-man miles morales": 1817190,
@@ -134,50 +158,62 @@ function runNextSearch() {
   }
 }
 
-/** Recherche Steam multi-sources : Store Search officiel puis recherche communautaire floue. */
+function isLikelyRenPyOrGeneratedName(name: string): boolean {
+  const norm = cleanGameName(name).toLowerCase();
+  if (/-\d{6,}/.test(norm)) return true;
+  if (/^(?:rio_?test|test_?0|lose_\d|step-)/i.test(norm)) return true;
+  return false;
+}
+
+function isStrictTitleMatch(query: string, resultTitle: string): boolean {
+  const q = query.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const r = resultTitle.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!q || !r) return false;
+  if (q === r) return true;
+  if (q.includes(r) || r.includes(q)) {
+    const ratio = Math.min(q.length, r.length) / Math.max(q.length, r.length);
+    return ratio >= 0.8;
+  }
+  return false;
+}
+
+/** Recherche Steam multi-sources : Store Search officiel puis recherche communautaire avec vérification stricte. */
 async function searchSteamAppIdRaw(cleanName: string): Promise<number | null> {
+  if (isLikelyRenPyOrGeneratedName(cleanName)) {
+    return null;
+  }
+
   // 1. Recherche officielle Steam Store API
   try {
     const res = await fetch(`https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(cleanName)}&l=english&cc=US`);
     if (res.ok) {
-      const data: { total?: number; items?: Array<{ id: number }> } = await res.json();
+      const data: { total?: number; items?: Array<{ id: number; name?: string }> } = await res.json();
       if (data && data.total && data.items && data.items.length > 0) {
-        return data.items[0].id;
+        const top = data.items[0];
+        if (top && top.name && isStrictTitleMatch(cleanName, top.name)) {
+          return top.id;
+        }
       }
     }
   } catch {
     // Continue vers le repli
   }
 
-  // 2. Recherche tolérante Steam Community SearchApps
+  // 2. Recherche Steam Community SearchApps
   try {
     const res = await fetch(`https://steamcommunity.com/actions/SearchApps/${encodeURIComponent(cleanName)}`);
     if (res.ok) {
-      const items: Array<{ appid: string }> = await res.json();
+      const items: Array<{ appid: string; name?: string }> = await res.json();
       if (Array.isArray(items) && items.length > 0 && items[0].appid) {
-        const id = parseInt(items[0].appid, 10);
-        if (Number.isFinite(id) && id > 0) return id;
-      }
-    }
-  } catch {
-    // Continue vers le repli sur mot principal
-  }
-
-  // 3. Repli sur le premier mot significatif (ex: "Bramble TMK" -> "Bramble")
-  const firstWord = cleanName.split(/\s+/)[0];
-  if (firstWord && firstWord.length > 3 && firstWord.toLowerCase() !== cleanName.toLowerCase()) {
-    try {
-      const res = await fetch(`https://steamcommunity.com/actions/SearchApps/${encodeURIComponent(firstWord)}`);
-      if (res.ok) {
-        const items: Array<{ appid: string }> = await res.json();
-        if (Array.isArray(items) && items.length > 0 && items[0].appid) {
-          const id = parseInt(items[0].appid, 10);
+        const top = items[0];
+        if (top.name && isStrictTitleMatch(cleanName, top.name)) {
+          const id = parseInt(top.appid, 10);
           if (Number.isFinite(id) && id > 0) return id;
         }
       }
-    } catch {
-      // Échec complet
     }
+  } catch {
+    // Échec complet
   }
 
   return null;
@@ -207,11 +243,49 @@ function searchSteamAppId(cleanName: string): Promise<number | null> {
   return promise;
 }
 
-export function useSteamCoverUrls(gameName: string, steamAppId?: number | null) {
+/** Jaquettes personnalisées pour les jeux non-Steam ou delistés (ex: Spider-Man: Web of Shadows). */
+const CUSTOM_COVERS: Record<string, { coverUrl: string; fallbackUrl?: string }> = {
+  "spider-man: web of shadows": {
+    coverUrl: "/covers/spiderman-web-of-shadows.jpg",
+    fallbackUrl: "https://upload.wikimedia.org/wikipedia/en/4/48/Web_of_shadows_boxart.jpg",
+  },
+  "spider-man web of shadows": {
+    coverUrl: "/covers/spiderman-web-of-shadows.jpg",
+    fallbackUrl: "https://upload.wikimedia.org/wikipedia/en/4/48/Web_of_shadows_boxart.jpg",
+  },
+  "spiderman web of shadows": {
+    coverUrl: "/covers/spiderman-web-of-shadows.jpg",
+    fallbackUrl: "https://upload.wikimedia.org/wikipedia/en/4/48/Web_of_shadows_boxart.jpg",
+  },
+};
+
+function findCustomCover(gameName: string): { coverUrl: string; fallbackUrl: string | null } | null {
+  const norm = cleanGameName(gameName).toLowerCase();
+  if (CUSTOM_COVERS[norm]) {
+    const c = CUSTOM_COVERS[norm];
+    return { coverUrl: c.coverUrl, fallbackUrl: c.fallbackUrl || c.coverUrl };
+  }
+  const alphanumericOnly = norm.replace(/[^a-z0-9]/g, "");
+  for (const [k, v] of Object.entries(CUSTOM_COVERS)) {
+    if (k.replace(/[^a-z0-9]/g, "") === alphanumericOnly) {
+      return { coverUrl: v.coverUrl, fallbackUrl: v.fallbackUrl || v.coverUrl };
+    }
+  }
+  return null;
+}
+
+export function useSteamCoverUrls(gameName: string, steamAppId?: number | null, engine?: string) {
+  const isRenPy = engine === "renpy" || isLikelyRenPyOrGeneratedName(gameName);
+
   const [urls, setUrls] = useState<{ coverUrl: string | null; fallbackUrl: string | null }>(() => {
+    const custom = findCustomCover(gameName);
+    if (custom) return custom;
     const id = steamAppId || findAliasAppId(gameName);
     if (id) {
       return { coverUrl: getSteamCapsuleUrl(id), fallbackUrl: getSteamHeaderUrl(id) };
+    }
+    if (isRenPy) {
+      return { coverUrl: null, fallbackUrl: null };
     }
     const cached = getCachedApps()[gameName.toLowerCase().trim()];
     if (typeof cached === "number") {
@@ -221,6 +295,11 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null) 
   });
 
   useEffect(() => {
+    const custom = findCustomCover(gameName);
+    if (custom) {
+      setUrls(custom);
+      return;
+    }
     const key = gameName.toLowerCase().trim();
     const directId = steamAppId || findAliasAppId(gameName);
     if (directId) {
@@ -228,6 +307,12 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null) 
       setUrls({ coverUrl: getSteamCapsuleUrl(directId), fallbackUrl: getSteamHeaderUrl(directId) });
       return;
     }
+
+    if (isRenPy) {
+      setUrls({ coverUrl: null, fallbackUrl: null });
+      return;
+    }
+
     const cached = getCachedApps();
     if (typeof cached[key] === "number") {
       const id = cached[key]!;
@@ -256,12 +341,12 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null) 
     return () => {
       active = false;
     };
-  }, [gameName, steamAppId]);
+  }, [gameName, steamAppId, isRenPy]);
 
   return urls;
 }
 
-export function useSteamCover(gameName: string, steamAppId?: number | null) {
-  const { coverUrl } = useSteamCoverUrls(gameName, steamAppId);
+export function useSteamCover(gameName: string, steamAppId?: number | null, engine?: string) {
+  const { coverUrl } = useSteamCoverUrls(gameName, steamAppId, engine);
   return coverUrl;
 }
