@@ -381,7 +381,7 @@ export default function Backups() {
       </header>
 
       {/* Cartes KPI synthétiques */}
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-4 sm:mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
         <div className="glass flex items-center gap-3 rounded-xl p-3.5">
           <div className="grid h-10 w-10 place-items-center rounded-lg bg-accent/15 text-accent-soft">
             <Archive size={18} />

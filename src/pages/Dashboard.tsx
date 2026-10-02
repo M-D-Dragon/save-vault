@@ -98,15 +98,15 @@ export default function Dashboard() {
         </section>
       )}
 
-      <div className="mt-5 grid grid-cols-3 gap-4">
+      <div className="mt-4 sm:mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {stats.map(({ icon: Icon, label, value }) => (
-          <div key={label} className="glass flex items-center gap-4 rounded-2xl p-4">
-            <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent-soft">
-              <Icon size={20} />
+          <div key={label} className="glass flex items-center gap-3.5 sm:gap-4 rounded-2xl p-3.5 sm:p-4">
+            <div className="grid h-10 w-10 sm:h-11 sm:w-11 place-items-center rounded-xl bg-accent/15 text-accent-soft shrink-0">
+              <Icon size={18} className="sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <p className="font-display text-xl font-semibold">{value}</p>
-              <p className="text-xs text-fg-muted">{label}</p>
+            <div className="min-w-0">
+              <p className="font-display text-lg sm:text-xl font-semibold leading-tight">{value}</p>
+              <p className="text-xs text-fg-muted truncate">{label}</p>
             </div>
           </div>
         ))}

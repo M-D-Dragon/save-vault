@@ -101,6 +101,7 @@ export function Cover({
 interface Props {
   game: DetectedGame;
   index: number;
+  variant?: "grid" | "list";
   onBackup: (g: DetectedGame) => Promise<void> | void;
   onImport: (g: DetectedGame) => void;
   onEdit: (g: DetectedGame) => void;
@@ -108,7 +109,16 @@ interface Props {
   onDelete: (g: DetectedGame) => void;
 }
 
-export const GameCard = memo(function GameCard({ game, index, onBackup, onImport, onEdit, onHistory, onDelete }: Props) {
+export const GameCard = memo(function GameCard({
+  game,
+  index,
+  variant = "grid",
+  onBackup,
+  onImport,
+  onEdit,
+  onHistory,
+  onDelete,
+}: Props) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const missing = !!game.missing; // sauvegarde supprimée : il ne reste que les backups
@@ -136,6 +146,122 @@ export const GameCard = memo(function GameCard({ game, index, onBackup, onImport
       setBusy(false);
     }
   };
+
+  if (variant === "list") {
+    return (
+      <motion.article
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: Math.min(index, 8) * 0.03, duration: 0.25 }}
+        className="glass group flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3 rounded-2xl transition-all duration-200 hover:shadow-glow hover:border-accent/40"
+      >
+        <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
+          <div className="relative aspect-[16/9] w-24 sm:w-28 shrink-0 overflow-hidden rounded-xl bg-void/50 border border-ink/10">
+            <Cover
+              name={game.name}
+              steamAppId={game.steamAppId}
+              className={`h-full w-full ${missing ? "opacity-60 grayscale" : ""}`}
+            />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="truncate font-display text-sm sm:text-base font-semibold" title={game.name}>
+                {game.name}
+              </h3>
+              <span className="inline-flex items-center gap-1 rounded bg-well px-1.5 py-0.5 text-[10px] font-medium text-fg-muted border border-ink/10">
+                <Gamepad2 size={10} className="shrink-0 text-accent-soft" />
+                <span>{t(`launcher.${game.launcher}` as TKey)}</span>
+              </span>
+              <span className="inline-flex items-center gap-1 rounded bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent-soft border border-accent/20">
+                <Cpu size={10} className="shrink-0" />
+                <span>{t(`engine.${game.engine}` as TKey)}</span>
+              </span>
+              {missing && (
+                <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[10px] font-medium border border-amber-500/20">
+                  {t("card.missing")}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-muted">
+              <span>{t("card.meta", { count: game.fileCount, size: formatBytes(game.sizeBytes), when: timeAgo(game.lastModified) })}</span>
+              <span className="hidden md:inline truncate max-w-sm font-mono text-[11px] text-fg-faint" title={game.savePath}>
+                {game.savePath}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={backup}
+            disabled={busy || missing}
+            title={missing ? t("card.backupMissing") : undefined}
+            className="h-8 px-2.5 text-xs gap-1"
+          >
+            <ShieldPlus size={14} />
+            <span className="hidden sm:inline">{busy ? t("card.backupBusy") : t("common.backup")}</span>
+          </Button>
+
+          <Button
+            variant="glass"
+            size="sm"
+            onClick={() => onImport(game)}
+            title={t("card.importTitle")}
+            className="h-8 px-2 text-xs"
+          >
+            <Download size={14} />
+          </Button>
+
+          <Button
+            variant="glass"
+            size="sm"
+            onClick={() => onEdit(game)}
+            disabled={game.editableCount === 0}
+            title={game.editableCount === 0 ? t("card.editDisabled") : t("card.editOpen")}
+            className="h-8 px-2 text-xs"
+          >
+            <PencilLine size={14} />
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={openFolder}
+            title={t("card.openFolder")}
+            className="h-8 w-8 text-fg-muted hover:text-fg"
+          >
+            <FolderOpen size={14} />
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onHistory(game)}
+            title={t("card.history")}
+            className="h-8 w-8 text-fg-muted hover:text-fg"
+          >
+            <History size={14} />
+          </Button>
+
+          {!missing && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-fg-muted hover:bg-rose-500/15 hover:text-rose-500"
+              onClick={() => onDelete(game)}
+              title={t("card.delete")}
+            >
+              <Trash2 size={14} />
+            </Button>
+          )}
+        </div>
+      </motion.article>
+    );
+  }
 
   return (
     <motion.article

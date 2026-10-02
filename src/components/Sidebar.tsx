@@ -1,5 +1,5 @@
-import { motion } from "framer-motion";
-import { Archive, Gamepad2, LayoutDashboard, Moon, PencilLine, Settings, Sun, Vault } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Archive, Gamepad2, LayoutDashboard, Moon, PencilLine, Settings, Sun, Vault, X } from "lucide-react";
 import { useApp, type Page } from "@/lib/store";
 import { LANGUAGES, useI18n, type Lang, type TKey } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -13,18 +13,35 @@ const ITEMS: { id: Page; label: TKey; icon: typeof Vault }[] = [
   { id: "settings", label: "nav.settings", icon: Settings },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
   const { page, setPage, games, scanning } = useApp();
   const { t, lang, setLang } = useI18n();
   const { resolved, toggleMode } = useTheme();
   const toggleLabel = resolved === "dark" ? t("sidebar.toLight") : t("sidebar.toDark");
-  return (
-    <aside className="glass m-3 mr-0 flex w-60 shrink-0 flex-col rounded-2xl p-4">
-      <div className="mb-8 flex items-center gap-3 px-2 pt-1">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 shadow-glow">
-          <Vault size={20} className="text-white" />
+
+  const navContent = (isMobile: boolean) => (
+    <>
+      <div className="mb-6 flex items-center justify-between px-2 pt-1">
+        <div className="flex items-center gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 shadow-glow">
+            <Vault size={20} className="text-white" />
+          </div>
+          <span className="font-display text-lg font-semibold tracking-tight">SaveVault</span>
         </div>
-        <span className="font-display text-lg font-semibold tracking-tight">SaveVault</span>
+        {isMobile && (
+          <button
+            onClick={onCloseMobile}
+            className="rounded-lg p-1.5 text-fg-muted hover:bg-ink/10 hover:text-fg transition-colors"
+            aria-label={t("common.close")}
+          >
+            <X size={20} />
+          </button>
+        )}
       </div>
 
       <nav className="flex flex-col gap-1" aria-label={t("nav.aria")}>
@@ -33,19 +50,25 @@ export function Sidebar() {
           return (
             <button
               key={id}
-              onClick={() => setPage(id)}
+              onClick={() => {
+                setPage(id);
+                if (isMobile) onCloseMobile?.();
+              }}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                 active ? "text-fg" : "text-fg-muted hover:text-fg",
               )}
             >
-              {active && (
+              {active && !isMobile && (
                 <motion.span
                   layoutId="nav-pill"
                   className="absolute inset-0 rounded-xl border border-accent/40 bg-accent/15"
                   transition={{ type: "spring", stiffness: 420, damping: 34 }}
                 />
+              )}
+              {active && isMobile && (
+                <span className="absolute inset-0 rounded-xl border border-accent/40 bg-accent/15" />
               )}
               <Icon size={18} className={cn("relative", active && "text-accent-soft")} />
               <span className="relative">{t(label)}</span>
@@ -81,6 +104,41 @@ export function Sidebar() {
           </button>
         </div>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Version Desktop (visible >= md) */}
+      <aside className="glass m-3 mr-0 hidden md:flex w-56 lg:w-60 shrink-0 flex-col rounded-2xl p-4">
+        {navContent(false)}
+      </aside>
+
+      {/* Version Mobile Drawer (< md) */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 md:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={onCloseMobile}
+            />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 350, damping: 32 }}
+              className="glass-strong relative z-10 flex h-full w-72 max-w-[85vw] flex-col p-5 shadow-2xl border-r border-ink/10"
+              aria-label={t("nav.aria")}
+            >
+              {navContent(true)}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

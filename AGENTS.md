@@ -167,6 +167,16 @@ Les sous-dossiers d'un éditeur listé dans `PUBLISHERS` (KoeiTecmo, Capcom, NBG
 - **Templates portables (`to_portable_template` / `resolve_portable_template`)** : les chemins sont convertis avec des jetons dynamiques (`{AppData}`, `{LocalAppData}`, `{LocalLow}`, `{Documents}`, `{SavedGames}`) pour être immédiatement restaurables sur un autre PC avec un compte utilisateur ou une arborescence différente.
 - **Importation globale (`inspect_global_backup` / `restore_global_backup`)** : inspection interactive de l'archive, résolution des cibles sur le PC hôte, backup de sécurité préalable automatique `avant-import-global` pour tout dossier existant, extraction atomique sans risque de zip-slip (`enclosed_name`), et mise à jour de `game.json` pour la persistance immédiate.
 
+### 5.9 Affichage & Filtres (« Mes jeux »)
+
+- **Filtres et recherche** : recherche textuelle instantanée (nom & chemin), filtres par Launcher (Steam, Epic, GOG...), par Moteur (Unreal, Unity, Ren'Py...), par Statut (Tous, Éditables, Manquants, Connus, Perso, Heuristique), et tri dynamique (Nom A-Z / Z-A, Date, Taille, Nb fichiers).
+- **Mises en page sélectionnables** : sélecteur de disposition avec persistance `localStorage` (`savevault.games_view_mode`, défaut `3`) :
+  - **2 colonnes (`2`)** : cartes grand format valorisant les jaquettes 16:9 ;
+  - **3 colonnes (`3`)** : équilibre standard aéré et ergonomique ;
+  - **4 colonnes (`4`)** : mode compact pour très grands moniteurs ;
+  - **Liste (`list`)** : lignes horizontales avec miniature, badges launcher/moteur, métadonnées et boutons d'actions rapides.
+- **Responsive** : en-tête mobile avec volet latéral escamotable sur petits écrans (< md), disposition adaptative du Dashboard et des cartes de backups.
+
 ---
 
 ## 6. Sécurité des données (règle n°1 du projet)

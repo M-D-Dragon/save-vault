@@ -502,17 +502,17 @@ export default function Editor() {
     const editable = games.filter((g) => g.editableCount > 0);
     return (
       <div className="h-full overflow-y-auto pr-2">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="mr-auto">
-            <h1 className="font-display text-2xl font-semibold">{t("editor.title")}</h1>
-            <p className="text-sm text-fg-muted">{t("editor.pickSubtitle")}</p>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="mr-auto min-w-[200px]">
+            <h1 className="font-display text-xl sm:text-2xl font-semibold">{t("editor.title")}</h1>
+            <p className="text-xs sm:text-sm text-fg-muted">{t("editor.pickSubtitle")}</p>
           </div>
-          <div className="flex items-center gap-2">
-            <Button variant="glass" onClick={() => setPasteCodeOpen(true)} className="gap-1.5">
-              <Code size={16} /> {t("editor.pasteCode")}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="glass" size="sm" onClick={() => setPasteCodeOpen(true)} className="gap-1.5">
+              <Code size={15} /> {t("editor.pasteCode")}
             </Button>
-            <Button variant="primary" onClick={openFile}>
-              <FolderOpen size={16} /> {t("editor.openFile")}
+            <Button variant="primary" size="sm" onClick={openFile}>
+              <FolderOpen size={15} /> {t("editor.openFile")}
             </Button>
           </div>
         </div>
@@ -558,29 +558,37 @@ export default function Editor() {
   // --- Étape 2 : éditeur ---
   return (
     <div className="flex h-full flex-col">
-      <header className="mb-4 flex items-center gap-3">
-        {game ? (
-          <Cover name={game.name} steamAppId={game.steamAppId} className="h-11 w-11 rounded-xl [&_span]:text-base" />
-        ) : (
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent/15 text-accent-soft">
-            {isPastedCode ? <Code size={20} /> : <FileJson size={20} />}
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3 mr-auto min-w-[180px]">
+          {game ? (
+            <Cover name={game.name} steamAppId={game.steamAppId} className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl [&_span]:text-base shrink-0" />
+          ) : (
+            <div className="grid h-10 w-10 sm:h-11 sm:w-11 place-items-center rounded-xl bg-accent/15 text-accent-soft shrink-0">
+              {isPastedCode ? <Code size={18} /> : <FileJson size={18} />}
+            </div>
+          )}
+          <div className="min-w-0">
+            <h1 className="truncate font-display text-lg sm:text-xl font-semibold">
+              {game ? game.name : isPastedCode ? t("editor.pasteCodeTitle") : standalone?.relative}
+            </h1>
+            <button className="text-xs text-accent-soft hover:underline" onClick={game ? () => openEditor(null) : closeFile}>
+              {game ? t("editor.changeGame") : t("editor.closeFile")}
+            </button>
           </div>
-        )}
-        <div className="mr-auto min-w-0">
-          <h1 className="truncate font-display text-xl font-semibold">
-            {game ? game.name : isPastedCode ? t("editor.pasteCodeTitle") : standalone?.relative}
-          </h1>
-          <button className="text-xs text-accent-soft hover:underline" onClick={game ? () => openEditor(null) : closeFile}>
-            {game ? t("editor.changeGame") : t("editor.closeFile")}
-          </button>
         </div>
-        <Button variant="glass" size="sm" onClick={() => setDiffWizardOpen(true)} className="gap-1.5" title={t("editor.diffWizard.title")}>
-          <GitCompare size={15} className="text-accent-soft" /> {t("editor.diffWizard.btn")}
-        </Button>
-        <Button variant="glass" size="sm" onClick={() => setPasteCodeOpen(true)} className="gap-1.5">
-          <Code size={15} /> {t("editor.pasteCode")}
-        </Button>
-        {game && <Button variant="glass" size="sm" onClick={openFile}><FolderOpen size={15} /> {t("editor.openFile")}</Button>}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="glass" size="sm" onClick={() => setDiffWizardOpen(true)} className="gap-1.5" title={t("editor.diffWizard.title")}>
+            <GitCompare size={14} className="text-accent-soft" /> <span className="hidden sm:inline">{t("editor.diffWizard.btn")}</span>
+          </Button>
+          <Button variant="glass" size="sm" onClick={() => setPasteCodeOpen(true)} className="gap-1.5">
+            <Code size={14} /> <span className="hidden sm:inline">{t("editor.pasteCode")}</span>
+          </Button>
+          {game && (
+            <Button variant="glass" size="sm" onClick={openFile}>
+              <FolderOpen size={14} /> <span className="hidden sm:inline">{t("editor.openFile")}</span>
+            </Button>
+          )}
+        </div>
         {!isBinary && activeTab === "fields" && (
           <div className="flex items-center gap-1.5">
             <div className="relative">

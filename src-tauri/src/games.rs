@@ -66,6 +66,7 @@ const IGNORED: &[&str] = &[
     "crashdumps", "windowspowershell", "powershell", "custom office templates", "outlook files",
     "onenote notebooks", "sound recordings", "screenshots", "screenshot", "captures", "downloads", "desktop",
     "pip", "python", "docker", "target", "dist", "build", "venv", "__pycache__", "unreal projects",
+    "isolatedstorage", "isolated storage", "user data", "chrome", "chromium",
 ];
 /// Éditeurs dont les sous-dossiers de Documents sont presque toujours des jeux (comparés sans espaces ni casse).
 const PUBLISHERS: &[&str] = &[
@@ -141,6 +142,33 @@ fn short_hash(s: &str) -> String {
 
 /* ------------------------------ Jeux connus ------------------------------ */
 
+fn find_steam_dir() -> Option<PathBuf> {
+    if let Some(pf86) = std::env::var_os("ProgramFiles(x86)") {
+        let p = PathBuf::from(pf86).join("Steam");
+        if p.is_dir() {
+            return Some(p);
+        }
+    }
+    if let Some(pf) = std::env::var_os("ProgramFiles") {
+        let p = PathBuf::from(pf).join("Steam");
+        if p.is_dir() {
+            return Some(p);
+        }
+    }
+    for p in &[
+        r"C:\Program Files (x86)\Steam",
+        r"C:\Program Files\Steam",
+        r"D:\Steam",
+        r"E:\Steam",
+    ] {
+        let pb = PathBuf::from(p);
+        if pb.is_dir() {
+            return Some(pb);
+        }
+    }
+    None
+}
+
 /// Remplace un jeton `{Documents}`, `{AppData}`… par le vrai dossier de l'utilisateur.
 /// Un segment `*` correspond à n'importe quel sous-dossier (ex. un ID de compte).
 fn expand_all(template: &str) -> Vec<PathBuf> {
@@ -156,6 +184,10 @@ fn expand_all(template: &str) -> Vec<PathBuf> {
         "LocalLow" => dirs::home_dir().map(|h| h.join("AppData").join("LocalLow")),
         "SavedGames" => dirs::home_dir().map(|h| h.join("Saved Games")),
         "Home" => dirs::home_dir(),
+        "ProgramData" => std::env::var_os("ProgramData")
+            .map(PathBuf::from)
+            .or_else(|| Some(PathBuf::from(r"C:\ProgramData"))),
+        "Steam" => find_steam_dir(),
         _ => None,
     };
     let Some(base) = base else { return vec![] };
@@ -788,8 +820,19 @@ fn game_folder(root: &Path, found: &Path) -> (PathBuf, String) {
     }
 }
 
+fn path_starts_with_ci(a: &Path, b: &Path) -> bool {
+    let a_comps: Vec<_> = a.components().collect();
+    let b_comps: Vec<_> = b.components().collect();
+    if a_comps.len() < b_comps.len() {
+        return false;
+    }
+    a_comps.iter().zip(b_comps.iter()).all(|(ca, cb)| {
+        ca.as_os_str().to_string_lossy().eq_ignore_ascii_case(&cb.as_os_str().to_string_lossy())
+    })
+}
+
 fn overlaps(claimed: &[PathBuf], p: &Path) -> bool {
-    claimed.iter().any(|c| c.starts_with(p) || p.starts_with(c))
+    claimed.iter().any(|c| path_starts_with_ci(c, p) || path_starts_with_ci(p, c))
 }
 
 fn detect_in_root(root: &Root) -> Vec<Candidate> {
@@ -880,9 +923,19 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 if !p.is_dir() {
                     continue;
                 }
+                if overlaps(&claimed, &p) {
+                    continue;
+                }
                 let st = stats(&p);
-                if st.files > 0 {
+                if st.files > 0 && has_content(&p, 4) {
                     claimed.push(p.clone());
+                    for other_tpl in &g.paths {
+                        for op in expand_all(other_tpl) {
+                            if op.is_dir() && !overlaps(&claimed, &op) {
+                                claimed.push(op);
+                            }
+                        }
+                    }
                     let steam_app_id = g.steam_app_id.or_else(|| extract_steam_app_id(&p));
                     let launcher = detect_launcher_with_cache(&p, &g.name, playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
                     let engine = detect_engine(&p, &st.sample_files).to_string();
@@ -906,7 +959,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
     // 2) Dossiers ajoutés manuellement (l'identifiant garde le nom brut du dossier : compatibilité avec les anciens backups)
     for raw in extra_paths {
         let p = PathBuf::from(raw);
-        if !p.is_dir() || claimed.iter().any(|c| c == &p) {
+        if !p.is_dir() || overlaps(&claimed, &p) {
             continue;
         }
         let id_base = p
@@ -1202,5 +1255,121 @@ mod tests {
 
         let sample_beth = vec![PathBuf::from("quicksave.ess")];
         assert_eq!(detect_engine(Path::new("dummy"), &sample_beth), "bethesda");
+    }
+
+    #[test]
+    fn test_pas_de_doublon_jeux_connus_meme_dossier() {
+        let Some(doc) = dirs::document_dir() else { return };
+        let rel_name = format!("savevault_test_dedup_{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis());
+        let game_dir = doc.join(&rel_name);
+        fs::create_dir_all(&game_dir).unwrap();
+        fs::write(game_dir.join("save.dat"), b"savedata").unwrap();
+
+        let tpl = format!("{{Documents}}/{rel_name}");
+        let db = vec![
+            KnownGame {
+                name: "Doki Doki Literature Club Plus".into(),
+                paths: vec![tpl.clone()],
+                steam_app_id: Some(1388880),
+            },
+            KnownGame {
+                name: "Doki Doki Literature Club Plus!".into(),
+                paths: vec![tpl],
+                steam_app_id: Some(1388880),
+            },
+        ];
+
+        let roots = vec![];
+        let games = build(&db, &[], &roots);
+        assert_eq!(games.len(), 1, "Un seul jeu doit être détecté même si la base connue a deux entrées pour le même dossier");
+        assert_eq!(games[0].name, "Doki Doki Literature Club Plus");
+        assert_eq!(games[0].steam_app_id, Some(1388880));
+
+        let _ = fs::remove_dir_all(&game_dir);
+    }
+
+    #[test]
+    fn test_renpy_heuristique_dossiers_individuels() {
+        let tmp = std::env::temp_dir().join(format!("savevault_test_renpy_{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis()));
+        let renpy_root = tmp.join("AppData").join("Roaming");
+        let g1 = renpy_root.join("RenPy").join("Agency-1643047951");
+        let g2 = renpy_root.join("RenPy").join("FreshWomen-1593632962");
+        let persistent = renpy_root.join("RenPy").join("persistent");
+
+        fs::create_dir_all(&g1).unwrap();
+        fs::write(g1.join("1-1-LT1.save"), b"renpy_save_data").unwrap();
+
+        fs::create_dir_all(&g2).unwrap();
+        fs::write(g2.join("1-1-LT1.save"), b"renpy_save_data").unwrap();
+
+        fs::create_dir_all(&persistent).unwrap();
+        fs::write(persistent.join("persistent.txt"), b"no_save").unwrap();
+
+        let roots = vec![Root {
+            path: renpy_root,
+            label: "AppData Roaming",
+            max_depth: 4,
+            strict: true,
+            weak_ok: false,
+            publishers: false,
+        }];
+
+        let games = build(&[], &[], &roots);
+        assert_eq!(games.len(), 2, "Chaque jeu Ren'Py doit avoir sa propre carte et persistent ne doit pas être inclus");
+        let names: Vec<&str> = games.iter().map(|g| g.name.as_str()).collect();
+        assert!(names.contains(&"Agency-1643047951"));
+        assert!(names.contains(&"FreshWomen-1593632962"));
+        for g in &games {
+            assert_eq!(g.engine, "renpy");
+            assert_eq!(g.source, "heuristic");
+        }
+
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_expand_tokens_programdata() {
+        let p = expand_all("{ProgramData}/TestGame");
+        if std::env::var_os("ProgramData").is_some() || Path::new(r"C:\ProgramData").is_dir() {
+            assert!(!p.is_empty());
+            assert!(p[0].to_string_lossy().contains("ProgramData"));
+        }
+    }
+
+    #[test]
+    fn test_multi_paths_jeu_connu_revendique_tous_les_chemins() {
+        let Some(doc) = dirs::document_dir() else { return };
+        let rel1 = format!("savevault_test_mp1_{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis());
+        let rel2 = format!("savevault_test_mp2_{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis());
+        let p1 = doc.join(&rel1);
+        let p2 = doc.join(&rel2);
+        fs::create_dir_all(&p1).unwrap();
+        fs::create_dir_all(&p2).unwrap();
+        fs::write(p1.join("save1.sav"), b"data1").unwrap();
+        fs::write(p2.join("save2.sav"), b"data2").unwrap();
+
+        let db = vec![
+            KnownGame {
+                name: "Mon Jeu Test".into(),
+                paths: vec![format!("{{Documents}}/{rel1}"), format!("{{Documents}}/{rel2}")],
+                steam_app_id: None,
+            },
+        ];
+
+        let roots = vec![Root {
+            path: doc.clone(),
+            label: "Documents",
+            max_depth: 3,
+            strict: false,
+            weak_ok: false,
+            publishers: false,
+        }];
+
+        let games = build(&db, &[], &roots);
+        let my_games: Vec<_> = games.iter().filter(|g| g.name == "Mon Jeu Test").collect();
+        assert_eq!(my_games.len(), 1, "Le jeu connu ne doit apparaître qu'une seule fois même si ses deux chemins existent");
+
+        let _ = fs::remove_dir_all(&p1);
+        let _ = fs::remove_dir_all(&p2);
     }
 }
