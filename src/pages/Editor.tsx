@@ -7,7 +7,9 @@ import {
   FileJson,
   FolderOpen,
   GitCompare,
+  KeyRound,
   ListChecks,
+  LockOpen,
   Plus,
   RefreshCw,
   Save,
@@ -41,7 +43,20 @@ const BinaryScanner = lazy(() => import("@/components/editor/BinaryScanner").the
 const RawTextEditor = lazy(() => import("@/components/editor/RawTextEditor").then(m => ({ default: m.RawTextEditor })));
 const DiffWizardDialog = lazy(() => import("@/components/editor/DiffWizardDialog").then(m => ({ default: m.DiffWizardDialog })));
 const RpgMakerInspector = lazy(() => import("@/components/editor/RpgMakerInspector").then(m => ({ default: m.RpgMakerInspector })));
-import { isRpgMakerSave } from "@/components/editor/RpgMakerInspector";
+const DecryptDialog = lazy(() => import("@/components/editor/DecryptDialog").then(m => ({ default: m.DecryptDialog })));
+
+function isRpgMakerSave(fields: api.Field[]): boolean {
+  return fields.some((f) => {
+    const root = f.path[0];
+    return (
+      root === "$gameParty" ||
+      root === "$gameActors" ||
+      root === "$gameVariables" ||
+      root === "$gameSwitches" ||
+      root === "$gameSystem"
+    );
+  });
+}
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
@@ -86,6 +101,8 @@ export default function Editor() {
   const [filterKind, setFilterKind] = useState<FilterKind>("all");
   const [addFieldOpen, setAddFieldOpen] = useState(false);
   const [diffWizardOpen, setDiffWizardOpen] = useState(false);
+  const [decryptOpen, setDecryptOpen] = useState(false);
+  const [activeDecryptSpec, setActiveDecryptSpec] = useState<api.DecryptSpec | null>(null);
   const [searchExact, setSearchExact] = useState(false);
   const [rawQuery, setRawQuery] = useState("");
   const [query, setQuery] = useState("");
@@ -108,9 +125,12 @@ export default function Editor() {
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedFilePaths, setSelectedFilePaths] = useState<Set<string>>(new Set());
 
-  const load = useCallback(async (f: api.EditableFile) => {
+  const load = useCallback(async (f: api.EditableFile, specOverride?: api.DecryptSpec | null) => {
     try {
-      const d = await api.readSaveFile(f.path);
+      const effectiveSpec = specOverride !== undefined ? specOverride : activeDecryptSpec;
+      const d = effectiveSpec
+        ? (await api.decryptSavePreview(f.path, effectiveSpec)).document
+        : await api.readSaveFile(f.path);
       setDoc(d);
       setRawText(d.rawText ?? "");
       setEdits({});
@@ -122,11 +142,12 @@ export default function Editor() {
       toast.error(tr("editor.unreadable"), { description: errMsg(e) });
       return null;
     }
-  }, []);
+  }, [activeDecryptSpec]);
 
   const select = useCallback(async (f: api.EditableFile) => {
     setFile(f); setQuery(""); setBackupId(""); setBackupDiff(null); setSnapshot(null); setFilterKind("all");
-    const d = await load(f);
+    setActiveDecryptSpec(null);
+    const d = await load(f, null);
     if (d) {
       if (d.format === "binary") {
         setTab("scanner");
@@ -142,6 +163,7 @@ export default function Editor() {
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
   useEffect(() => {
     setFile(null); setDoc(null); setRawText(""); setEdits({}); setBinEdits({}); setFiles([]); setIsPastedCode(false);
+    setActiveDecryptSpec(null);
     setFilesToDelete([]); setDeleteFilesOpen(false); setIsSelectionMode(false); setSelectedFilePaths(new Set());
     if (!game) return;
     setStandalone(null);
@@ -264,7 +286,26 @@ export default function Editor() {
     setDoc(null);
     setRawText("");
     setIsPastedCode(false);
+    setActiveDecryptSpec(null);
     openEditor(null);
+  };
+
+  const handleUnlockedDoc = (unlockedDoc: api.SaveDocument, spec: api.DecryptSpec) => {
+    setActiveDecryptSpec(spec);
+    setDoc(unlockedDoc);
+    setRawText(unlockedDoc.rawText ?? "");
+    setEdits({});
+    setBinEdits({});
+    setQuery("");
+    setFilterKind("all");
+    if (unlockedDoc.format === "binary") {
+      setTab("scanner");
+    } else if (isRpgMakerSave(unlockedDoc.fields)) {
+      setTab("rpgmaker");
+    } else {
+      const quickCount = unlockedDoc.fields.reduce((acc, fld) => acc + (classifyField(fld) ? 1 : 0), 0);
+      setTab(quickCount > 0 ? "quick" : "fields");
+    }
   };
 
   const labelOf = (f: api.Field) => (f.path.length > 1 ? f.path.slice(1).join(" › ") : f.path[0] || t("editor.rootValue"));
@@ -454,6 +495,12 @@ export default function Editor() {
 
       if (isBinary) {
         await api.writeBinaryValues(file.path, Object.entries(binEdits).map(([o, e]) => ({ offset: Number(o), kind: e.kind, value: e.value })), dest);
+      } else if (activeDecryptSpec) {
+        if (activeTab === "raw") {
+          await api.writeRawDecryptedSaveFile(file.path, activeDecryptSpec, rawText, dest);
+        } else {
+          await api.writeDecryptedSaveFile(file.path, activeDecryptSpec, changes, dest);
+        }
       } else if (activeTab === "raw") {
         await api.writeRawSaveFile(file.path, rawText, dest);
       } else {
@@ -469,6 +516,20 @@ export default function Editor() {
       setSaving(false);
     }
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        if (file && doc && count > 0 && !saving) {
+          e.preventDefault();
+          void save(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file, doc, count, saving, activeDecryptSpec, activeTab, rawText, changes, binEdits]);
 
   const pickBackup = async (id: string) => {
     setBackupId(id);
@@ -577,6 +638,18 @@ export default function Editor() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {file && !isPastedCode && (
+            <Button
+              variant={activeDecryptSpec ? "primary" : "glass"}
+              size="sm"
+              onClick={() => setDecryptOpen(true)}
+              className="gap-1.5"
+              title={t("decrypt.btnTitle")}
+            >
+              {activeDecryptSpec ? <LockOpen size={14} /> : <KeyRound size={14} className="text-accent-soft" />}
+              <span className="hidden sm:inline">{t("decrypt.btn")}</span>
+            </Button>
+          )}
           <Button variant="glass" size="sm" onClick={() => setDiffWizardOpen(true)} className="gap-1.5" title={t("editor.diffWizard.title")}>
             <GitCompare size={14} className="text-accent-soft" /> <span className="hidden sm:inline">{t("editor.diffWizard.btn")}</span>
           </Button>
@@ -779,9 +852,17 @@ export default function Editor() {
                     </button>
                   ))}
                 </div>
-                <span className="ml-auto rounded-full border border-ink/10 bg-well px-2.5 py-1 text-[11px] font-medium text-fg-soft" title={t("editor.layersTitle")}>
-                  {engineBadge}
-                  {layerNames.length > 0 && ` (${layerNames.map((l) => LAYER_LABEL[l] ?? l).join(" › ")})`}
+                <span className="ml-auto flex items-center gap-2">
+                  {activeDecryptSpec && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-accent-soft">
+                      <LockOpen size={11} />
+                      {t("decrypt.activeBadge", { algo: activeDecryptSpec.algorithm.toUpperCase() })}
+                    </span>
+                  )}
+                  <span className="rounded-full border border-ink/10 bg-well px-2.5 py-1 text-[11px] font-medium text-fg-soft" title={t("editor.layersTitle")}>
+                    {engineBadge}
+                    {layerNames.length > 0 && ` (${layerNames.map((l) => LAYER_LABEL[l] ?? l).join(" › ")})`}
+                  </span>
                 </span>
                 {!isPastedCode && (
                   <Button variant="ghost" size="icon" onClick={() => void load(file)} title={t("editor.reload")} aria-label={t("editor.reload")}>
@@ -801,6 +882,22 @@ export default function Editor() {
                   ].filter(Boolean).join(" ")}
                 </span>
               </div>
+
+              {isBinary && !isPastedCode && !activeDecryptSpec && (
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent/25 bg-accent/10 px-4 py-2.5 text-xs text-fg">
+                  <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                    <KeyRound size={16} className="mt-0.5 shrink-0 text-accent-soft" />
+                    <div>
+                      <p className="font-semibold text-accent-soft">{t("decrypt.binaryBannerTitle")}</p>
+                      <p className="mt-0.5 text-fg-muted">{t("decrypt.binaryBannerDesc")}</p>
+                    </div>
+                  </div>
+                  <Button variant="primary" size="sm" onClick={() => setDecryptOpen(true)} className="shrink-0 gap-1.5 text-xs">
+                    <KeyRound size={13} />
+                    <span>{t("decrypt.btn")}</span>
+                  </Button>
+                </div>
+              )}
 
               {isFromSoftware && (
                 <div className="flex items-center justify-between gap-3 border-b border-accent/20 bg-accent/10 px-4 py-2.5 text-xs text-fg">
@@ -1025,6 +1122,14 @@ export default function Editor() {
       />
 
       <Suspense fallback={null}>
+        <DecryptDialog
+          open={decryptOpen}
+          onOpenChange={setDecryptOpen}
+          filePath={file && !isPastedCode ? file.path : null}
+          fileName={file?.relative ?? ""}
+          initialSpec={activeDecryptSpec}
+          onUnlocked={handleUnlockedDoc}
+        />
         <DiffWizardDialog
           open={diffWizardOpen}
           onOpenChange={setDiffWizardOpen}

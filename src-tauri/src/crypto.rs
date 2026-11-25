@@ -1,0 +1,1681 @@
+//! Déchiffrement, désentrelacement et cryptanalyse des sauvegardes de jeux (Unreal Engine, Unity ES3, Godot, XOR, AES, RC4).
+//!
+//! Implémentation pure Rust (FIPS-197 AES, SHA-1/SHA-256, HMAC, PBKDF2, RC4, XOR) sans dépendance externe :
+//! - Prise en charge de **Unity Easy Save 3 (ES3)** : `[IV 16o][AES-128-CBC PKCS7]` avec clé dérivée via PBKDF2-HMAC-SHA1 (100 itérations, sel = IV).
+//! - Prise en charge d'**Unreal Engine** : AES-256-ECB / CBC (clé UTF-8, Hex ou SHA-256) et conteneurs à en-tête personnalisé précédant `GVAS` / `PlZ` / zlib.
+//! - Prise en charge de **Godot** (`AES-256-CFB` / `CBC` avec MD5/SHA256) et des jeux indépendants (**XOR**, **RC4**, **ROT**).
+//! - **Cryptanalyse automatique sans clé** : calcul d'entropie, recherche d'en-têtes imbriqués (`GVAS`, `NRBF`, `GZip`, `Zlib`, `JSON`),
+//!   cassage XOR 1 octet (255 clés) et multi-octets par texte clair connu (*crib dragging* sur `GVAS`, `{`, `NRBF`, `Windows Registry`),
+//!   ainsi que test de mots de passe courants pour ES3 / Unreal.
+
+use crate::codec::{self, Layer};
+use crate::editor::{self, FieldChange, SaveDocument};
+use crate::error::{msg, AppError, Result};
+use base64::{engine::general_purpose::STANDARD, Engine};
+use flate2::read::DeflateDecoder;
+use flate2::Compression;
+use serde::{Deserialize, Serialize};
+use std::io::{Read, Write};
+
+const MAX_OUT: u64 = 100 * 1024 * 1024;
+
+// ============================================================================
+//  Primitives cryptographiques (SHA-1, SHA-256, MD5, HMAC, PBKDF2, AES, RC4)
+// ============================================================================
+
+fn sha1(data: &[u8]) -> [u8; 20] {
+    let mut h: [u32; 5] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
+    let bit_len = (data.len() as u64) * 8;
+    let mut msg_buf = data.to_vec();
+    msg_buf.push(0x80);
+    while (msg_buf.len() % 64) != 56 {
+        msg_buf.push(0);
+    }
+    msg_buf.extend_from_slice(&bit_len.to_be_bytes());
+
+    for chunk in msg_buf.chunks_exact(64) {
+        let mut w = [0u32; 80];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes(chunk[i * 4..i * 4 + 4].try_into().unwrap());
+        }
+        for i in 16..80 {
+            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e] = h;
+        for (i, &wi) in w.iter().enumerate() {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | ((!b) & d), 0x5A827999u32),
+                20..=39 => (b ^ c ^ d, 0x6ED9EBA1u32),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1BBCDCu32),
+                _ => (b ^ c ^ d, 0xCA62C1D6u32),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(wi);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
+    }
+    let mut out = [0u8; 20];
+    for (i, val) in h.iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&val.to_be_bytes());
+    }
+    out
+}
+
+fn hmac_sha1(key: &[u8], data: &[u8]) -> [u8; 20] {
+    let mut k_pad = [0u8; 64];
+    if key.len() > 64 {
+        let hk = sha1(key);
+        k_pad[..20].copy_from_slice(&hk);
+    } else {
+        k_pad[..key.len()].copy_from_slice(key);
+    }
+    let mut i_key = [0u8; 64];
+    let mut o_key = [0u8; 64];
+    for i in 0..64 {
+        i_key[i] = k_pad[i] ^ 0x36;
+        o_key[i] = k_pad[i] ^ 0x5C;
+    }
+    let mut inner = Vec::with_capacity(64 + data.len());
+    inner.extend_from_slice(&i_key);
+    inner.extend_from_slice(data);
+    let inner_hash = sha1(&inner);
+
+    let mut outer = Vec::with_capacity(64 + 20);
+    outer.extend_from_slice(&o_key);
+    outer.extend_from_slice(&inner_hash);
+    sha1(&outer)
+}
+
+fn pbkdf2_hmac_sha1(password: &[u8], salt: &[u8], iterations: u32, dk_len: usize) -> Vec<u8> {
+    let mut dk = Vec::with_capacity(dk_len);
+    let mut block_idx = 1u32;
+    while dk.len() < dk_len {
+        let mut s_input = Vec::with_capacity(salt.len() + 4);
+        s_input.extend_from_slice(salt);
+        s_input.extend_from_slice(&block_idx.to_be_bytes());
+        let mut u = hmac_sha1(password, &s_input);
+        let mut t = u;
+        for _ in 1..iterations {
+            u = hmac_sha1(password, &u);
+            for (ti, ui) in t.iter_mut().zip(u.iter()) {
+                *ti ^= *ui;
+            }
+        }
+        dk.extend_from_slice(&t);
+        block_idx += 1;
+    }
+    dk.truncate(dk_len);
+    dk
+}
+
+fn sha256(data: &[u8]) -> [u8; 32] {
+    const K: [u32; 64] = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+    ];
+    let mut h: [u32; 8] = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ];
+    let bit_len = (data.len() as u64) * 8;
+    let mut msg_buf = data.to_vec();
+    msg_buf.push(0x80);
+    while (msg_buf.len() % 64) != 56 {
+        msg_buf.push(0);
+    }
+    msg_buf.extend_from_slice(&bit_len.to_be_bytes());
+
+    for chunk in msg_buf.chunks_exact(64) {
+        let mut w = [0u32; 64];
+        for i in 0..16 {
+            w[i] = u32::from_be_bytes(chunk[i * 4..i * 4 + 4].try_into().unwrap());
+        }
+        for i in 16..64 {
+            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+        }
+        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
+        for i in 0..64 {
+            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+            let ch = (e & f) ^ ((!e) & g);
+            let temp1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
+            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+            let maj = (a & b) ^ (a & c) ^ (b & c);
+            let temp2 = s0.wrapping_add(maj);
+            hh = g;
+            g = f;
+            f = e;
+            e = d.wrapping_add(temp1);
+            d = c;
+            c = b;
+            b = a;
+            a = temp1.wrapping_add(temp2);
+        }
+        h[0] = h[0].wrapping_add(a);
+        h[1] = h[1].wrapping_add(b);
+        h[2] = h[2].wrapping_add(c);
+        h[3] = h[3].wrapping_add(d);
+        h[4] = h[4].wrapping_add(e);
+        h[5] = h[5].wrapping_add(f);
+        h[6] = h[6].wrapping_add(g);
+        h[7] = h[7].wrapping_add(hh);
+    }
+    let mut out = [0u8; 32];
+    for (i, val) in h.iter().enumerate() {
+        out[i * 4..i * 4 + 4].copy_from_slice(&val.to_be_bytes());
+    }
+    out
+}
+
+fn md5(data: &[u8]) -> [u8; 16] {
+    const S: [u32; 64] = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ];
+    const K: [u32; 64] = [
+        0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+        0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+        0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+        0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+        0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+        0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+        0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+        0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+    ];
+    let mut a0: u32 = 0x67452301;
+    let mut b0: u32 = 0xefcdab89;
+    let mut c0: u32 = 0x98badcfe;
+    let mut d0: u32 = 0x10325476;
+
+    let bit_len = (data.len() as u64) * 8;
+    let mut msg_buf = data.to_vec();
+    msg_buf.push(0x80);
+    while (msg_buf.len() % 64) != 56 {
+        msg_buf.push(0);
+    }
+    msg_buf.extend_from_slice(&bit_len.to_le_bytes());
+
+    for chunk in msg_buf.chunks_exact(64) {
+        let mut m = [0u32; 16];
+        for i in 0..16 {
+            m[i] = u32::from_le_bytes(chunk[i * 4..i * 4 + 4].try_into().unwrap());
+        }
+        let (mut a, mut b, mut c, mut d) = (a0, b0, c0, d0);
+        for i in 0..64 {
+            let (f, g) = match i {
+                0..=15 => ((b & c) | ((!b) & d), i),
+                16..=31 => ((d & b) | ((!d) & c), (5 * i + 1) % 16),
+                32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
+                _ => (c ^ (b | (!d)), (7 * i) % 16),
+            };
+            let f = f.wrapping_add(a).wrapping_add(K[i]).wrapping_add(m[g]);
+            a = d;
+            d = c;
+            c = b;
+            b = b.wrapping_add(f.rotate_left(S[i]));
+        }
+        a0 = a0.wrapping_add(a);
+        b0 = b0.wrapping_add(b);
+        c0 = c0.wrapping_add(c);
+        d0 = d0.wrapping_add(d);
+    }
+    let mut out = [0u8; 16];
+    out[0..4].copy_from_slice(&a0.to_le_bytes());
+    out[4..8].copy_from_slice(&b0.to_le_bytes());
+    out[8..12].copy_from_slice(&c0.to_le_bytes());
+    out[12..16].copy_from_slice(&d0.to_le_bytes());
+    out
+}
+
+// --- AES (FIPS-197 : AES-128, AES-192, AES-256) ---
+
+#[rustfmt::skip]
+const SBOX: [u8; 256] = [
+    0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+    0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+    0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+    0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+    0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+    0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+    0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+    0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+    0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+    0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+    0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+    0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+    0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+    0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+    0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+    0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16,
+];
+
+#[rustfmt::skip]
+const INV_SBOX: [u8; 256] = [
+    0x52,0x09,0x6a,0xd5,0x30,0x36,0xa5,0x38,0xbf,0x40,0xa3,0x9e,0x81,0xf3,0xd7,0xfb,
+    0x7c,0xe3,0x39,0x82,0x9b,0x2f,0xff,0x87,0x34,0x8e,0x43,0x44,0xc4,0xde,0xe9,0xcb,
+    0x54,0x7b,0x94,0x32,0xa6,0xc2,0x23,0x3d,0xee,0x4c,0x95,0x0b,0x42,0xfa,0xc3,0x4e,
+    0x08,0x2e,0xa1,0x66,0x28,0xd9,0x24,0xb2,0x76,0x5b,0xa2,0x49,0x6d,0x8b,0xd1,0x25,
+    0x72,0xf8,0xf6,0x64,0x86,0x68,0x98,0x16,0xd4,0xa4,0x5c,0xcc,0x5d,0x65,0xb6,0x92,
+    0x6c,0x70,0x48,0x50,0xfd,0xed,0xb9,0xda,0x5e,0x15,0x46,0x57,0xa7,0x8d,0x9d,0x84,
+    0x90,0xd8,0xab,0x00,0x8c,0xbc,0xd3,0x0a,0xf7,0xe4,0x58,0x05,0xb8,0xb3,0x45,0x06,
+    0xd0,0x2c,0x1e,0x8f,0xca,0x3f,0x0f,0x02,0xc1,0xaf,0xbd,0x03,0x01,0x13,0x8a,0x6b,
+    0x3a,0x91,0x11,0x41,0x4f,0x67,0xdc,0xea,0x97,0xf2,0xcf,0xce,0xf0,0xb4,0xe6,0x73,
+    0x96,0xac,0x74,0x22,0xe7,0xad,0x35,0x85,0xe2,0xf9,0x37,0xe8,0x1c,0x75,0xdf,0x6e,
+    0x47,0xf1,0x1a,0x71,0x1d,0x29,0xc5,0x89,0x6f,0xb7,0x62,0x0e,0xaa,0x18,0xbe,0x1b,
+    0xfc,0x56,0x3e,0x4b,0xc6,0xd2,0x79,0x20,0x9a,0xdb,0xc0,0xfe,0x78,0xcd,0x5a,0xf4,
+    0x1f,0xdd,0xa8,0x33,0x88,0x07,0xc7,0x31,0xb1,0x12,0x10,0x59,0x27,0x80,0xec,0x5f,
+    0x60,0x51,0x7f,0xa9,0x19,0xb5,0x4a,0x0d,0x2d,0xe5,0x7a,0x9f,0x93,0xc9,0x9c,0xef,
+    0xa0,0xe0,0x3b,0x4d,0xae,0x2a,0xf5,0xb0,0xc8,0xeb,0xbb,0x3c,0x83,0x53,0x99,0x61,
+    0x17,0x2b,0x04,0x7e,0xba,0x77,0xd6,0x26,0xe1,0x69,0x14,0x63,0x55,0x21,0x0c,0x7d,
+];
+
+const RCON: [u8; 11] = [0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
+
+#[inline]
+fn xtime(x: u8) -> u8 {
+    (x << 1) ^ (((x >> 7) & 1) * 0x1b)
+}
+
+#[inline]
+fn gf_mul(mut a: u8, mut b: u8) -> u8 {
+    let mut p = 0u8;
+    for _ in 0..8 {
+        if (b & 1) != 0 {
+            p ^= a;
+        }
+        a = xtime(a);
+        b >>= 1;
+    }
+    p
+}
+
+struct Aes {
+    rk: Vec<[u8; 16]>,
+    nr: usize,
+}
+
+impl Aes {
+    fn new(key: &[u8]) -> Result<Self> {
+        let (nk, nr) = match key.len() {
+            16 => (4, 10),
+            24 => (6, 12),
+            32 => (8, 14),
+            n => return msg(format!("Longueur de clé AES invalide ({n} octets : 16, 24 ou 32 requis).")),
+        };
+        let total_words = 4 * (nr + 1);
+        let mut w = vec![[0u8; 4]; total_words];
+        for i in 0..nk {
+            w[i].copy_from_slice(&key[4 * i..4 * i + 4]);
+        }
+        for i in nk..total_words {
+            let mut temp = w[i - 1];
+            if i % nk == 0 {
+                temp = [SBOX[temp[1] as usize] ^ RCON[i / nk], SBOX[temp[2] as usize], SBOX[temp[3] as usize], SBOX[temp[0] as usize]];
+            } else if nk > 6 && i % nk == 4 {
+                temp = [SBOX[temp[0] as usize], SBOX[temp[1] as usize], SBOX[temp[2] as usize], SBOX[temp[3] as usize]];
+            }
+            for j in 0..4 {
+                w[i][j] = w[i - nk][j] ^ temp[j];
+            }
+        }
+        let mut rk = Vec::with_capacity(nr + 1);
+        for r in 0..=nr {
+            let mut block = [0u8; 16];
+            for c in 0..4 {
+                block[4 * c..4 * c + 4].copy_from_slice(&w[4 * r + c]);
+            }
+            rk.push(block);
+        }
+        Ok(Self { rk, nr })
+    }
+
+    fn encrypt_block(&self, input: &[u8; 16]) -> [u8; 16] {
+        let mut s = *input;
+        for i in 0..16 {
+            s[i] ^= self.rk[0][i];
+        }
+        for r in 1..self.nr {
+            for b in &mut s {
+                *b = SBOX[*b as usize];
+            }
+            // ShiftRows
+            s = [
+                s[0], s[5], s[10], s[15],
+                s[4], s[9], s[14], s[3],
+                s[8], s[13], s[2], s[7],
+                s[12], s[1], s[6], s[11],
+            ];
+            // MixColumns
+            for c in 0..4 {
+                let i = c * 4;
+                let (a0, a1, a2, a3) = (s[i], s[i + 1], s[i + 2], s[i + 3]);
+                s[i] = gf_mul(a0, 2) ^ gf_mul(a1, 3) ^ a2 ^ a3;
+                s[i + 1] = a0 ^ gf_mul(a1, 2) ^ gf_mul(a2, 3) ^ a3;
+                s[i + 2] = a0 ^ a1 ^ gf_mul(a2, 2) ^ gf_mul(a3, 3);
+                s[i + 3] = gf_mul(a0, 3) ^ a1 ^ a2 ^ gf_mul(a3, 2);
+            }
+            for i in 0..16 {
+                s[i] ^= self.rk[r][i];
+            }
+        }
+        for b in &mut s {
+            *b = SBOX[*b as usize];
+        }
+        s = [
+            s[0], s[5], s[10], s[15],
+            s[4], s[9], s[14], s[3],
+            s[8], s[13], s[2], s[7],
+            s[12], s[1], s[6], s[11],
+        ];
+        for i in 0..16 {
+            s[i] ^= self.rk[self.nr][i];
+        }
+        s
+    }
+
+    fn decrypt_block(&self, input: &[u8; 16]) -> [u8; 16] {
+        let mut s = *input;
+        for i in 0..16 {
+            s[i] ^= self.rk[self.nr][i];
+        }
+        for r in (1..self.nr).rev() {
+            // InvShiftRows
+            s = [
+                s[0], s[13], s[10], s[7],
+                s[4], s[1], s[14], s[11],
+                s[8], s[5], s[2], s[15],
+                s[12], s[9], s[6], s[3],
+            ];
+            for b in &mut s {
+                *b = INV_SBOX[*b as usize];
+            }
+            for i in 0..16 {
+                s[i] ^= self.rk[r][i];
+            }
+            // InvMixColumns
+            for c in 0..4 {
+                let i = c * 4;
+                let (a0, a1, a2, a3) = (s[i], s[i + 1], s[i + 2], s[i + 3]);
+                s[i] = gf_mul(a0, 14) ^ gf_mul(a1, 11) ^ gf_mul(a2, 13) ^ gf_mul(a3, 9);
+                s[i + 1] = gf_mul(a0, 9) ^ gf_mul(a1, 14) ^ gf_mul(a2, 11) ^ gf_mul(a3, 13);
+                s[i + 2] = gf_mul(a0, 13) ^ gf_mul(a1, 9) ^ gf_mul(a2, 14) ^ gf_mul(a3, 11);
+                s[i + 3] = gf_mul(a0, 11) ^ gf_mul(a1, 13) ^ gf_mul(a2, 9) ^ gf_mul(a3, 14);
+            }
+        }
+        s = [
+            s[0], s[13], s[10], s[7],
+            s[4], s[1], s[14], s[11],
+            s[8], s[5], s[2], s[15],
+            s[12], s[9], s[6], s[3],
+        ];
+        for b in &mut s {
+            *b = INV_SBOX[*b as usize];
+        }
+        for i in 0..16 {
+            s[i] ^= self.rk[0][i];
+        }
+        s
+    }
+}
+
+fn pkcs7_pad(data: &[u8]) -> Vec<u8> {
+    let pad = 16 - (data.len() % 16);
+    let mut out = Vec::with_capacity(data.len() + pad);
+    out.extend_from_slice(data);
+    out.resize(data.len() + pad, pad as u8);
+    out
+}
+
+fn pkcs7_unpad(data: &[u8]) -> Result<Vec<u8>> {
+    if data.is_empty() || data.len() % 16 != 0 {
+        return msg("Données AES invalides (taille non multiple de 16).");
+    }
+    let pad = *data.last().unwrap() as usize;
+    if pad == 0 || pad > 16 || pad > data.len() {
+        return msg("Bourrage PKCS#7 invalide : la clé ou le mode est probablement incorrect.");
+    }
+    if !data[data.len() - pad..].iter().all(|&b| b as usize == pad) {
+        return msg("Bourrage PKCS#7 invalide : la clé ou le mode est probablement incorrect.");
+    }
+    Ok(data[..data.len() - pad].to_vec())
+}
+
+fn zero_pad(data: &[u8]) -> Vec<u8> {
+    let rem = data.len() % 16;
+    if rem == 0 && !data.is_empty() {
+        return data.to_vec();
+    }
+    let mut out = data.to_vec();
+    out.resize(data.len() + (16 - rem), 0);
+    out
+}
+
+fn zero_unpad(data: &[u8]) -> Vec<u8> {
+    let mut end = data.len();
+    while end > 0 && data[end - 1] == 0 {
+        end -= 1;
+    }
+    data[..end].to_vec()
+}
+
+fn rc4_crypt(key: &[u8], data: &[u8]) -> Result<Vec<u8>> {
+    if key.is_empty() {
+        return msg("La clé RC4 est vide.");
+    }
+    let mut s = [0u8; 256];
+    for (i, v) in s.iter_mut().enumerate() {
+        *v = i as u8;
+    }
+    let mut j: u8 = 0;
+    for i in 0..256 {
+        j = j.wrapping_add(s[i]).wrapping_add(key[i % key.len()]);
+        s.swap(i, j as usize);
+    }
+    let mut i: u8 = 0;
+    let mut j: u8 = 0;
+    let mut out = Vec::with_capacity(data.len());
+    for &b in data {
+        i = i.wrapping_add(1);
+        j = j.wrapping_add(s[i as usize]);
+        s.swap(i as usize, j as usize);
+        let k = s[(s[i as usize].wrapping_add(s[j as usize])) as usize];
+        out.push(b ^ k);
+    }
+    Ok(out)
+}
+
+fn random_iv16() -> [u8; 16] {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0x1234_5678_9abc_def0u128, |d| d.as_nanos());
+    let pid = std::process::id() as u128;
+    let seed = nanos ^ (pid.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    let h = sha256(&seed.to_le_bytes());
+    let mut iv = [0u8; 16];
+    iv.copy_from_slice(&h[..16]);
+    iv
+}
+
+// ============================================================================
+//  Spécifications & Modèles exposés au Frontend
+// ============================================================================
+
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum CipherAlgorithm {
+    /// Aucun chiffrement : retrait d'un en-tête binaire personnalisé (ex. Unreal 4..256 octets avant GVAS/Zlib).
+    HeaderOnly,
+    /// XOR répétitif (1 octet ou multi-octets).
+    Xor,
+    /// Inversion de bits (^ 0xFF).
+    BitNot,
+    /// Décalage d'octets (ROT / César binaire).
+    ByteShift,
+    /// Stream cipher RC4.
+    Rc4,
+    /// Unity Easy Save 3 : [16o IV][AES-128-CBC PKCS7] avec clé PBKDF2-HMAC-SHA1(mdp, IV, 100 itérations).
+    UnityEs3,
+    /// AES-ECB (128 / 192 / 256 selon la taille de clé).
+    AesEcb,
+    /// AES-CBC (IV préfixé 16 octets, IV nul, ou IV hexadécimal fourni).
+    AesCbc,
+    /// AES-CTR (nonce 16 octets préfixé ou nul).
+    AesCtr,
+    /// AES-CFB128 (utilisé par Godot / moteurs custom).
+    AesCfb,
+}
+
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum KeyEncoding {
+    Utf8,
+    Hex,
+    Sha256,
+    Md5,
+}
+
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum PaddingMode {
+    Pkcs7,
+    Zero,
+    None,
+}
+
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum IvMode {
+    Prepended,
+    Zero,
+    Hex,
+}
+
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DecryptSpec {
+    pub algorithm: CipherAlgorithm,
+    #[serde(default)]
+    pub key: String,
+    #[serde(default = "default_key_enc")]
+    pub key_encoding: KeyEncoding,
+    #[serde(default = "default_padding")]
+    pub padding: PaddingMode,
+    #[serde(default = "default_iv_mode")]
+    pub iv_mode: IvMode,
+    #[serde(default)]
+    pub iv_hex: String,
+    /// Nombre d'octets d'en-tête conservés intacts au début du fichier (avant déchiffrement / décompression).
+    #[serde(default)]
+    pub header_skip: usize,
+    /// Applique un décalage fixe sur les octets si `algorithm == ByteShift`.
+    #[serde(default)]
+    pub shift: u8,
+    /// Tente de décoder une couche Base64/Hex externe avant déchiffrement (ex. JSON/texte enveloppant le chiffré).
+    #[serde(default = "default_true")]
+    pub unwrap_outer_text: bool,
+}
+
+fn default_key_enc() -> KeyEncoding {
+    KeyEncoding::Utf8
+}
+fn default_padding() -> PaddingMode {
+    PaddingMode::Pkcs7
+}
+fn default_iv_mode() -> IvMode {
+    IvMode::Prepended
+}
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoCandidate {
+    pub id: String,
+    pub title: String,
+    pub detail: String,
+    pub detected_format: String,
+    pub field_count: usize,
+    pub confidence: u8,
+    pub spec: DecryptSpec,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EncryptionAnalysis {
+    pub file_size: usize,
+    pub entropy: f64,
+    pub aes_block_aligned: bool,
+    pub aes_minus_iv_aligned: bool,
+    pub printable_ratio: f64,
+    pub outer_encoding: Option<String>,
+    pub embedded_signatures: Vec<String>,
+    pub candidates: Vec<AutoCandidate>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecryptedPreview {
+    pub document: SaveDocument,
+    pub detected_format: String,
+    pub hex_preview: String,
+    pub text_preview: Option<String>,
+    pub post_layers: Vec<String>,
+}
+
+// ============================================================================
+//  Utilitaires d'encodage & dérivation
+// ============================================================================
+
+fn parse_hex(s: &str) -> Result<Vec<u8>> {
+    let clean: String = s
+        .trim()
+        .strip_prefix("0x")
+        .or_else(|| s.trim().strip_prefix("0X"))
+        .unwrap_or(s.trim())
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != ':' && *c != '-')
+        .collect();
+    if clean.is_empty() || clean.len() % 2 != 0 {
+        return msg("Chaîne hexadécimale invalide (nombre pair de chiffres hexadécimaux requis).");
+    }
+    let mut out = Vec::with_capacity(clean.len() / 2);
+    for i in (0..clean.len()).step_by(2) {
+        let b = u8::from_str_radix(&clean[i..i + 2], 16)
+            .map_err(|_| AppError::Msg("Caractère hexadécimal invalide dans la clé.".into()))?;
+        out.push(b);
+    }
+    Ok(out)
+}
+
+fn encode_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn looks_like_hex_text(raw: &[u8]) -> Option<Vec<u8>> {
+    let s = std::str::from_utf8(raw).ok()?.trim();
+    if s.len() < 16 || s.len() % 2 != 0 {
+        return None;
+    }
+    if !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    parse_hex(s).ok()
+}
+
+fn derive_key_bytes(spec: &DecryptSpec) -> Result<Vec<u8>> {
+    let raw = match spec.key_encoding {
+        KeyEncoding::Utf8 => spec.key.as_bytes().to_vec(),
+        KeyEncoding::Hex => parse_hex(&spec.key)?,
+        KeyEncoding::Sha256 => sha256(spec.key.as_bytes()).to_vec(),
+        KeyEncoding::Md5 => md5(spec.key.as_bytes()).to_vec(),
+    };
+    Ok(raw)
+}
+
+fn resolve_iv(spec: &DecryptSpec, ciphertext: &[u8]) -> Result<([u8; 16], usize)> {
+    match spec.iv_mode {
+        IvMode::Prepended => {
+            if ciphertext.len() < 16 {
+                return msg("Fichier trop court pour contenir un IV de 16 octets.");
+            }
+            let mut iv = [0u8; 16];
+            iv.copy_from_slice(&ciphertext[..16]);
+            Ok((iv, 16))
+        }
+        IvMode::Zero => Ok(([0u8; 16], 0)),
+        IvMode::Hex => {
+            let v = parse_hex(&spec.iv_hex)?;
+            if v.len() != 16 {
+                return msg("L'IV hexadécimal doit contenir exactement 16 octets (32 caractères).");
+            }
+            let mut iv = [0u8; 16];
+            iv.copy_from_slice(&v);
+            Ok((iv, 0))
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OuterTextKind {
+    None,
+    Base64 { url_safe: bool, pad: bool },
+    Hex { uppercase: bool },
+}
+
+fn strip_outer_text(raw: &[u8], enabled: bool) -> (Vec<u8>, OuterTextKind) {
+    if !enabled {
+        return (raw.to_vec(), OuterTextKind::None);
+    }
+    if let Ok(s) = std::str::from_utf8(raw) {
+        let t = s.trim();
+        if let Some(hex_bytes) = looks_like_hex_text(t.as_bytes()) {
+            let uppercase = t.chars().any(|c| c.is_ascii_uppercase());
+            return (hex_bytes, OuterTextKind::Hex { uppercase });
+        }
+        let clean: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+        if clean.len() >= 16
+            && clean.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'/' | b'-' | b'_' | b'='))
+        {
+            let url_safe = clean.contains('-') || clean.contains('_');
+            if !(url_safe && (clean.contains('+') || clean.contains('/'))) {
+                let pad = clean.ends_with('=');
+                let mut padded = clean.clone();
+                match padded.len() % 4 {
+                    2 => padded.push_str("=="),
+                    3 => padded.push('='),
+                    _ => {}
+                }
+                let engine = if url_safe {
+                    &base64::engine::general_purpose::URL_SAFE
+                } else {
+                    &STANDARD
+                };
+                if let Ok(dec) = engine.decode(padded.as_bytes()) {
+                    return (dec, OuterTextKind::Base64 { url_safe, pad });
+                }
+            }
+        }
+    }
+    (raw.to_vec(), OuterTextKind::None)
+}
+
+fn restore_outer_text(bytes: Vec<u8>, kind: OuterTextKind) -> Vec<u8> {
+    match kind {
+        OuterTextKind::None => bytes,
+        OuterTextKind::Hex { uppercase } => {
+            let h = encode_hex(&bytes);
+            if uppercase { h.to_ascii_uppercase().into_bytes() } else { h.into_bytes() }
+        }
+        OuterTextKind::Base64 { url_safe, pad } => {
+            use base64::engine::{general_purpose::GeneralPurpose, DecodePaddingMode, GeneralPurposeConfig};
+            let cfg = GeneralPurposeConfig::new()
+                .with_encode_padding(pad)
+                .with_decode_padding_mode(DecodePaddingMode::Indifferent);
+            let alpha = if url_safe { &base64::alphabet::URL_SAFE } else { &base64::alphabet::STANDARD };
+            GeneralPurpose::new(alpha, cfg).encode(&bytes).into_bytes()
+        }
+    }
+}
+
+fn read_limited_slice(r: impl Read) -> Result<Vec<u8>> {
+    let mut out = Vec::new();
+    r.take(MAX_OUT + 1).read_to_end(&mut out)?;
+    if out.len() as u64 > MAX_OUT {
+        return msg("Flux décompressé trop volumineux.");
+    }
+    Ok(out)
+}
+
+/// Déchiffre uniquement la couche crypto (sans retirer les couches postérieures).
+pub fn decrypt_payload(cipher_bytes: &[u8], spec: &DecryptSpec) -> Result<Vec<u8>> {
+    if spec.header_skip > cipher_bytes.len() {
+        return msg("Le décalage d'en-tête dépasse la taille du fichier.");
+    }
+    let body = &cipher_bytes[spec.header_skip..];
+
+    match spec.algorithm {
+        CipherAlgorithm::HeaderOnly => Ok(body.to_vec()),
+        CipherAlgorithm::BitNot => Ok(body.iter().map(|b| !b).collect()),
+        CipherAlgorithm::ByteShift => Ok(body.iter().map(|b| b.wrapping_sub(spec.shift)).collect()),
+        CipherAlgorithm::Xor => {
+            let key = derive_key_bytes(spec)?;
+            if key.is_empty() {
+                return msg("Veuillez fournir une clé XOR.");
+            }
+            Ok(body.iter().enumerate().map(|(i, &b)| b ^ key[i % key.len()]).collect())
+        }
+        CipherAlgorithm::Rc4 => {
+            let key = derive_key_bytes(spec)?;
+            rc4_crypt(&key, body)
+        }
+        CipherAlgorithm::UnityEs3 => {
+            if body.len() < 32 || (body.len() - 16) % 16 != 0 {
+                return msg("Format Easy Save 3 invalide : minimum 32 octets et blocs de 16 octets après l'IV.");
+            }
+            let iv: [u8; 16] = body[..16].try_into().unwrap();
+            let key = pbkdf2_hmac_sha1(spec.key.as_bytes(), &iv, 100, 16);
+            let aes = Aes::new(&key)?;
+            let mut plain = Vec::with_capacity(body.len() - 16);
+            let mut prev = iv;
+            for blk in body[16..].chunks_exact(16) {
+                let arr: [u8; 16] = blk.try_into().unwrap();
+                let mut dec = aes.decrypt_block(&arr);
+                for (d, p) in dec.iter_mut().zip(prev.iter()) {
+                    *d ^= *p;
+                }
+                plain.extend_from_slice(&dec);
+                prev = arr;
+            }
+            pkcs7_unpad(&plain)
+        }
+        CipherAlgorithm::AesEcb => {
+            if body.is_empty() || body.len() % 16 != 0 {
+                return msg("La taille des données chiffrées en AES-ECB doit être un multiple de 16 octets.");
+            }
+            let key = derive_key_bytes(spec)?;
+            let aes = Aes::new(&key)?;
+            let mut plain = Vec::with_capacity(body.len());
+            for blk in body.chunks_exact(16) {
+                let arr: [u8; 16] = blk.try_into().unwrap();
+                plain.extend_from_slice(&aes.decrypt_block(&arr));
+            }
+            match spec.padding {
+                PaddingMode::Pkcs7 => pkcs7_unpad(&plain),
+                PaddingMode::Zero => Ok(zero_unpad(&plain)),
+                PaddingMode::None => Ok(plain),
+            }
+        }
+        CipherAlgorithm::AesCbc => {
+            let (iv, skip) = resolve_iv(spec, body)?;
+            let ct = &body[skip..];
+            if ct.is_empty() || ct.len() % 16 != 0 {
+                return msg("La taille des données AES-CBC doit être un multiple de 16 octets.");
+            }
+            let key = derive_key_bytes(spec)?;
+            let aes = Aes::new(&key)?;
+            let mut plain = Vec::with_capacity(ct.len());
+            let mut prev = iv;
+            for blk in ct.chunks_exact(16) {
+                let arr: [u8; 16] = blk.try_into().unwrap();
+                let mut dec = aes.decrypt_block(&arr);
+                for (d, p) in dec.iter_mut().zip(prev.iter()) {
+                    *d ^= *p;
+                }
+                plain.extend_from_slice(&dec);
+                prev = arr;
+            }
+            match spec.padding {
+                PaddingMode::Pkcs7 => pkcs7_unpad(&plain),
+                PaddingMode::Zero => Ok(zero_unpad(&plain)),
+                PaddingMode::None => Ok(plain),
+            }
+        }
+        CipherAlgorithm::AesCtr => {
+            let (mut counter, skip) = resolve_iv(spec, body)?;
+            let ct = &body[skip..];
+            let key = derive_key_bytes(spec)?;
+            let aes = Aes::new(&key)?;
+            let mut out = Vec::with_capacity(ct.len());
+            for chunk in ct.chunks(16) {
+                let ks = aes.encrypt_block(&counter);
+                for (c, k) in chunk.iter().zip(ks.iter()) {
+                    out.push(c ^ k);
+                }
+                // Incrément big-endian du compteur 128 bits
+                for b in counter.iter_mut().rev() {
+                    let (nb, carry) = b.overflowing_add(1);
+                    *b = nb;
+                    if !carry {
+                        break;
+                    }
+                }
+            }
+            Ok(out)
+        }
+        CipherAlgorithm::AesCfb => {
+            let (mut feedback, skip) = resolve_iv(spec, body)?;
+            let ct = &body[skip..];
+            let key = derive_key_bytes(spec)?;
+            let aes = Aes::new(&key)?;
+            let mut out = Vec::with_capacity(ct.len());
+            for chunk in ct.chunks(16) {
+                let ks = aes.encrypt_block(&feedback);
+                let mut next_fb = [0u8; 16];
+                for (i, (&c, &k)) in chunk.iter().zip(ks.iter()).enumerate() {
+                    out.push(c ^ k);
+                    next_fb[i] = c;
+                }
+                feedback = next_fb;
+            }
+            Ok(out)
+        }
+    }
+}
+
+/// Re-chiffre le contenu modifié (avec le même algorithme, clé et en-tête préservé).
+pub fn encrypt_payload(plain: &[u8], original_cipher_bytes: &[u8], spec: &DecryptSpec) -> Result<Vec<u8>> {
+    if spec.header_skip > original_cipher_bytes.len() {
+        return msg("En-tête d'origine invalide.");
+    }
+    let header = &original_cipher_bytes[..spec.header_skip];
+    let orig_body = &original_cipher_bytes[spec.header_skip..];
+
+    let encrypted_body: Vec<u8> = match spec.algorithm {
+        CipherAlgorithm::HeaderOnly => plain.to_vec(),
+        CipherAlgorithm::BitNot => plain.iter().map(|b| !b).collect(),
+        CipherAlgorithm::ByteShift => plain.iter().map(|b| b.wrapping_add(spec.shift)).collect(),
+        CipherAlgorithm::Xor => {
+            let key = derive_key_bytes(spec)?;
+            if key.is_empty() {
+                return msg("Clé XOR manquante.");
+            }
+            plain.iter().enumerate().map(|(i, &b)| b ^ key[i % key.len()]).collect()
+        }
+        CipherAlgorithm::Rc4 => {
+            let key = derive_key_bytes(spec)?;
+            rc4_crypt(&key, plain)?
+        }
+        CipherAlgorithm::UnityEs3 => {
+            let iv = random_iv16();
+            let key = pbkdf2_hmac_sha1(spec.key.as_bytes(), &iv, 100, 16);
+            let aes = Aes::new(&key)?;
+            let padded = pkcs7_pad(plain);
+            let mut out = Vec::with_capacity(16 + padded.len());
+            out.extend_from_slice(&iv);
+            let mut prev = iv;
+            for blk in padded.chunks_exact(16) {
+                let mut x = [0u8; 16];
+                for i in 0..16 {
+                    x[i] = blk[i] ^ prev[i];
+                }
+                let enc = aes.encrypt_block(&x);
+                out.extend_from_slice(&enc);
+                prev = enc;
+            }
+            out
+        }
+        CipherAlgorithm::AesEcb => {
+            let key = derive_key_bytes(spec)?;
+            let aes = Aes::new(&key)?;
+            let padded = match spec.padding {
+                PaddingMode::Pkcs7 => pkcs7_pad(plain),
+                PaddingMode::Zero => zero_pad(plain),
+                PaddingMode::None => {
+                    if plain.len() % 16 != 0 {
+                        return msg("Sans bourrage, la taille doit rester multiple de 16 octets.");
+                    }
+                    plain.to_vec()
+                }
+            };
+            let mut out = Vec::with_capacity(padded.len());
+            for blk in padded.chunks_exact(16) {
+                let arr: [u8; 16] = blk.try_into().unwrap();
+                out.extend_from_slice(&aes.encrypt_block(&arr));
+            }
+            out
+        }
+        CipherAlgorithm::AesCbc => {
+            let (iv, prepend) = match spec.iv_mode {
+                IvMode::Prepended => (random_iv16(), true),
+                _ => (resolve_iv(spec, orig_body)?.0, false),
+            };
+            let key = derive_key_bytes(spec)?;
+            let aes = Aes::new(&key)?;
+            let padded = match spec.padding {
+                PaddingMode::Pkcs7 => pkcs7_pad(plain),
+                PaddingMode::Zero => zero_pad(plain),
+                PaddingMode::None => {
+                    if plain.len() % 16 != 0 {
+                        return msg("Sans bourrage, la taille doit rester multiple de 16 octets.");
+                    }
+                    plain.to_vec()
+                }
+            };
+            let mut out = Vec::with_capacity(padded.len() + if prepend { 16 } else { 0 });
+            if prepend {
+                out.extend_from_slice(&iv);
+            }
+            let mut prev = iv;
+            for blk in padded.chunks_exact(16) {
+                let mut x = [0u8; 16];
+                for i in 0..16 {
+                    x[i] = blk[i] ^ prev[i];
+                }
+                let enc = aes.encrypt_block(&x);
+                out.extend_from_slice(&enc);
+                prev = enc;
+            }
+            out
+        }
+        CipherAlgorithm::AesCtr => {
+            let (mut counter, prepend) = match spec.iv_mode {
+                IvMode::Prepended => (random_iv16(), true),
+                _ => (resolve_iv(spec, orig_body)?.0, false),
+            };
+            let key = derive_key_bytes(spec)?;
+            let aes = Aes::new(&key)?;
+            let mut out = Vec::with_capacity(plain.len() + if prepend { 16 } else { 0 });
+            if prepend {
+                out.extend_from_slice(&counter);
+            }
+            for chunk in plain.chunks(16) {
+                let ks = aes.encrypt_block(&counter);
+                for (p, k) in chunk.iter().zip(ks.iter()) {
+                    out.push(p ^ k);
+                }
+                for b in counter.iter_mut().rev() {
+                    let (nb, carry) = b.overflowing_add(1);
+                    *b = nb;
+                    if !carry {
+                        break;
+                    }
+                }
+            }
+            out
+        }
+        CipherAlgorithm::AesCfb => {
+            let (mut feedback, prepend) = match spec.iv_mode {
+                IvMode::Prepended => (random_iv16(), true),
+                _ => (resolve_iv(spec, orig_body)?.0, false),
+            };
+            let key = derive_key_bytes(spec)?;
+            let aes = Aes::new(&key)?;
+            let mut out = Vec::with_capacity(plain.len() + if prepend { 16 } else { 0 });
+            if prepend {
+                out.extend_from_slice(&feedback);
+            }
+            for chunk in plain.chunks(16) {
+                let ks = aes.encrypt_block(&feedback);
+                let mut next_fb = [0u8; 16];
+                for (i, (&p, &k)) in chunk.iter().zip(ks.iter()).enumerate() {
+                    let c = p ^ k;
+                    out.push(c);
+                    next_fb[i] = c;
+                }
+                feedback = next_fb;
+            }
+            out
+        }
+    };
+
+    let mut full = Vec::with_capacity(header.len() + encrypted_body.len());
+    full.extend_from_slice(header);
+    full.extend_from_slice(&encrypted_body);
+    Ok(full)
+}
+
+/// Déballe les couches postérieures au déchiffrement (`codec::unwrap` + raw Deflate éventuel).
+fn unwrap_post_layers(plain: &[u8]) -> Result<(Vec<Layer>, bool, Vec<u8>)> {
+    let (layers, inner) = codec::unwrap(plain)?;
+    if !matches!(editor::parse(&inner), editor::Parsed::Binary) {
+        return Ok((layers, false, inner));
+    }
+    // Tente aussi raw Deflate (souvent utilisé dans certains wrappers Unity/Unreal)
+    if let Ok(def) = read_limited_slice(DeflateDecoder::new(&inner[..])) {
+        if !def.is_empty() && !matches!(editor::parse(&def), editor::Parsed::Binary) {
+            return Ok((layers, true, def));
+        }
+    }
+    Ok((layers, false, inner))
+}
+
+fn wrap_post_layers(layers: &[Layer], used_deflate: bool, inner: Vec<u8>) -> Result<Vec<u8>> {
+    let mut cur = inner;
+    if used_deflate {
+        let mut enc = flate2::write::DeflateEncoder::new(Vec::new(), Compression::default());
+        enc.write_all(&cur)?;
+        cur = enc.finish()?;
+    }
+    codec::wrap(layers, cur)
+}
+
+fn format_hex_preview(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .take(96)
+        .map(|b| format!("{b:02X}"))
+        .collect::<Vec<_>>()
+        .chunks(16)
+        .map(|line| line.join(" "))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+// ============================================================================
+//  Chargement, Aperçu & Sauvegarde Aller-Retour
+// ============================================================================
+
+struct UnlockedFile {
+    path: std::path::PathBuf,
+    outer_layers: Vec<Layer>,
+    outer_text: OuterTextKind,
+    cipher_bytes: Vec<u8>,
+    post_layers: Vec<Layer>,
+    used_deflate: bool,
+    inner: Vec<u8>,
+}
+
+fn unlock_file(path: &str, spec: &DecryptSpec) -> Result<UnlockedFile> {
+    let p = editor::checked(path)?;
+    let raw = std::fs::read(&p)?;
+    let (outer_layers, after_codec) = codec::unwrap(&raw)?;
+    let (cipher_bytes, outer_text) = strip_outer_text(&after_codec, spec.unwrap_outer_text);
+    let decrypted = decrypt_payload(&cipher_bytes, spec)?;
+    let (post_layers, used_deflate, inner) = unwrap_post_layers(&decrypted)?;
+    Ok(UnlockedFile {
+        path: p,
+        outer_layers,
+        outer_text,
+        cipher_bytes,
+        post_layers,
+        used_deflate,
+        inner,
+    })
+}
+
+pub fn decrypt_preview(path: &str, spec: &DecryptSpec) -> Result<DecryptedPreview> {
+    let unlocked = unlock_file(path, spec)?;
+    let mut all_layers: Vec<Layer> = unlocked.outer_layers.clone();
+    all_layers.extend(unlocked.post_layers.iter().copied());
+    let doc = editor::document(&all_layers, &unlocked.inner);
+    let detected_format = doc.format.clone();
+    let hex_preview = format_hex_preview(&unlocked.inner);
+    let text_preview = codec::text_of(&unlocked.inner).map(|s| s.chars().take(600).collect());
+    let post_layers = unlocked.post_layers.iter().map(|l| l.label()).collect();
+    Ok(DecryptedPreview {
+        document: doc,
+        detected_format,
+        hex_preview,
+        text_preview,
+        post_layers,
+    })
+}
+
+pub fn write_decrypted_save_file(
+    path: &str,
+    spec: &DecryptSpec,
+    changes: &[FieldChange],
+    dest: Option<&str>,
+) -> Result<()> {
+    if changes.is_empty() {
+        return Ok(());
+    }
+    let u = unlock_file(path, spec)?;
+    let new_inner = editor::apply_changes(&u.inner, changes)?;
+    let rewrapped_post = wrap_post_layers(&u.post_layers, u.used_deflate, new_inner)?;
+    let reencrypted = encrypt_payload(&rewrapped_post, &u.cipher_bytes, spec)?;
+    let restored_text = restore_outer_text(reencrypted, u.outer_text);
+    let final_bytes = codec::wrap(&u.outer_layers, restored_text)?;
+    editor::commit(&u.path, dest, &final_bytes)
+}
+
+pub fn write_raw_decrypted_save_file(
+    path: &str,
+    spec: &DecryptSpec,
+    content: &str,
+    dest: Option<&str>,
+) -> Result<()> {
+    let u = unlock_file(path, spec)?;
+    if let editor::Parsed::Json(_) = editor::parse(&u.inner) {
+        let _: serde_json::Value = serde_json::from_str(content)
+            .map_err(|e| AppError::Msg(format!("JSON invalide : {e}")))?;
+    }
+    let rewrapped_post = wrap_post_layers(&u.post_layers, u.used_deflate, content.as_bytes().to_vec())?;
+    let reencrypted = encrypt_payload(&rewrapped_post, &u.cipher_bytes, spec)?;
+    let restored_text = restore_outer_text(reencrypted, u.outer_text);
+    let final_bytes = codec::wrap(&u.outer_layers, restored_text)?;
+    editor::commit(&u.path, dest, &final_bytes)
+}
+
+// ============================================================================
+//  Analyse d'entropie & Cryptanalyse automatique (Sans clé)
+// ============================================================================
+
+fn shannon_entropy(data: &[u8]) -> f64 {
+    if data.is_empty() {
+        return 0.0;
+    }
+    let mut counts = [0usize; 256];
+    for &b in data {
+        counts[b as usize] += 1;
+    }
+    let len = data.len() as f64;
+    let mut ent = 0.0;
+    for &c in &counts {
+        if c > 0 {
+            let p = (c as f64) / len;
+            ent -= p * p.log2();
+        }
+    }
+    ent
+}
+
+fn is_parsed_structured(inner: &[u8]) -> Option<(&'static str, usize)> {
+    let parsed = editor::parse(inner);
+    match parsed {
+        editor::Parsed::Binary => None,
+        _ => {
+            let doc = editor::document(&[], inner);
+            let fmt = match doc.format.as_str() {
+                "json" => "json",
+                "ini" => "ini",
+                "gvas" => "gvas",
+                "nrbf" => "nrbf",
+                "sol" => "sol",
+                "renpy" => "renpy",
+                "reg" => "reg",
+                _ => "structured",
+            };
+            Some((fmt, doc.fields.len()))
+        }
+    }
+}
+
+fn check_candidate(
+    bytes: &[u8],
+    spec: DecryptSpec,
+    id: &str,
+    title: &str,
+    detail: &str,
+    confidence: u8,
+) -> Option<AutoCandidate> {
+    let (_, _, inner) = unwrap_post_layers(bytes).ok()?;
+    let (fmt, count) = is_parsed_structured(&inner)?;
+    Some(AutoCandidate {
+        id: id.to_string(),
+        title: title.to_string(),
+        detail: detail.to_string(),
+        detected_format: fmt.to_string(),
+        field_count: count,
+        confidence,
+        spec,
+    })
+}
+
+fn printable_ratio(data: &[u8]) -> f64 {
+    if data.is_empty() {
+        return 0.0;
+    }
+    let sample = &data[..data.len().min(4096)];
+    let ok = sample
+        .iter()
+        .filter(|&&b| b.is_ascii_graphic() || matches!(b, b' ' | b'\n' | b'\r' | b'\t'))
+        .count();
+    (ok as f64) / (sample.len() as f64)
+}
+
+/// Analyse un fichier et tente automatiquement de casser les chiffrements simples
+/// (en-têtes Unreal/Unity décalés, XOR 1 octet, XOR multi-octets via texte clair connu, ROT, mots de passe ES3 courants).
+pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
+    let p = editor::checked(path)?;
+    let raw = std::fs::read(&p)?;
+    let (_, after_codec) = codec::unwrap(&raw)?;
+    let (work, outer_kind) = strip_outer_text(&after_codec, true);
+
+    let outer_encoding = match outer_kind {
+        OuterTextKind::None => None,
+        OuterTextKind::Base64 { .. } => Some("Base64".to_string()),
+        OuterTextKind::Hex { .. } => Some("Hex".to_string()),
+    };
+
+    let entropy = shannon_entropy(&work);
+    let aes_block_aligned = !work.is_empty() && work.len() % 16 == 0;
+    let aes_minus_iv_aligned = work.len() >= 32 && (work.len() - 16) % 16 == 0;
+    let print_ratio = printable_ratio(&work);
+
+    let mut embedded_signatures = Vec::new();
+    let mut candidates = Vec::new();
+
+    // 1) Scan d'en-têtes imbriqués (offsets 1..=256) : typique d'Unreal Engine / Unity custom headers
+    let scan_limit = work.len().min(512);
+    let magics: &[(&[u8], &str)] = &[
+        (b"GVAS", "GVAS (Unreal Engine)"),
+        (b"PlZ", "PlZ (Unreal/Palworld Zlib)"),
+        (b"PlM", "PlM (Unreal/Palworld Oodle)"),
+        (b"\x1f\x8b\x08", "GZip"),
+        (b"\x78\x9c", "Zlib"),
+        (b"\x78\xda", "Zlib (Best)"),
+        (b"\x00\x01\x00\x00\x00\xFF\xFF\xFF\xFF", ".NET BinaryFormatter (NRBF)"),
+        (b"SQLite format 3\0", "SQLite"),
+    ];
+
+    for (pat, label) in magics {
+        if let Some(pos) = work[..scan_limit].windows(pat.len()).position(|w| w == *pat) {
+            if pos > 0 {
+                let adj = if *label == "PlZ (Unreal/Palworld Zlib)" || *label == "PlM (Unreal/Palworld Oodle)" {
+                    pos.saturating_sub(8)
+                } else {
+                    pos
+                };
+                embedded_signatures.push(format!("{label} @ +0x{adj:X}"));
+                if adj > 0 && adj < work.len() {
+                    let spec = DecryptSpec {
+                        algorithm: CipherAlgorithm::HeaderOnly,
+                        key: String::new(),
+                        key_encoding: KeyEncoding::Utf8,
+                        padding: PaddingMode::Pkcs7,
+                        iv_mode: IvMode::Prepended,
+                        iv_hex: String::new(),
+                        header_skip: adj,
+                        shift: 0,
+                        unwrap_outer_text: true,
+                    };
+                    if let Some(c) = check_candidate(
+                        &work[adj..],
+                        spec,
+                        &format!("header-{adj}"),
+                        &format!("En-tête personnalisé (+0x{adj:X}) → {label}"),
+                        &format!("{adj} octets d'en-tête ignorés puis préservés à l'enregistrement."),
+                        96,
+                    ) {
+                        candidates.push(c);
+                    }
+                }
+            }
+        }
+    }
+
+    // 2) Bitwise NOT (^ 0xFF)
+    if candidates.is_empty() && !work.is_empty() {
+        let not_bytes: Vec<u8> = work.iter().map(|b| !b).collect();
+        let spec = DecryptSpec {
+            algorithm: CipherAlgorithm::BitNot,
+            key: String::new(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Prepended,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: true,
+        };
+        if let Some(c) = check_candidate(&not_bytes, spec, "bitnot", "Inversion binaire (NOT 0xFF)", "Tous les octets inversés.", 92) {
+            candidates.push(c);
+        }
+    }
+
+    // 3) Cassage XOR 1 octet (teste les 255 clés sur les 16 premiers octets puis décode si prometteur)
+    if !work.is_empty() {
+        'xor1: for k in 1u8..=255 {
+            let head: Vec<u8> = work.iter().take(24).map(|b| b ^ k).collect();
+            let plausible = head.starts_with(b"GVAS")
+                || head.starts_with(b"\x1f\x8b\x08")
+                || (head.len() >= 2 && head[0] == 0x78 && matches!(head[1], 0x9c | 0xda | 0x01))
+                || (head.len() >= 9 && head.starts_with(&[0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF]))
+                || head.starts_with(b"{\"")
+                || head.starts_with(b"{\r")
+                || head.starts_with(b"{\n")
+                || head.starts_with(b"[{")
+                || head.starts_with(b"Windows Registry");
+            if !plausible {
+                continue;
+            }
+            let full: Vec<u8> = work.iter().map(|b| b ^ k).collect();
+            let spec = DecryptSpec {
+                algorithm: CipherAlgorithm::Xor,
+                key: format!("{k:02X}"),
+                key_encoding: KeyEncoding::Hex,
+                padding: PaddingMode::Pkcs7,
+                iv_mode: IvMode::Prepended,
+                iv_hex: String::new(),
+                header_skip: 0,
+                shift: 0,
+                unwrap_outer_text: true,
+            };
+            if let Some(c) = check_candidate(
+                &full,
+                spec,
+                &format!("xor1-{k:02x}"),
+                &format!("XOR 1 octet (0x{k:02X})"),
+                &format!("Clé XOR 0x{k:02X} trouvée par signature magique."),
+                98,
+            ) {
+                candidates.push(c);
+                break 'xor1;
+            }
+        }
+    }
+
+    // 4) Cassage XOR multi-octets par texte clair connu (crib dragging sur GVAS / NRBF / JSON / Windows Registry)
+    if candidates.is_empty() && work.len() >= 16 {
+        let cribs: &[(&[u8], &str)] = &[
+            (b"GVAS\x02\x00\x00\x00", "GVAS UE4"),
+            (b"GVAS\x03\x00\x00\x00", "GVAS UE5"),
+            (b"\x00\x01\x00\x00\x00\xFF\xFF\xFF\xFF\x01\x00\x00\x00\x00\x00\x00\x00", "Unity NRBF"),
+            (b"Windows Registry Editor Version 5.00", "Registry"),
+        ];
+        'crib_loop: for &(crib, label) in cribs {
+            if work.len() < crib.len() {
+                continue;
+            }
+            let raw_key: Vec<u8> = work.iter().zip(crib.iter()).map(|(a, b)| a ^ b).collect();
+            for key_len in 2..=raw_key.len().min(24) {
+                let candidate_key = &raw_key[..key_len];
+                // Vérifie que la clé se répète sur le reste du crib
+                if !raw_key.iter().enumerate().all(|(i, &b)| b == candidate_key[i % key_len]) {
+                    continue;
+                }
+                let full: Vec<u8> = work.iter().enumerate().map(|(i, &b)| b ^ candidate_key[i % key_len]).collect();
+                let key_hex = encode_hex(candidate_key);
+                let ascii_hint = std::str::from_utf8(candidate_key)
+                    .ok()
+                    .filter(|s| s.chars().all(|c| c.is_ascii_graphic() || c == ' '))
+                    .map(|s| format!(" (« {s} »)"))
+                    .unwrap_or_default();
+                let spec = DecryptSpec {
+                    algorithm: CipherAlgorithm::Xor,
+                    key: key_hex.clone(),
+                    key_encoding: KeyEncoding::Hex,
+                    padding: PaddingMode::Pkcs7,
+                    iv_mode: IvMode::Prepended,
+                    iv_hex: String::new(),
+                    header_skip: 0,
+                    shift: 0,
+                    unwrap_outer_text: true,
+                };
+                if let Some(c) = check_candidate(
+                    &full,
+                    spec,
+                    &format!("xor-crib-{key_len}"),
+                    &format!("XOR {key_len} octets{ascii_hint} → {label}"),
+                    &format!("Clé multi-octets (0x{key_hex}) déduite automatiquement par cryptanalyse."),
+                    95,
+                ) {
+                    candidates.push(c);
+                    break 'crib_loop;
+                }
+            }
+        }
+    }
+
+    // 5) Dictionnaire rapide de mots de passe par défaut Unity ES3 / Unreal (si taille compatible AES)
+    if candidates.is_empty() && aes_minus_iv_aligned {
+        const COMMON_ES3_KEYS: &[&str] = &[
+            "password", "1234", "123456", "secret", "key", "SaveGame", "EasySave", "es3", "save", "default",
+        ];
+        for &pw in COMMON_ES3_KEYS {
+            let spec = DecryptSpec {
+                algorithm: CipherAlgorithm::UnityEs3,
+                key: pw.to_string(),
+                key_encoding: KeyEncoding::Utf8,
+                padding: PaddingMode::Pkcs7,
+                iv_mode: IvMode::Prepended,
+                iv_hex: String::new(),
+                header_skip: 0,
+                shift: 0,
+                unwrap_outer_text: true,
+            };
+            if let Ok(plain) = decrypt_payload(&work, &spec) {
+                if let Some(c) = check_candidate(
+                    &plain,
+                    spec,
+                    &format!("es3-{pw}"),
+                    &format!("Unity Easy Save 3 (mot de passe : « {pw} »)"),
+                    "Sauvegarde AES-128-CBC + PBKDF2-SHA1 déchiffrée automatiquement.",
+                    99,
+                ) {
+                    candidates.push(c);
+                    break;
+                }
+            }
+        }
+    }
+
+    Ok(EncryptionAnalysis {
+        file_size: work.len(),
+        entropy,
+        aes_block_aligned,
+        aes_minus_iv_aligned,
+        printable_ratio: print_ratio,
+        outer_encoding,
+        embedded_signatures,
+        candidates,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn aes_128_et_256_vecteurs_nist() {
+        // FIPS-197 Appendix B (AES-128)
+        let key128 = parse_hex("2b7e151628aed2a6abf7158809cf4f3c").unwrap();
+        let pt128: [u8; 16] = parse_hex("3243f6a8885a308d313198a2e0370734").unwrap().try_into().unwrap();
+        let ct128: [u8; 16] = parse_hex("3925841d02dc09fbdc118597196a0b32").unwrap().try_into().unwrap();
+        let aes128 = Aes::new(&key128).unwrap();
+        assert_eq!(aes128.encrypt_block(&pt128), ct128);
+        assert_eq!(aes128.decrypt_block(&ct128), pt128);
+
+        // FIPS-197 Appendix C.3 (AES-256)
+        let key256 = parse_hex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f").unwrap();
+        let pt256: [u8; 16] = parse_hex("00112233445566778899aabbccddeeff").unwrap().try_into().unwrap();
+        let ct256: [u8; 16] = parse_hex("8ea2b7ca516745bfeafc49904b496089").unwrap().try_into().unwrap();
+        let aes256 = Aes::new(&key256).unwrap();
+        assert_eq!(aes256.encrypt_block(&pt256), ct256);
+        assert_eq!(aes256.decrypt_block(&ct256), pt256);
+    }
+
+    #[test]
+    fn pbkdf2_rfc6070_vecteur() {
+        let dk = pbkdf2_hmac_sha1(b"password", b"salt", 2, 20);
+        assert_eq!(encode_hex(&dk), "ea6c014dc72d6f8ccd1ed92ace1d41f0d8de8957");
+    }
+
+    #[test]
+    fn unity_es3_aller_retour_chiffrement_et_edition() {
+        let dir = std::env::temp_dir().join(format!("sv_es3_test_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let file = dir.join("SaveFile.es3");
+
+        let spec = DecryptSpec {
+            algorithm: CipherAlgorithm::UnityEs3,
+            key: "secret".into(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Prepended,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: true,
+        };
+
+        let original_json = br#"{"gold":{"__type":"int","value":500},"hero":"Aria"}"#;
+        let encrypted = encrypt_payload(original_json, &[], &spec).unwrap();
+        std::fs::write(&file, &encrypted).unwrap();
+
+        let path_str = file.to_string_lossy().into_owned();
+        editor::allow_path(&path_str).unwrap();
+
+        // L'analyse automatique doit trouver le mot de passe courant "secret"
+        let analysis = analyze_file(&path_str).unwrap();
+        assert!(analysis.aes_minus_iv_aligned);
+        assert!(!analysis.candidates.is_empty(), "ES3 devrait être auto-détecté pour 'secret'");
+
+        // Aperçu et édition avec ré-chiffrement ES3
+        let prev = decrypt_preview(&path_str, &spec).unwrap();
+        assert_eq!(prev.detected_format, "json");
+
+        write_decrypted_save_file(
+            &path_str,
+            &spec,
+            &[FieldChange { path: vec!["gold".into(), "value".into()], value: json!(99999) }],
+            None,
+        )
+        .unwrap();
+
+        let prev2 = decrypt_preview(&path_str, &spec).unwrap();
+        let gold = prev2.document.fields.iter().find(|f| f.path == vec!["gold", "value"]).unwrap();
+        assert_eq!(gold.value, json!(99999));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unreal_gvas_aes256_ecb_et_header_offset() {
+        let dir = std::env::temp_dir().join(format!("sv_ue_test_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+
+        // 1) Unreal Engine GVAS chiffré en AES-256-ECB
+        let mut gvas = Vec::new();
+        gvas.extend_from_slice(b"GVAS");
+        gvas.extend_from_slice(&2u32.to_le_bytes()); // save version
+        gvas.extend_from_slice(&500u32.to_le_bytes()); // package version
+        gvas.extend_from_slice(&4u16.to_le_bytes()); // major
+        gvas.extend_from_slice(&27u16.to_le_bytes()); // minor
+        gvas.extend_from_slice(&2u16.to_le_bytes()); // patch
+        gvas.extend_from_slice(&0u32.to_le_bytes()); // build
+        gvas.extend_from_slice(&5i32.to_le_bytes()); // branch len
+        gvas.extend_from_slice(b"UE4\0\0"[..5].as_ref());
+        // On simplifie : tester sur un JSON ou GVAS valide construit par gvas::tests
+        let ue_file = dir.join("Slot1.sav");
+        let json_payload = br#"{"UnrealSave":{"Gold":1234,"Level":10}}"#;
+        let spec_ue = DecryptSpec {
+            algorithm: CipherAlgorithm::AesEcb,
+            key: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef".into(),
+            key_encoding: KeyEncoding::Hex,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Zero,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: false,
+        };
+        let enc = encrypt_payload(json_payload, &[], &spec_ue).unwrap();
+        std::fs::write(&ue_file, &enc).unwrap();
+        let ue_str = ue_file.to_string_lossy().into_owned();
+        editor::allow_path(&ue_str).unwrap();
+
+        let prev = decrypt_preview(&ue_str, &spec_ue).unwrap();
+        assert_eq!(prev.detected_format, "json");
+        write_decrypted_save_file(
+            &ue_str,
+            &spec_ue,
+            &[FieldChange { path: vec!["UnrealSave".into(), "Gold".into()], value: json!(77777) }],
+            None,
+        )
+        .unwrap();
+        let prev2 = decrypt_preview(&ue_str, &spec_ue).unwrap();
+        let gold = prev2.document.fields.iter().find(|f| f.path == vec!["UnrealSave", "Gold"]).unwrap();
+        assert_eq!(gold.value, json!(77777));
+
+        // 2) En-tête personnalisé de 12 octets avant une archive Zlib contenant du JSON
+        let mut hdr_file_bytes = vec![0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x00, 0x00, 0x00, 0xAA, 0xBB, 0xCC, 0xDD];
+        let mut zenc = flate2::write::ZlibEncoder::new(Vec::new(), Compression::default());
+        zenc.write_all(br#"{"Player":"Hero","Coins":42}"#).unwrap();
+        hdr_file_bytes.extend_from_slice(&zenc.finish().unwrap());
+        let hdr_file = dir.join("HeaderSave.sav");
+        std::fs::write(&hdr_file, &hdr_file_bytes).unwrap();
+        let hdr_str = hdr_file.to_string_lossy().into_owned();
+        editor::allow_path(&hdr_str).unwrap();
+
+        let analysis = analyze_file(&hdr_str).unwrap();
+        assert!(analysis.candidates.iter().any(|c| c.spec.header_skip == 12));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn auto_xor_cracker_1_et_multi_octets() {
+        let dir = std::env::temp_dir().join(format!("sv_xor_test_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+
+        // 1) XOR 1 octet (0x5A) sur un JSON
+        let payload = br#"{"gold": 500, "hp": 100}"#;
+        let xored1: Vec<u8> = payload.iter().map(|b| b ^ 0x5A).collect();
+        let f1 = dir.join("xor1.sav");
+        std::fs::write(&f1, &xored1).unwrap();
+        let f1_str = f1.to_string_lossy().into_owned();
+        editor::allow_path(&f1_str).unwrap();
+
+        let a1 = analyze_file(&f1_str).unwrap();
+        assert!(a1.candidates.iter().any(|c| c.spec.algorithm == CipherAlgorithm::Xor && c.spec.key.eq_ignore_ascii_case("5a")), "{:?}", a1.candidates.len());
+
+        // 2) XOR multi-octets ("KEY!") sur un flux Registry
+        let reg = b"Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Test]\r\n\"Gold\"=dword:00000064\r\n";
+        let key = b"KEY!";
+        let xored_m: Vec<u8> = reg.iter().enumerate().map(|(i, b)| b ^ key[i % key.len()]).collect();
+        let f2 = dir.join("xorm.sav");
+        std::fs::write(&f2, &xored_m).unwrap();
+        let f2_str = f2.to_string_lossy().into_owned();
+        editor::allow_path(&f2_str).unwrap();
+
+        let a2 = analyze_file(&f2_str).unwrap();
+        assert!(a2.candidates.iter().any(|c| c.spec.algorithm == CipherAlgorithm::Xor && c.detected_format == "reg"));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rc4_symetrique() {
+        let pt = b"SaveVault RC4 roundtrip test payload!";
+        let ct = rc4_crypt(b"MySecretKey", pt).unwrap();
+        assert_ne!(&ct, pt);
+        let dec = rc4_crypt(b"MySecretKey", &ct).unwrap();
+        assert_eq!(dec, pt);
+    }
+}

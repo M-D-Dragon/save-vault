@@ -22,7 +22,17 @@ function Shell() {
   const pageTitleKey = `nav.${page}` as TKey;
 
   return (
-    <div className="flex h-full flex-col md:flex-row overflow-hidden">
+    <div className="relative flex h-full flex-col md:flex-row overflow-hidden spatial-grid">
+      {/* Ambient spatial depth orbs (GPU-static, theme-linked) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-accent/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-36 right-1/5 h-96 w-96 rounded-full bg-accent-2/10 blur-3xl"
+      />
+
       {/* Mobile Top Header (visible only on < md) */}
       <header className="flex md:hidden items-center justify-between border-b border-ink/10 bg-well/80 backdrop-blur-md px-4 py-2.5 shrink-0 z-20">
         <div className="flex items-center gap-2.5">
@@ -46,7 +56,7 @@ function Shell() {
       <Sidebar mobileOpen={mobileMenuOpen} onCloseMobile={() => setMobileMenuOpen(false)} />
 
       {/* Main content view */}
-      <main className="min-w-0 flex-1 overflow-hidden p-3.5 sm:p-5 md:p-6 lg:p-8 flex flex-col">
+      <main className="relative z-10 min-w-0 flex-1 overflow-hidden p-3.5 sm:p-5 md:p-6 lg:p-8 flex flex-col">
         <AnimatePresence mode="wait">
           <motion.div
             key={page}

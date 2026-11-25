@@ -22,11 +22,12 @@
   --well-strong: rgb(0 0 0 / 0.32);
   --glass-bg: rgb(255 255 255 / 0.045);
   --glass-border: rgb(255 255 255 / 0.1);
-  --glass-strong-bg: rgb(20 18 31 / 0.82);
-  --glass-strong-border: rgb(255 255 255 / 0.14);
-  --shadow-glass: 0 12px 40px -14px rgb(0 0 0 / 0.7);
-  --glow-1: 0.22;
-  --glow-2: 0.14;
+  --glass-specular: rgb(255 255 255 / 0.12);
+  --glass-strong-bg: rgb(20 18 31 / 0.84);
+  --glass-strong-border: rgb(255 255 255 / 0.15);
+  --shadow-glass: 0 18px 48px -16px rgb(0 0 0 / 0.72);
+  --glow-1: 0.24;
+  --glow-2: 0.16;
 
   /* valeurs de secours avant l'application du thème (palette violette) */
   --accent: 139 92 246;
@@ -47,13 +48,14 @@
   --fg-faint: 100 116 139;
   --well: rgb(15 23 42 / 0.05);
   --well-strong: rgb(255 255 255 / 0.8);
-  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-bg: rgb(255 255 255 / 0.76);
   --glass-border: rgb(15 23 42 / 0.1);
-  --glass-strong-bg: rgb(255 255 255 / 0.92);
+  --glass-specular: rgb(255 255 255 / 0.9);
+  --glass-strong-bg: rgb(255 255 255 / 0.94);
   --glass-strong-border: rgb(15 23 42 / 0.12);
-  --shadow-glass: 0 12px 34px -16px rgb(15 23 42 / 0.28);
-  --glow-1: 0.16;
-  --glow-2: 0.1;
+  --shadow-glass: 0 14px 36px -16px rgb(15 23 42 / 0.22);
+  --glow-1: 0.17;
+  --glow-2: 0.11;
 }
 
 html, body, #root { height: 100%; }
@@ -71,12 +73,32 @@ body {
   .glass {
     border: 1px solid var(--glass-border);
     background: var(--glass-bg);
-    @apply shadow-glass backdrop-blur-xl;
+    box-shadow: var(--shadow-glass), inset 0 1px 0 var(--glass-specular);
+    @apply backdrop-blur-xl;
+  }
+  .glass-interactive {
+    border: 1px solid var(--glass-border);
+    background: var(--glass-bg);
+    box-shadow: var(--shadow-glass), inset 0 1px 0 var(--glass-specular);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    @apply backdrop-blur-xl;
+  }
+  .glass-interactive:hover {
+    transform: translateY(-3px);
+    border-color: rgb(var(--accent) / 0.42);
+    box-shadow: 0 0 0 1px rgb(var(--accent) / 0.25), 0 22px 46px -16px rgb(var(--accent) / 0.35), inset 0 1px 0 var(--glass-specular);
   }
   .glass-strong {
     border: 1px solid var(--glass-strong-border);
     background: var(--glass-strong-bg);
-    @apply shadow-glass backdrop-blur-2xl;
+    box-shadow: var(--shadow-glass), inset 0 1px 0 var(--glass-specular);
+    @apply backdrop-blur-2xl;
+  }
+  .spatial-grid {
+    background-image:
+      linear-gradient(to right, rgb(var(--ink) / 0.024) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--ink) / 0.024) 1px, transparent 1px);
+    background-size: 36px 36px;
   }
   .field-input {
     @apply w-full rounded-lg border border-ink/10 bg-well-strong px-3 py-2 text-sm text-fg

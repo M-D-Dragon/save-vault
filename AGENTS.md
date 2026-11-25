@@ -44,6 +44,7 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/known_games.json` | Base des jeux connus (chemins avec jetons `{Documents}`, `{AppData}`…) |
 | `src-tauri/src/backup.rs` | Backup zip, restauration, import, **suppression d'une sauvegarde**, fiche `game.json`, jeux « supprimés » |
 | `src-tauri/src/codec.rs` | Couches gzip / zlib / base64 / LZString, retirées et remises à l'identique |
+| `src-tauri/src/crypto.rs` | Déchiffrement & cryptanalyse (AES-128/192/256 ECB/CBC/CTR/CFB, Unity ES3 PBKDF2, Unreal AES/Header, XOR, RC4) |
 | `src-tauri/src/editor.rs` | Lecture/écriture JSON, INI, binaire, GVAS, NRBF, SOL ; comparaison avec un backup ; décodage/encodage de codes |
 | `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine UE4/UE5 (GVAS / .sav, Palworld) |
 | `src-tauri/src/nrbf.rs` | Analyseur et modificateur de sauvegardes .NET BinaryFormatter (Unity, Yes Your Grace) |
@@ -285,6 +286,9 @@ Flux voulu (ne pas le raccourcir) :
     5. **Interrupteurs (Switches)** : bascule interactive des drapeaux booléens avec recherche d'interrupteur.
 - **Recherche avancée avec bascule Valeur exacte / Nom** :
   - Bouton cible permettant de basculer la recherche entre filtre textuel classique et recherche par valeur numérique/textuelle exacte (idéal quand le joueur sait qu'il a par exemple exactement 420 pièces d'or en jeu).
+- **Studio de déchiffrement universel (`crypto.rs` / `DecryptDialog.tsx`)** :
+  - Cryptanalyse automatique sans clé : entropie de Shannon, détection d'en-têtes personnalisés (`GVAS`, `PlZ`, `NRBF`, `GZip`, `Zlib`) avec conservation exacte des octets d'en-tête (`HeaderOnly`), cassage XOR 1 octet et multi-octets par texte clair connu (*crib dragging*), test de mots de passe courants Unity ES3.
+  - Déchiffrement & ré-chiffrement aller-retour à l'enregistrement : **Unity Easy Save 3** (AES-128-CBC + PBKDF2-HMAC-SHA1 100 itérations), **Unreal Engine** (AES-256-ECB / CBC), **Godot / Custom** (AES-CFB / CTR, MD5/SHA-256), **XOR**, **RC4**, **ROT**, **NOT**.
 
 ---
 

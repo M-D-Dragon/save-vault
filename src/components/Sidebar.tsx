@@ -44,7 +44,7 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
         )}
       </div>
 
-      <nav className="flex flex-col gap-1" aria-label={t("nav.aria")}>
+      <nav className="flex flex-col gap-1.5" aria-label={t("nav.aria")}>
         {ITEMS.map(({ id, label, icon: Icon }) => {
           const active = page === id;
           return (
@@ -56,21 +56,25 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
               }}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                active ? "text-fg" : "text-fg-muted hover:text-fg",
+                "relative flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 cursor-pointer",
+                active ? "text-fg" : "text-fg-muted hover:text-fg hover:bg-ink/[0.04]",
               )}
             >
               {active && !isMobile && (
                 <motion.span
                   layoutId="nav-pill"
-                  className="absolute inset-0 rounded-xl border border-accent/40 bg-accent/15"
+                  className="absolute inset-0 rounded-xl border border-accent/40 bg-gradient-to-r from-accent/20 via-accent/10 to-transparent shadow-sm"
                   transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                />
+                >
+                  <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-accent-soft shadow-glow" />
+                </motion.span>
               )}
               {active && isMobile && (
-                <span className="absolute inset-0 rounded-xl border border-accent/40 bg-accent/15" />
+                <span className="absolute inset-0 rounded-xl border border-accent/40 bg-accent/15">
+                  <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-accent-soft" />
+                </span>
               )}
-              <Icon size={18} className={cn("relative", active && "text-accent-soft")} />
+              <Icon size={18} className={cn("relative transition-colors", active && "text-accent-soft")} />
               <span className="relative">{t(label)}</span>
             </button>
           );

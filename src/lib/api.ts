@@ -119,6 +119,62 @@ export interface HexChunk {
   bytes: number[];
 }
 
+export type CipherAlgorithm =
+  | "headerOnly"
+  | "xor"
+  | "bitNot"
+  | "byteShift"
+  | "rc4"
+  | "unityEs3"
+  | "aesEcb"
+  | "aesCbc"
+  | "aesCtr"
+  | "aesCfb";
+export type KeyEncoding = "utf8" | "hex" | "sha256" | "md5";
+export type PaddingMode = "pkcs7" | "zero" | "none";
+export type IvMode = "prepended" | "zero" | "hex";
+
+export interface DecryptSpec {
+  algorithm: CipherAlgorithm;
+  key: string;
+  keyEncoding: KeyEncoding;
+  padding: PaddingMode;
+  ivMode: IvMode;
+  ivHex: string;
+  headerSkip: number;
+  shift: number;
+  unwrapOuterText: boolean;
+}
+
+export interface AutoCandidate {
+  id: string;
+  title: string;
+  detail: string;
+  detectedFormat: string;
+  fieldCount: number;
+  confidence: number;
+  spec: DecryptSpec;
+}
+
+export interface EncryptionAnalysis {
+  fileSize: number;
+  entropy: number;
+  aesBlockAligned: boolean;
+  aesMinusIvAligned: boolean;
+  printableRatio: number;
+  outerEncoding: string | null;
+  embeddedSignatures: string[];
+  candidates: AutoCandidate[];
+}
+
+export interface DecryptedPreview {
+  document: SaveDocument;
+  detectedFormat: string;
+  hexPreview: string;
+  textPreview: string | null;
+  postLayers: string[];
+}
+
 // --- Mode démo : permet de prévisualiser l'interface dans un simple navigateur (npm run dev) ---
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const now = Math.floor(Date.now() / 1000);
@@ -208,6 +264,45 @@ const demo: Record<string, unknown> = {
   export_all_games: demoManifest,
   inspect_global_backup: demoManifest,
   restore_global_backup: { importedGames: 2, skippedGames: 0, errors: [] },
+  analyze_save_encryption: {
+    fileSize: 4096,
+    entropy: 7.94,
+    aesBlockAligned: true,
+    aesMinusIvAligned: true,
+    printableRatio: 0.08,
+    outerEncoding: null,
+    embeddedSignatures: ["GVAS (Unreal Engine) @ +0x10"],
+    candidates: [
+      {
+        id: "demo-xor",
+        title: "XOR 1 octet (0x5A)",
+        detail: "Clé XOR 0x5A trouvée par signature magique.",
+        detectedFormat: "json",
+        fieldCount: 7,
+        confidence: 98,
+        spec: {
+          algorithm: "xor",
+          key: "5A",
+          keyEncoding: "hex",
+          padding: "pkcs7",
+          ivMode: "prepended",
+          ivHex: "",
+          headerSkip: 0,
+          shift: 0,
+          unwrapOuterText: true,
+        },
+      },
+    ],
+  },
+  decrypt_save_preview: {
+    document: demoDoc,
+    detectedFormat: "json",
+    hexPreview: "7B 22 70 6C 61 79 65 72 22 3A 20 7B 22 6E 61 6D",
+    textPreview: demoDoc.rawText ?? null,
+    postLayers: [],
+  },
+  write_decrypted_save_file: null,
+  write_raw_decrypted_save_file: null,
 };
 const call = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
   inTauri ? invoke<T>(cmd, args) : Promise.resolve((demo[cmd] ?? null) as T);
@@ -281,6 +376,15 @@ export const inspectGlobalBackup = (archivePath: string) =>
   call<GlobalBackupManifest>("inspect_global_backup", { archivePath });
 export const restoreGlobalBackup = (archivePath: string, selectedGameIds: string[], maxBackups: number) =>
   call<GlobalImportReport>("restore_global_backup", { archivePath, selectedGameIds, maxBackups });
+
+export const analyzeSaveEncryption = (path: string) =>
+  call<EncryptionAnalysis>("analyze_save_encryption", { path });
+export const decryptSavePreview = (path: string, spec: DecryptSpec) =>
+  call<DecryptedPreview>("decrypt_save_preview", { path, spec });
+export const writeDecryptedSaveFile = (path: string, spec: DecryptSpec, changes: FieldChange[], dest?: string) =>
+  call<void>("write_decrypted_save_file", { path, spec, changes, dest: dest ?? null });
+export const writeRawDecryptedSaveFile = (path: string, spec: DecryptSpec, content: string, dest?: string) =>
+  call<void>("write_raw_decrypted_save_file", { path, spec, content, dest: dest ?? null });
 
 /** Boîte « Enregistrer sous… » native. */
 export async function pickSavePath(defaultName: string): Promise<string | null> {

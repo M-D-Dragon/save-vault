@@ -156,7 +156,7 @@ export const GameCard = memo(function GameCard({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: Math.min(index, 8) * 0.03, duration: 0.25 }}
-        className="glass group flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3 rounded-2xl transition-all duration-200 hover:shadow-glow hover:border-accent/40"
+        className="glass-interactive group flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3 rounded-2xl"
       >
         <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
           <div className="relative aspect-[16/9] w-24 sm:w-28 shrink-0 overflow-hidden rounded-xl bg-void/50 border border-ink/10">
@@ -272,7 +272,7 @@ export const GameCard = memo(function GameCard({
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 8) * 0.04, duration: 0.3 }}
-      className="glass group flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:shadow-glow-lg hover:border-accent/40"
+      className="glass-interactive group flex flex-col overflow-hidden rounded-2xl"
     >
       {/* Zone miniature complète (ratio widescreen 16:9 sans rognage excessif) */}
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-void/50 border-b border-ink/5">
@@ -282,6 +282,7 @@ export const GameCard = memo(function GameCard({
           engine={game.engine}
           className={`h-full w-full ${missing ? "opacity-60 grayscale" : ""}`}
         />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-void/60 to-transparent" />
         <span
           className={`absolute left-3 top-3 rounded-full border border-ink/10 bg-surface-2/85 px-2.5 py-1 text-[11px] font-medium shadow-sm ${
             missing ? "text-amber-600 dark:text-amber-300" : "text-fg"

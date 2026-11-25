@@ -634,7 +634,7 @@ fn is_partial(parsed: &Parsed) -> bool {
     }
 }
 
-fn document(layers: &[Layer], inner: &[u8]) -> SaveDocument {
+pub(crate) fn document(layers: &[Layer], inner: &[u8]) -> SaveDocument {
     let parsed = parse(inner);
     let (fields, truncated) = fields_of(&parsed);
     SaveDocument {
@@ -859,7 +859,7 @@ fn patch_ini(text: &str, changes: &[FieldChange]) -> Result<String> {
 }
 
 /// Applique des modifications au contenu **déjà décodé** (couches retirées) et renvoie le nouveau contenu.
-fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec<u8>> {
+pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec<u8>> {
     // Tout est calculé en mémoire avant de toucher au disque.
     Ok(match parse(inner) {
         Parsed::Json(mut v) => {

@@ -1,6 +1,7 @@
 mod backup;
 mod binary;
 mod codec;
+pub mod crypto;
 mod editor;
 mod error;
 mod games;
@@ -316,6 +317,36 @@ async fn encode_save_code(layers: Vec<String>, content: String) -> Result<String
 }
 
 #[tauri::command]
+async fn analyze_save_encryption(path: String) -> Result<crypto::EncryptionAnalysis> {
+    blocking(move || crypto::analyze_file(&path)).await
+}
+
+#[tauri::command]
+async fn decrypt_save_preview(path: String, spec: crypto::DecryptSpec) -> Result<crypto::DecryptedPreview> {
+    blocking(move || crypto::decrypt_preview(&path, &spec)).await
+}
+
+#[tauri::command]
+async fn write_decrypted_save_file(
+    path: String,
+    spec: crypto::DecryptSpec,
+    changes: Vec<FieldChange>,
+    dest: Option<String>,
+) -> Result<()> {
+    blocking(move || crypto::write_decrypted_save_file(&path, &spec, &changes, dest.as_deref())).await
+}
+
+#[tauri::command]
+async fn write_raw_decrypted_save_file(
+    path: String,
+    spec: crypto::DecryptSpec,
+    content: String,
+    dest: Option<String>,
+) -> Result<()> {
+    blocking(move || crypto::write_raw_decrypted_save_file(&path, &spec, &content, dest.as_deref())).await
+}
+
+#[tauri::command]
 async fn export_all_games(games: Vec<DetectedGame>, dest_path: String) -> Result<backup::GlobalBackupManifest> {
     blocking(move || backup::create_global_backup(&games, PathBuf::from(dest_path).as_path())).await
 }
@@ -375,7 +406,11 @@ pub fn run() {
             open_save_folder,
             decode_save_code,
             edit_save_code,
-            encode_save_code
+            encode_save_code,
+            analyze_save_encryption,
+            decrypt_save_preview,
+            write_decrypted_save_file,
+            write_raw_decrypted_save_file
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de SaveVault");
