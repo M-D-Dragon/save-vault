@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  BookmarkPlus,
   CheckCircle2,
   Cpu,
   Eye,
@@ -10,11 +11,13 @@ import {
   Search,
   ShieldAlert,
   Sparkles,
+  Trash2,
   Unlock,
   Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
+import { useApp } from "@/lib/store";
 import { cn, errMsg } from "@/lib/utils";
 import { formatBytes, useI18n } from "@/lib/i18n";
 import { Dialog } from "@/components/ui/dialog";
@@ -25,6 +28,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   filePath: string | null;
   fileName: string;
+  gameId?: string | null;
   initialSpec?: api.DecryptSpec | null;
   onUnlocked: (doc: api.SaveDocument, spec: api.DecryptSpec) => void;
 }
@@ -41,9 +45,10 @@ const DEFAULT_SPEC: api.DecryptSpec = {
   unwrapOuterText: true,
 };
 
-type PresetId = "es3" | "ue_ecb" | "ue_cbc" | "ue_header" | "xor" | "godot";
+type PresetId = "es3" | "ue_ecb" | "ue_cbc" | "ue_header" | "xor" | "godot" | "xbox_wgs" | "chacha";
 
-export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialSpec, onUnlocked }: Props) {
+export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, initialSpec, onUnlocked }: Props) {
+  const { settings, saveCryptoSpec, deleteCryptoSpec } = useApp();
   const { t } = useI18n();
   const [analysis, setAnalysis] = useState<api.EncryptionAnalysis | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -55,6 +60,10 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
   const [cribText, setCribText] = useState("");
   const [cribBusy, setCribBusy] = useState(false);
   const [cribCandidates, setCribCandidates] = useState<api.AutoCandidate[]>([]);
+  const [profileName, setProfileName] = useState("");
+
+  const savedSpecs = Object.entries(settings.savedCryptoSpecs ?? {});
+  const keychainKey = profileName.trim() || (gameId ? `${gameId}:${fileName}` : fileName);
 
   const runAnalysis = useCallback(async (path: string) => {
     setAnalyzing(true);
@@ -75,10 +84,12 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
     if (open && filePath) {
       setPreview(null);
       setErrorText(null);
+      const saved = settings.savedCryptoSpecs?.[`${gameId ?? ""}:${fileName}`] ?? settings.savedCryptoSpecs?.[fileName];
       if (initialSpec) setSpec(initialSpec);
+      else if (saved) setSpec(saved);
       void runAnalysis(filePath);
     }
-  }, [open, filePath, initialSpec, runAnalysis]);
+  }, [open, filePath, fileName, gameId, initialSpec, settings.savedCryptoSpecs, runAnalysis]);
 
   const applyPreset = (id: PresetId) => {
     setPreview(null);
@@ -101,6 +112,12 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
         break;
       case "godot":
         setSpec({ ...DEFAULT_SPEC, algorithm: "aesCfb", keyEncoding: "md5", ivMode: "prepended", padding: "none" });
+        break;
+      case "xbox_wgs":
+        setSpec({ ...DEFAULT_SPEC, algorithm: "aesCbc", keyEncoding: "utf8", ivMode: "zero", padding: "pkcs7", headerSkip: 0 });
+        break;
+      case "chacha":
+        setSpec({ ...DEFAULT_SPEC, algorithm: "chaCha20", keyEncoding: "sha256", ivMode: "prepended", padding: "none" });
         break;
     }
   };
@@ -168,9 +185,15 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
     toast.success(t("decrypt.unlockedToast", { format: preview.detectedFormat.toUpperCase() }));
   };
 
+  const handleSaveToKeychain = () => {
+    if (!keychainKey) return;
+    saveCryptoSpec(keychainKey, spec);
+    toast.success(t("decrypt.keychainSaved", { name: keychainKey }));
+  };
+
   const needsKey = !["headerOnly", "bitNot", "byteShift"].includes(spec.algorithm);
-  const needsIv = ["aesCbc", "aesCtr", "aesCfb"].includes(spec.algorithm);
-  const needsPadding = ["aesEcb", "aesCbc"].includes(spec.algorithm);
+  const needsIv = ["aesCbc", "aesCtr", "aesCfb", "chaCha20", "xteaCbc", "desCbc", "tripleDesCbc"].includes(spec.algorithm);
+  const needsPadding = ["aesEcb", "aesCbc", "xteaCbc", "desCbc", "tripleDesCbc"].includes(spec.algorithm);
 
   const entropyPct = analysis ? Math.min(100, Math.round((analysis.entropy / 8) * 100)) : 0;
   const allCandidates = [...(analysis?.candidates ?? []), ...cribCandidates];
@@ -300,10 +323,49 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
           </div>
         )}
 
+        {/* Crypto Keychain */}
+        {savedSpecs.length > 0 && (
+          <div className="rounded-2xl border border-ink/10 bg-well/60 p-3 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-fg-soft">
+              <KeyRound size={13} className="text-accent-soft" />
+              <span>{t("decrypt.keychainTitle")}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {savedSpecs.map(([k, savedSpec]) => (
+                <div
+                  key={k}
+                  className="inline-flex items-center gap-1 rounded-xl border border-ink/10 bg-surface/80 pl-2.5 pr-1 py-1 text-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSpec(savedSpec);
+                      setPreview(null);
+                      setErrorText(null);
+                      toast.info(t("decrypt.keychainLoaded", { name: k }));
+                    }}
+                    className="font-medium text-fg hover:text-accent cursor-pointer"
+                  >
+                    {k} ({savedSpec.algorithm})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteCryptoSpec(k)}
+                    className="rounded p-0.5 text-fg-muted hover:text-rose-500"
+                    aria-label={t("common.delete")}
+                  >
+                    <Trash2 size={11} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Engine Presets */}
         <div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-faint">{t("decrypt.presets")}</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(
               [
                 { id: "es3", title: "Unity Easy Save 3", sub: "AES-128-CBC + PBKDF2" },
@@ -312,6 +374,8 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
                 { id: "ue_header", title: "Unreal / Custom Header", sub: "Skip N bytes → GVAS/Zlib" },
                 { id: "xor", title: "Unity / Indie XOR", sub: "1-byte or multi-byte key" },
                 { id: "godot", title: "Godot / Custom Stream", sub: "AES-CFB / MD5" },
+                { id: "xbox_wgs", title: "Xbox PC / MS Store", sub: "WGS / AES-CBC (Zero IV)" },
+                { id: "chacha", title: "ChaCha20 Stream", sub: "12B Nonce + Key/SHA-256" },
               ] as { id: PresetId; title: string; sub: string }[]
             ).map((p) => (
               <button
@@ -366,10 +430,15 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
               >
                 <option value="unityEs3">Unity Easy Save 3 (AES-128-CBC + PBKDF2)</option>
                 <option value="aesEcb">AES-128/192/256 ECB (Unreal Engine)</option>
-                <option value="aesCbc">AES-128/192/256 CBC</option>
+                <option value="aesCbc">AES-128/192/256 CBC (Xbox / Unity / Unreal)</option>
                 <option value="aesCfb">AES-128/192/256 CFB (Godot / Custom)</option>
                 <option value="aesCtr">AES-128/192/256 CTR</option>
+                <option value="chaCha20">ChaCha20 (256-bit Stream Cipher)</option>
+                <option value="xteaCbc">XTEA CBC (64-bit Block / Indie & Console)</option>
+                <option value="tripleDesCbc">Triple-DES / 3DES CBC (Legacy Windows)</option>
+                <option value="desCbc">DES CBC (64-bit Legacy)</option>
                 <option value="xor">XOR (1-byte / Repeating key)</option>
+                <option value="rollingXor">Rolling XOR (Key + Offset Counter)</option>
                 <option value="rc4">RC4 Stream Cipher</option>
                 <option value="headerOnly">Header Skip Only (Unreal/Unity Prefix)</option>
                 <option value="byteShift">Byte Shift (ROT / Caesar)</option>
@@ -500,10 +569,24 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
               <span>{t("decrypt.unwrapOuter")}</span>
             </label>
 
-            <Button variant="glass" size="sm" disabled={testing || !filePath} onClick={() => void handleTest()}>
-              <Sparkles size={14} className="text-accent-soft" />
-              {testing ? t("editor.analyzing") : t("decrypt.testBtn")}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <input
+                  className="field-input h-8 w-36 text-xs"
+                  placeholder={t("decrypt.keychainSavePh")}
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                />
+                <Button variant="ghost" size="sm" type="button" onClick={handleSaveToKeychain} title={t("decrypt.keychainSaveBtn")}>
+                  <BookmarkPlus size={14} className="text-accent-soft" />
+                  <span className="hidden sm:inline">{t("decrypt.keychainSaveBtn")}</span>
+                </Button>
+              </div>
+              <Button variant="glass" size="sm" disabled={testing || !filePath} onClick={() => void handleTest()}>
+                <Sparkles size={14} className="text-accent-soft" />
+                {testing ? t("editor.analyzing") : t("decrypt.testBtn")}
+              </Button>
+            </div>
           </div>
         </div>
 

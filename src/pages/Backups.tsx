@@ -7,12 +7,14 @@ import {
   ChevronUp,
   Clock,
   Cpu,
+  Download,
   FolderArchive,
   FolderInput,
   FolderOpen,
   Gamepad2,
   HardDrive,
   History,
+  Pin,
   RefreshCw,
   RotateCcw,
   Search,
@@ -38,6 +40,7 @@ import { Cover } from "@/components/GameCard";
 import { GlobalBackupDialog } from "@/components/GlobalBackupDialog";
 import { GlobalImportDialog } from "@/components/GlobalImportDialog";
 import { BackupsDialog } from "@/components/BackupsDialog";
+import { SmartImportDialog } from "@/components/SmartImportDialog";
 
 type Tab = "games" | "all" | "global";
 
@@ -69,6 +72,7 @@ export default function Backups() {
   // Dialogues globaux
   const [globalBackupOpen, setGlobalBackupOpen] = useState(false);
   const [globalImportOpen, setGlobalImportOpen] = useState(false);
+  const [smartImportOpen, setSmartImportOpen] = useState(false);
 
   // Inspecteur d'archive globale in-page
   const [inspectedFile, setInspectedFile] = useState<string | null>(null);
@@ -214,6 +218,18 @@ export default function Backups() {
     }
   };
 
+  const handleTogglePin = async (b: api.BackupInfo) => {
+    try {
+      const next = await api.togglePinBackup(b.gameId, b.id);
+      setAllBackups((prev) =>
+        prev.map((it) => (it.gameId === b.gameId && it.id === b.id ? { ...it, pinned: next } : it)),
+      );
+      toast.success(next ? t("backups.pinnedDone") : t("backups.unpinnedDone"));
+    } catch (e) {
+      toast.error(t("common.error"), { description: errMsg(e) });
+    }
+  };
+
   // Gestion de l'archive globale in-page
   const handlePickAndInspectGlobal = async () => {
     try {
@@ -331,6 +347,16 @@ export default function Backups() {
         {/* Actions rapides globales */}
         <div className="flex flex-wrap items-center gap-2">
           <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setSmartImportOpen(true)}
+            title={t("smartImport.desc")}
+          >
+            <Download size={15} />
+            {t("smartImport.btn")}
+          </Button>
+
+          <Button
             variant="glass"
             size="sm"
             onClick={() => setGlobalBackupOpen(true)}
@@ -382,12 +408,12 @@ export default function Backups() {
 
       {/* Cartes KPI synthétiques */}
       <div className="mb-4 sm:mb-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-        <div className="glass flex items-center gap-3 rounded-xl p-3.5">
-          <div className="grid h-10 w-10 place-items-center rounded-lg bg-accent/15 text-accent-soft">
+        <div className="glass-interactive flex items-center gap-3 rounded-2xl p-3.5">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/15 border border-accent/20 text-accent-soft shrink-0">
             <Archive size={18} />
           </div>
           <div className="min-w-0">
-            <p className="font-display text-lg font-bold leading-tight">
+            <p className="font-display text-lg font-bold leading-tight tabular-nums">
               {totalBackupsCount}
             </p>
             <p className="truncate text-xs text-fg-muted">
@@ -396,12 +422,12 @@ export default function Backups() {
           </div>
         </div>
 
-        <div className="glass flex items-center gap-3 rounded-xl p-3.5">
-          <div className="grid h-10 w-10 place-items-center rounded-lg bg-accent/15 text-accent-soft">
+        <div className="glass-interactive flex items-center gap-3 rounded-2xl p-3.5">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/15 border border-accent/20 text-accent-soft shrink-0">
             <HardDrive size={18} />
           </div>
           <div className="min-w-0">
-            <p className="font-display text-lg font-bold leading-tight">
+            <p className="font-display text-lg font-bold leading-tight tabular-nums">
               {formatBytes(totalBackupsSize)}
             </p>
             <p className="truncate text-xs text-fg-muted">
@@ -410,12 +436,12 @@ export default function Backups() {
           </div>
         </div>
 
-        <div className="glass flex items-center gap-3 rounded-xl p-3.5">
-          <div className="grid h-10 w-10 place-items-center rounded-lg bg-accent/15 text-accent-soft">
+        <div className="glass-interactive flex items-center gap-3 rounded-2xl p-3.5">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/15 border border-accent/20 text-accent-soft shrink-0">
             <ShieldCheck size={18} />
           </div>
           <div className="min-w-0">
-            <p className="font-display text-lg font-bold leading-tight">
+            <p className="font-display text-lg font-bold leading-tight tabular-nums">
               {gamesWithBackupsCount} / {games.length}
             </p>
             <p className="truncate text-xs text-fg-muted">
@@ -424,8 +450,8 @@ export default function Backups() {
           </div>
         </div>
 
-        <div className="glass flex items-center gap-3 rounded-xl p-3.5">
-          <div className="grid h-10 w-10 place-items-center rounded-lg bg-accent/15 text-accent-soft">
+        <div className="glass-interactive flex items-center gap-3 rounded-2xl p-3.5">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent/25 to-accent-2/15 border border-accent/20 text-accent-soft shrink-0">
             <Clock size={18} />
           </div>
           <div className="min-w-0">
@@ -662,11 +688,16 @@ export default function Backups() {
                                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink/10 bg-well/80 px-3 py-2 text-xs transition-colors"
                               >
                                 <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-mono text-xs font-semibold text-fg">
                                       {formatDateTime(b.createdAt)}
                                     </span>
                                     {renderLabelBadge(b.label)}
+                                    {b.pinned && (
+                                      <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300">
+                                        <Pin size={10} /> {t("backups.pinned")}
+                                      </span>
+                                    )}
                                     <span className="text-fg-muted">•</span>
                                     <span className="text-fg-muted">
                                       {formatBytes(b.sizeBytes)}
@@ -678,6 +709,16 @@ export default function Backups() {
                                 </div>
 
                                 <div className="flex items-center gap-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => void handleTogglePin(b)}
+                                    aria-label={b.pinned ? t("backups.unpin") : t("backups.pin")}
+                                    title={b.pinned ? t("backups.unpin") : t("backups.pin")}
+                                    className={`h-7 w-7 ${b.pinned ? "text-amber-500 hover:text-amber-400" : "text-fg-muted hover:text-fg"}`}
+                                  >
+                                    <Pin size={13} className={b.pinned ? "fill-amber-400/40" : ""} />
+                                  </Button>
                                   {confirmRestoreId === b.id ? (
                                     <>
                                       <Button
@@ -791,6 +832,11 @@ export default function Backups() {
                             {gameName}
                           </span>
                           {renderLabelBadge(b.label)}
+                          {b.pinned && (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300">
+                              <Pin size={10} /> {t("backups.pinned")}
+                            </span>
+                          )}
                           <span className="text-xs text-fg-muted">
                             • {formatDateTime(b.createdAt)} ({timeAgo(b.createdAt)})
                           </span>
@@ -804,6 +850,16 @@ export default function Backups() {
                     </div>
 
                     <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => void handleTogglePin(b)}
+                        aria-label={b.pinned ? t("backups.unpin") : t("backups.pin")}
+                        title={b.pinned ? t("backups.unpin") : t("backups.pin")}
+                        className={`h-8 w-8 ${b.pinned ? "text-amber-500 hover:text-amber-400" : "text-fg-muted hover:text-fg"}`}
+                      >
+                        <Pin size={14} className={b.pinned ? "fill-amber-400/40" : ""} />
+                      </Button>
                       {confirmRestoreId === b.id ? (
                         <>
                           <Button
@@ -1113,6 +1169,13 @@ export default function Backups() {
         onClose={() => {
           setHistoryGame(null);
           void loadBackups();
+        }}
+      />
+      <SmartImportDialog
+        open={smartImportOpen}
+        onOpenChange={(o) => {
+          setSmartImportOpen(o);
+          if (!o) void loadBackups();
         }}
       />
     </div>

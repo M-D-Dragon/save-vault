@@ -4,6 +4,7 @@ import {
   Columns2,
   Columns3,
   Columns4,
+  Download,
   Filter,
   FolderInput,
   FolderPlus,
@@ -25,9 +26,10 @@ import { ImportDialog } from "@/components/ImportDialog";
 import { DeleteSaveDialog } from "@/components/DeleteSaveDialog";
 import { GlobalBackupDialog } from "@/components/GlobalBackupDialog";
 import { GlobalImportDialog } from "@/components/GlobalImportDialog";
+import { SmartImportDialog } from "@/components/SmartImportDialog";
 
 type SortOption = "nameAsc" | "nameDesc" | "dateDesc" | "sizeDesc" | "filesDesc";
-type StatusFilter = "all" | "editable" | "missing" | "custom" | "known" | "heuristic";
+type StatusFilter = "all" | "favorites" | "editable" | "missing" | "custom" | "known" | "heuristic";
 type ViewMode = "2" | "3" | "4" | "list";
 
 export default function Games() {
@@ -68,6 +70,7 @@ export default function Games() {
   const [deleting, setDeleting] = useState<api.DetectedGame | null>(null);
   const [globalBackupOpen, setGlobalBackupOpen] = useState(false);
   const [globalImportOpen, setGlobalImportOpen] = useState(false);
+  const [smartImportOpen, setSmartImportOpen] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(rawQuery), 150);
@@ -100,14 +103,16 @@ export default function Games() {
   }, [games]);
 
   const statusCounts = useMemo(() => {
+    const favSet = new Set(settings.favoriteGameIds ?? []);
     return {
+      favorites: games.filter((g) => favSet.has(g.id)).length,
       editable: games.filter((g) => g.editableCount > 0).length,
       missing: games.filter((g) => g.missing).length,
       custom: games.filter((g) => g.source === "custom").length,
       known: games.filter((g) => g.source === "known").length,
       heuristic: games.filter((g) => g.source === "heuristic").length,
     };
-  }, [games]);
+  }, [games, settings.favoriteGameIds]);
 
   const hasActiveFilters =
     query.trim() !== "" ||
@@ -127,6 +132,7 @@ export default function Games() {
 
   // Filtrage et Tri
   const filtered = useMemo(() => {
+    const favSet = new Set(settings.favoriteGameIds ?? []);
     let list = games.filter((g) => {
       // 1. Recherche texte (nom ou chemin)
       if (query.trim()) {
@@ -147,6 +153,7 @@ export default function Games() {
       }
 
       // 4. Statut
+      if (statusFilter === "favorites" && !favSet.has(g.id)) return false;
       if (statusFilter === "editable" && g.editableCount === 0) return false;
       if (statusFilter === "missing" && !g.missing) return false;
       if (statusFilter === "custom" && g.source !== "custom") return false;
@@ -175,7 +182,7 @@ export default function Games() {
     });
 
     return list;
-  }, [games, query, launcherFilter, engineFilter, statusFilter, sortBy]);
+  }, [games, query, launcherFilter, engineFilter, statusFilter, sortBy, settings.favoriteGameIds]);
 
   const addFolder = async () => {
     try {
@@ -201,6 +208,16 @@ export default function Games() {
 
         {/* Boutons d'actions adaptatifs */}
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => setSmartImportOpen(true)}
+            title={t("smartImport.desc")}
+          >
+            <Download size={15} className="shrink-0" />
+            <span className="hidden sm:inline">{t("smartImport.btn")}</span>
+          </Button>
+
           <Button
             variant="glass"
             size="sm"
@@ -312,6 +329,7 @@ export default function Games() {
                 title={t("games.filterStatus")}
               >
                 <option value="all">{t("games.allStatuses")}</option>
+                <option value="favorites">★ {t("games.statusFavorites")} ({statusCounts.favorites})</option>
                 <option value="editable">{t("games.statusEditable")} ({statusCounts.editable})</option>
                 {statusCounts.missing > 0 && (
                   <option value="missing">{t("games.statusMissing")} ({statusCounts.missing})</option>
@@ -508,6 +526,7 @@ export default function Games() {
       <DeleteSaveDialog game={deleting} onClose={() => setDeleting(null)} />
       <GlobalBackupDialog open={globalBackupOpen} onClose={() => setGlobalBackupOpen(false)} games={games} />
       <GlobalImportDialog open={globalImportOpen} onClose={() => setGlobalImportOpen(false)} />
+      <SmartImportDialog open={smartImportOpen} onOpenChange={setSmartImportOpen} />
     </div>
   );
 }

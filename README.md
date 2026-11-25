@@ -27,23 +27,25 @@ npm run tauri build    # installeur production
 | `src-tauri/src/games.rs` | Détection multi-couches (`known_games.json`, dossiers perso, heuristique) + détection Launcher (manifestes locaux Steam/Epic, Playnite, Xbox, GOG…) et Moteur |
 | `src-tauri/src/backup.rs` | Backup zip atomique, restauration, import, sauvegarde globale portable (`.zip` multi-jeux), suppression de sauvegarde complète ou ciblée |
 | `src-tauri/src/codec.rs` | Détection/retrait des couches (`gzip`, `zlib`, `base64`, `LZString`, préfixes Unity `Binary`/`||`, UTF-16, Palworld `PlZ`/`PlM`) et ré-encodage à l'identique |
-| `src-tauri/src/crypto.rs` | Déchiffrement & cryptanalyse pure Rust (`AES-128/192/256` ECB/CBC/CTR/CFB, Unity ES3 PBKDF2-HMAC-SHA1, Unreal AES/en-tête, Godot, XOR, RC4, ROT, attaque par mot connu) |
+| `src-tauri/src/crypto.rs` | Déchiffrement & cryptanalyse pure Rust (`AES-128/192/256` ECB/CBC/CTR/CFB, **ChaCha20**, **XTEA**, **DES/3DES**, **Rolling XOR**, **LZ4 Frame**, Unity ES3, Unreal AES/en-tête, Godot, XOR, RC4, ROT, Crib) |
 | `src-tauri/src/editor.rs` | Lecture/écriture JSON, INI, GVAS, NRBF, SOL, Ren'Py, Registry `.reg`, binaire ; comparaison avec backup ; décodage/encodage de codes |
+| `src-tauri/src/wgs.rs` | Détection & indexation des conteneurs Xbox PC / Microsoft Store (`SystemAppData/wgs/container.*`) |
+| `src-tauri/src/media.rs` | Indexation non-destructive (*in-place*) des captures d'écran et vidéos par jeu (Steam, NVIDIA, Xbox Game Bar, dossiers perso) |
 | `src-tauri/src/gvas.rs` | Analyseur/modificateur Unreal Engine UE4/UE5 (`GVAS` / `.sav`, Palworld) : structs, tableaux, maps, chaînes redimensionnables |
 | `src-tauri/src/nrbf.rs` | Analyseur/modificateur `.NET BinaryFormatter` (Unity, *Yes, Your Grace* multi-blobs) |
 | `src-tauri/src/renpy.rs` | Décompilation sécurisée de sauvegardes Ren'Py (`.save` ZIP / bytecode Python Pickle) |
 | `src-tauri/src/reg.rs` | Lecteur/modificateur Windows Registry & Unity PlayerPrefs (`.reg` UTF-16 LE / hex) |
 | `src-tauri/src/sol.rs` | Analyseur/modificateur Flash Local SharedObject (`.sol` / AMF0) |
-| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (`i32` / `i64` / `f32` / `f64`) et inspecteur hexadécimal paginé |
+| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (`i32` / `i64` / `f32` / `f64`), inspecteur hexadécimal paginé et **Diff Binaire** vs backup |
 | `src-tauri/src/error.rs` | `AppError`, `Result`, helper `msg()` |
-| `src-tauri/src/lib.rs` | Commandes Tauri asynchrones (`spawn_blocking`) et ouverture directe dans l'explorateur |
-| `src/lib/api.ts` | Types TypeScript + appels `invoke` + mode démo navigateur |
+| `src-tauri/src/lib.rs` | Commandes Tauri asynchrones (`spawn_blocking`) et ouverture directe dans l'explorateur / lecteur externe |
+| `src/lib/api.ts` | Types TypeScript + appels `invoke` + `convertFileSrc` (`mediaUrl`) + mode démo navigateur |
 | `src/lib/steam.ts` | Récupération, alias et cache local des jaquettes officielles Steam |
-| `src/lib/store.tsx` | État global (jeux détectés, navigation, paramètres persistés) |
+| `src/lib/store.tsx` | État global (jeux détectés, favoris, trousseau crypto, dossiers média, navigation, paramètres persistés) |
 | `src/lib/i18n.tsx` | Traductions FR / EN / ES, pluriels, formatage des tailles et dates |
 | `src/lib/theme.tsx` | Thème spatial glassmorphism : mode système / sombre / clair + 6 palettes d'accent (variables CSS) |
-| `src/pages/*` | `Dashboard` (Bento Command Center), `Games`, `Backups` (Coffre & Archive Globale), `Editor`, `SettingsPage` |
-| `src/components/editor/*` | `DecryptDialog`, `QuickFieldEditor`, `RpgMakerInspector`, `DiffWizardDialog`, `BinaryScanner`, `HexInspector`, `RawTextEditor`, `BulkActionsBar`, `PasteCodeDialog`, `DeleteFilesDialog` |
+| `src/pages/*` | `Dashboard`, `Games`, `MediaVault` (Captures & Clips par jeu), `Backups` (Coffre, épinglage & Archive Globale), `Editor`, `SettingsPage` |
+| `src/components/*` | `CommandPalette` (`Ctrl+K`), `GameCard`, `BackupsDialog`, `editor/*` (`DecryptDialog`, `QuickFieldEditor`, `RpgMakerInspector`, `DiffWizardDialog`, `BinaryScanner`, `HexInspector`, `RawTextEditor`, `BulkActionsBar`, `PasteCodeDialog`, `DeleteFilesDialog`) |
 
 ---
 
@@ -60,6 +62,8 @@ npm run tauri build    # installeur production
 ### Gestion & Sécurité des sauvegardes
 - **Détection intelligente** : `known_games.json` + dossiers manuels + heuristique bornée + lecture locale des manifestes Steam (`libraryfolders.vdf`, `appmanifest_*.acf`, `userdata`) et Epic Games (`Manifests/*.item`) pour identifier le vrai launcher.
 - **Sauvegardes & Restauration atomiques** : archives `.zip` horodatées, backup automatique avant remplacement ou édition, protection zip-slip et renommage atomique.
+- **Installation intelligente de sauvegardes téléchargées (`SmartImportDialog`)** : import d'une archive `.zip`, d'un dossier ou d'un fichier téléchargé sur Internet avec reconnaissance automatique du jeu correspondant (ou sélection manuelle du jeu / dossier cible).
+- **Media Vault (« Captures & Clips »)** : galerie groupée par jeu (Steam, NVIDIA, Xbox Game Bar, dossiers perso) avec lecteur vidéo intégré et choix dans les Paramètres (*Jeux uniquement* vs *Toutes les images & vidéos du PC*).
 - **Sauvegarde globale portable** : export multi-jeux dans un `.zip` unique avec jetons portables (`{Documents}`, `{LocalAppData}`, `{SavedGames}`…) pour migrer facilement d'un PC à un autre.
 - **Suppression complète ou ciblée** : suppression d'un dossier complet (le jeu reste visible et restaurable en état `missing`) ou nettoyage de vieux slots individuels depuis l'éditeur, toujours avec backup préalable par défaut.
 - **Accès direct Explorateur** : bouton sur les cartes de jeux, dans la barre d'en-tête de l'Éditeur (ouvre directement le dossier contenant le fichier de sauvegarde actif) et dans les Paramètres (coffre et dossiers suivis).

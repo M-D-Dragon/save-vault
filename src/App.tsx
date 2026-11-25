@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Menu, Vault, X } from "lucide-react";
 import { Toaster } from "sonner";
@@ -6,9 +6,11 @@ import { AppProvider, useApp } from "@/lib/store";
 import { I18nProvider, useI18n, type TKey } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { Sidebar } from "@/components/Sidebar";
+import { CommandPalette } from "@/components/CommandPalette";
 
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Games = lazy(() => import("@/pages/Games"));
+const MediaVault = lazy(() => import("@/pages/MediaVault"));
 const Backups = lazy(() => import("@/pages/Backups"));
 const Editor = lazy(() => import("@/pages/Editor"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
@@ -17,12 +19,33 @@ function Shell() {
   const { page } = useApp();
   const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const View = { dashboard: Dashboard, games: Games, backups: Backups, editor: Editor, settings: SettingsPage }[page];
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const View = {
+    dashboard: Dashboard,
+    games: Games,
+    media: MediaVault,
+    backups: Backups,
+    editor: Editor,
+    settings: SettingsPage,
+  }[page];
 
   const pageTitleKey = `nav.${page}` as TKey;
 
   return (
     <div className="relative flex h-full flex-col md:flex-row overflow-hidden spatial-grid">
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       {/* Ambient spatial depth orbs (GPU-static, theme-linked) */}
       <div
         aria-hidden="true"
@@ -53,7 +76,11 @@ function Shell() {
       </header>
 
       {/* Sidebar: desktop persistent (>= md) & mobile drawer (< md) */}
-      <Sidebar mobileOpen={mobileMenuOpen} onCloseMobile={() => setMobileMenuOpen(false)} />
+      <Sidebar
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onOpenPalette={() => setPaletteOpen(true)}
+      />
 
       {/* Main content view */}
       <main className="relative z-10 min-w-0 flex-1 overflow-hidden p-3.5 sm:p-5 md:p-6 lg:p-8 flex flex-col">

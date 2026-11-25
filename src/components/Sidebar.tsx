@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { Archive, Gamepad2, LayoutDashboard, Moon, PencilLine, Settings, Sun, Vault, X } from "lucide-react";
+import { Archive, Camera, Gamepad2, LayoutDashboard, Moon, PencilLine, Search, Settings, Sun, Vault, X } from "lucide-react";
 import { useApp, type Page } from "@/lib/store";
 import { LANGUAGES, useI18n, type Lang, type TKey } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 const ITEMS: { id: Page; label: TKey; icon: typeof Vault }[] = [
   { id: "dashboard", label: "nav.dashboard", icon: LayoutDashboard },
   { id: "games", label: "nav.games", icon: Gamepad2 },
+  { id: "media", label: "nav.media", icon: Camera },
   { id: "backups", label: "nav.backups", icon: Archive },
   { id: "editor", label: "nav.editor", icon: PencilLine },
   { id: "settings", label: "nav.settings", icon: Settings },
@@ -16,9 +17,10 @@ const ITEMS: { id: Page; label: TKey; icon: typeof Vault }[] = [
 interface SidebarProps {
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
+  onOpenPalette?: () => void;
 }
 
-export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
+export function Sidebar({ mobileOpen = false, onCloseMobile, onOpenPalette }: SidebarProps) {
   const { page, setPage, games, scanning } = useApp();
   const { t, lang, setLang } = useI18n();
   const { resolved, toggleMode } = useTheme();
@@ -45,6 +47,24 @@ export function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarProps) {
       </div>
 
       <nav className="flex flex-col gap-1.5" aria-label={t("nav.aria")}>
+        {onOpenPalette && (
+          <button
+            type="button"
+            onClick={() => {
+              onOpenPalette();
+              if (isMobile) onCloseMobile?.();
+            }}
+            className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border border-ink/10 bg-well/80 px-3 py-2 text-xs text-fg-muted transition-colors hover:border-accent/40 hover:text-fg cursor-pointer"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Search size={14} className="text-accent-soft shrink-0" />
+              <span className="truncate">{t("cmd.quickBtn")}</span>
+            </span>
+            <kbd className="rounded border border-ink/15 bg-surface px-1.5 py-0.5 font-mono text-[10px] text-fg-faint">
+              Ctrl+K
+            </kbd>
+          </button>
+        )}
         {ITEMS.map(({ id, label, icon: Icon }) => {
           const active = page === id;
           return (

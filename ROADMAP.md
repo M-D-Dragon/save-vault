@@ -1,73 +1,111 @@
-# ROADMAP — SaveVault (v0.2 → v1.0+)
+# ROADMAP — SaveVault (v0.2 → v1.0)
 
-Feuille de route technique et produit pour pousser **SaveVault** au maximum de ses capacités en détection, déchiffrement, sécurité des données et expérience utilisateur — tout en conservant les invariants du projet (**zéro télémétrie**, **écritures atomiques**, **backups systématiques**).
-
----
-
-## État actuel (v0.1 — Acquis)
-- Détection multi-sources (`known_games.json`, dossiers manuels, heuristique bornée) + manifestes locaux Steam/Epic + base Playnite.
-- Coffre de backups zip atomiques, import/export global portable multi-PC, suppression complète ou ciblée avec sécurité anti-verrou.
-- Éditeur multi-formats : JSON, INI, Unreal `GVAS` (UE4/UE5 + Palworld `PlZ`/`PlM`), Unity `NRBF` (simple & multi-blobs), Ren'Py, RPG Maker, Flash `.sol`, Registry `.reg`, Binaire (Scanner + Inspecteur Hex).
-- Studio de déchiffrement universel pure Rust : AES (ECB/CBC/CTR/CFB), Unity ES3 (`PBKDF2-SHA1`), XOR, RC4, ROT, NOT, en-têtes personnalisés (`header_skip`), cryptanalyse auto + attaque par mot connu (Crib).
-- Interface spatiale glassmorphism (FR/EN/ES, clair/sombre, 6 palettes d'accent, Bento Dashboard & Settings Hub).
+Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une **v1.0** de référence tout en respectant ses principes fondateurs : **zéro télémétrie**, **écritures atomiques**, **backups systématiques** et **architecture modulaire Rust + React**.
 
 ---
 
-## Phase 1 — Déchiffrement avancé & Moteurs modernes (v0.2)
-
-### 1.1 Algorithmes & Compression manquants
-- [ ] **Compression moderne** : support natif **LZ4** (très utilisé dans Unity/Unreal récents) et **Zstandard (`zstd`)** dans `codec.rs` et `crypto.rs` (détection magique `0x28 B5 2F FD` / `0x04 22 4D 18`).
-- [ ] **Chiffrements supplémentaires en pure Rust** :
-  - **DES / Triple-DES (3DES)** et **Blowfish** (jeux anciens / moteurs japonais / Koei Tecmo).
-  - **TEA / XTEA** et **ChaCha20** (moteurs indés C++/Rust/Unity récents).
-  - **Rolling / Position-dependent XOR** (clé XOR dépendant de l'index ou d'une graine LCG).
-- [ ] **Calcul et réparation automatique de Checksums** :
-  - Détection & recalcul après édition des checksums courants dans l'en-tête ou le pied de fichier : **CRC32**, **Adler32**, **MD5**, **SHA-1**, **SHA-256**, et checksum MD5 interne des sauvegardes **FromSoftware (`.sl2` / `.sl3`)**.
-
-### 1.2 Profils de déchiffrement & Formats structurés
-- [ ] **Trousseau de profils de déchiffrement local** : mémoriser (sur demande de l'utilisateur, chiffré localement ou par profil `game_id`) la méthode/clé validée pour ne pas la ressaisir à chaque ouverture de fichier.
-- [ ] **Base de clés publiques communautaires intégrée (offline)** : préréglages intégrés en 1 clic pour les jeux connus qui utilisent une clé publique documentée (ex. certains titres Unity ES3 / Unreal / Godot).
-- [ ] **Éditeur SQLite intégré (`.sqlite` / `.db`)** : inspecteur de tables, recherche et édition de cellules avec transaction atomique + backup préalable (utilisé par de nombreux jeux de stratégie, RPG et indés).
-- [ ] **Formats structurés supplémentaires** : **XML** / **TOML** / **YAML** / **MessagePack** / **BSON**.
-- [ ] **GVAS UE5 avancé** : support des propriétés UE5 complexes (`InstancedStruct`, `GameplayTagContainer`, `SoftObjectPath`, structs imbriquées arbitraires) pour réduire au maximum les lectures partielles.
+## État actuel (v0.1.0 — Version de développement active)
+- **Détection multi-couches** : `known_games.json`, dossiers manuels, heuristique bornée + manifestes locaux Steam (`libraryfolders.vdf`, `appmanifest_*.acf`, `userdata`), Epic Games (`Manifests/*.item`), Playnite & **Xbox PC / Microsoft Store (`SystemAppData/wgs` + résolution des `container.*`)**.
+- **Coffre de backups** : archives `.zip` atomiques, restauration, import, **installation intelligente de sauvegardes externes (`inspect_external_save` / `SmartImportDialog`)**, sauvegarde globale portable multi-PC, **backups épinglés** (exclus de la rotation auto), suppression complète (`missing`) ou ciblée de slots.
+- **Media Vault (« Captures & Clips » par jeu)** : indexation *in-place* (zéro duplication) des images et clips vidéo depuis Steam, NVIDIA, Xbox Game Bar et dossiers personnalisés, groupés par jeu avec lecteur vidéo `<video>` intégré + lecteur système externe, et choix du périmètre d'albums (*Jeux uniquement* vs *Toutes les captures Xbox Game Bar / PC*) dans Paramètres.
+- **Éditeur multi-formats & Productivité** : JSON, INI, Unreal `GVAS` (UE4/UE5 + Palworld `PlZ`/`PlM`), Unity `NRBF`, Ren'Py, RPG Maker, Flash `.sol`, Registry `.reg`, Xbox `WGS`, Binaire (Scanner de valeurs + **Inspecteur Hex avec Diff binaire vs backup**), **Undo / Redo (`Ctrl+Z`/`Ctrl+Y`)**, **Palette de commandes (`Ctrl+K`)**, **Favoris**.
+- **Studio de déchiffrement universel (`crypto.rs`)** : AES-128/192/256 (`ECB`/`CBC`/`CTR`/`CFB`), **ChaCha20**, **XTEA**, **DES / 3DES**, **Rolling XOR**, **LZ4 Frame**, Unity ES3 (`PBKDF2-SHA1`), XOR, RC4, ROT, NOT, en-têtes (`header_skip`), **Trousseau de clés sauvegardées**, cryptanalyse auto & Crib XOR.
+- **Interface spatiale** : thème glassmorphism clair/sombre + 6 palettes d'accent, traductions FR/EN/ES, Dashboard & Settings Hub Bento.
 
 ---
 
-## Phase 2 — Automatisation, Protection active & Sync locale (v0.3)
+## Phase 1 — Déchiffrement Avancé & Compression Moderne
+*Objectif : couvrir la quasi-totalité des algorithmes de chiffrement et de compression rencontrés dans les jeux PC.*
 
-### 2.1 Auto-Backup intelligent en arrière-plan
-- [ ] **Surveillance temps réel des dossiers de sauvegarde** (via `notify` côté Rust) : création automatique d'un backup `auto` quand un jeu modifie sa sauvegarde (avec anti-rebond configurable, ex. toutes les 10 minutes max ou à la fermeture du jeu).
-- [ ] **Détection de jeu en cours d'exécution** : avertissement visuel en direct dans l'Éditeur / carte de jeu si le processus du jeu tourne encore (évite les conflits de sauvegarde et les verrous Windows).
-- [ ] **Stratégie de rétention avancée** : épingler (« Protéger ») certains backups clés (ex. fin de chapitre, avant NG+) pour qu'ils ne soient jamais purgés par la rotation automatique.
-
-### 2.2 Comparaison & Migration avancée
-- [ ] **Comparateur Hexadécimal (Hex Diff)** : comparer deux fichiers binaires côte à côte (ou un fichier avec un backup) avec mise en évidence des octets modifiés — indispensable pour les formats propriétaires comme `.dat` ou `.sl2`.
-- [ ] **Sync dossier externe (Cloud local)** : dossier miroir configurable vers OneDrive, Dropbox, Google Drive local ou disque externe/NAS, déclenché à la création d'un backup (100 % hors-ligne, zéro API propriétaire).
-
----
-
-## Phase 3 — Écosystème Launchers, Émulateurs & Inspecteurs dédiés (v0.4)
-
-### 3.1 Détection étendue des launchers & plateformes
-- [ ] **Nouveaux manifestes locaux** : détection automatique des bibliothèques installées **GOG Galaxy** (`galaxy-2.0.db`), **Ubisoft Connect**, **EA App**, **Battle.net**, **itch.io**, et **Xbox / WindowsApps (`wgs`)** avec résolution automatique des noms de jeux depuis les métadonnées locales.
-- [ ] **Support des Émulateurs** : détection dédiée des cartes mémoire / dossiers de sauvegarde **PCSX2**, **Dolphin**, **RPCS3**, **Yuzu / Ryujinx / Eden**, **Cemu**, **RetroArch** avec profils de chemins préconfigurés.
-
-### 3.2 Inspecteurs métier par moteur
-- [ ] **Inspecteur Unreal Engine (`GVAS`)** : vue dédiée inventaire / stats joueur / world flags avec décodage des structures spécifiques (ex. *Palworld* Pals & Base).
-- [ ] **Inspecteur Unity Easy Save 3 (`.es3`)** : parsing natif du schéma `{ "__type": "...", "value": ... }` pour masquer la plomberie ES3 et permettre l'ajout typé de clés.
-- [ ] **Inspecteur FromSoftware** : affichage des slots de personnages dans les `.sl2` et outils dédiés de copie/transfert de personnage entre slots.
+- [x] **Compression LZ4 Frame** (`04 22 4D 18`) intégrée au pipeline post-déchiffrement (`crypto.rs`).
+- [ ] **Compression Zstandard (`zstd`)** (détection magique `28 B5 2F FD`, UE5 / jeux récents).
+- [x] **Nouveaux chiffrements pure Rust** :
+  - [x] **DES / Triple-DES (3DES)** et **XTEA** + **ChaCha20** + **Rolling XOR**.
+  - [ ] **Blowfish** et déchiffrement matériel spécifique EFS.
+- [ ] **Checksums & Intégrité automatique** :
+  - Détection, vérification et recalcul automatique après édition : **CRC32**, **Adler32**, **MD5**, **SHA-1**, **SHA-256** et **FromSoftware (`.sl2` / `.sl3`)**.
 
 ---
 
-## Phase 4 — Ergonomie, Performance & Polish v1.0
+## Phase 2 — Trousseau Crypto, SQLite & Formats Structurés
+*Objectif : ne plus jamais devoir ressaisir une clé et éditer les bases de données et formats modernes.*
 
-### 4.1 Productivité & UX
-- [ ] **Palette de commandes globale (`Ctrl+K`)** : recherche instantanée de jeux, lancement de backup en 1 frappe, ouverture d'un fichier dans l'éditeur ou déclenchement du déchiffreur.
-- [ ] **Virtualisation des listes d'éditeur** : rendu virtualisé (`@tanstack/react-virtual` ou équivalent léger) pour manipuler **50 000+ champs** sans latence ni troncature à 30 000 champs.
-- [ ] **Undo / Redo multi-niveaux (`Ctrl+Z` / `Ctrl+Y`)** dans tous les onglets de l'éditeur (Champs, Actions rapides, RPG Maker, Texte brut).
-- [ ] **Gestionnaire de conflits & aperçu de jaquettes personnalisées** : possibilité pour l'utilisateur d'assigner manuellement un Steam App ID ou une image locale sur n'importe quelle carte de jeu.
+- [x] **Trousseau de profils de déchiffrement** :
+  - Mémorisation locale par jeu/fichier (`savedCryptoSpecs`) de l'algorithme, de la clé et du décalage d'en-tête validés dans `DecryptDialog`.
+- [ ] **Base communautaire offline de clés publiques** :
+  - Dictionnaire intégré de clés publiques connues pour les jeux Unity ES3 / Unreal / Godot documentés par la communauté.
+- [ ] **Éditeur SQLite visuel (`.sqlite` / `.db`)** :
+  - Explorateur de tables, recherche et filtrage de lignes, édition de cellules avec validation de types et transaction atomique.
+- [ ] **Nouveaux parseurs structurés (`editor.rs`)** :
+  - **XML**, **TOML**, **YAML**, **MessagePack** et **BSON** ; propriétés UE5 avancées complètes.
 
-### 4.2 Qualité, I18n & Distribution
-- [ ] **Codes d'erreur structurés Rust → Frontend** : remplacer les messages texte français bruts (`AppError::Msg`) par des codes typés traduits dynamiquement dans la langue de l'utilisateur (`FR`, `EN`, `ES`, + ajout `DE`, `PT-BR`, `JA`, `ZH`).
-- [ ] **Couverture de tests automatisés** : tests d'intégration Tauri, fuzzing léger des parseurs binaires (`gvas`, `nrbf`, `renpy`, `crypto`), et CI GitHub Actions multi-OS (Windows, Linux, macOS).
-- [ ] **Packaging & Mises à jour** : installeur Windows signé, mode portable (`SaveVaultPortable` stockant ses backups à côté de l'exécutable sur clé USB).
+---
+
+## Phase 3 — Protection Active, Backups Épinglés & Diff Binaire
+*Objectif : passer d'une sauvegarde manuelle à une protection continue et un diagnostic binaire de niveau expert.*
+
+- [x] **Backups épinglés (« Coffre fort »)** :
+  - Verrouillage/épinglage (`pinned.json` via `toggle_pin_backup`) afin d'exclure les backups importants de la rotation automatique.
+- [x] **Comparateur Hexadécimal (Hex Diff)** :
+  - Comparaison octet par octet entre le fichier binaire actif et n'importe quel backup (`diff_binary_with_backup`), avec saut direct d'offset et surlignage dans `HexInspector`.
+- [ ] **Surveillance temps réel (`notify`)**, détection des processus de jeux actifs et miroir Cloud local.
+
+---
+
+## Phase 4 — Galerie Médias & Souvenirs (« Media Vault » : Screenshots + Vidéos)
+*Objectif : réunir captures d'écran, clips vidéo et sauvegardes au même endroit, sans dupliquer des gigaoctets sur le disque.*
+
+- [x] **Indexation non-destructive (In-Place)** (`media.rs`) :
+  - Indexation sans copie des images (`.png/.jpg/.jpeg/.webp/.bmp/.gif/.avif`) et vidéos (`.mp4/.mkv/.webm/.mov/.avi/.m4v`).
+- [x] **Détection automatique multi-sources** :
+  - **Steam** (`760/remote/<appid>/screenshots`), **NVIDIA App**, **Xbox Game Bar** (`Videos/Captures`, `Pictures/Screenshots`) et **dossiers personnalisés**.
+- [x] **Vue groupée par jeu & Lecteur vidéo intégré** (`MediaVault.tsx`) :
+  - Grille par album de jeu → clic sur un jeu pour afficher toutes ses photos & clips vidéo, avec lecteur HTML5 `<video controls>` + lecteur externe et raccourcis clavier.
+- [ ] **Pont « Souvenir ↔ Backup »** :
+  - Association temporelle automatique entre un screenshot/clip et le backup le plus proche.
+
+---
+
+## Phase 5 — Écosystème Launchers, Storefronts & Émulateurs
+*Objectif : détecter 100 % de la ludothèque PC et rétro du joueur avec jaquette et launcher exacts.*
+
+- [x] **Xbox PC / Microsoft Store (`SystemAppData/wgs`)** (`wgs.rs` & `games.rs`) :
+  - Détection heuristique des packages UWP, lecture des index `container.<N>` pour afficher les vrais noms de sauvegardes dans l'éditeur, gestion explicite des droits EFS et preset Xbox dans le déchiffreur.
+- [ ] **Manifestes complets GOG Galaxy / Ubisoft / EA / Battle.net / itch.io** & **Émulateurs** (PCSX2, Dolphin, RPCS3, Switch, RetroArch).
+
+---
+
+## Phase 6 — Inspecteurs Métier par Moteur
+*Objectif : offrir des éditeurs visuels sur mesure pour les moteurs les plus populaires.*
+
+- [ ] **Inspecteur Unreal Engine / Palworld**, **Unity Easy Save 3 (`.es3`)**, **Godot (`.tres`/`.cfg`)** et **FromSoftware (`.sl2`)**.
+
+---
+
+## Phase 7 — Productivité & Personnalisation
+*Objectif : rendre l'interface ultra-rapide et agréable même avec 200+ jeux et 50 000+ champs.*
+
+- [x] **Palette de commandes globale (`Ctrl+K`)** (`CommandPalette.tsx`) :
+  - Recherche instantanée de pages, actions rapides et jeux détectés (Éditer, Backup, Dossier).
+- [x] **Historique Undo / Redo multi-niveaux (`Ctrl+Z` / `Ctrl+Y`)** dans `Editor.tsx`.
+- [x] **Favoris** (`★` sur les cartes de jeux + filtre « Favoris » dans *Mes jeux*).
+- [ ] **Virtualisation des listes 50 000+ champs**, jaquettes locales et tags utilisateur.
+
+---
+
+## Phase 8 — Internationalisation, Robustesse & Mode Portable
+*Objectif : préparer la qualité industrielle avant la sortie v1.0.*
+
+- [ ] **Codes d'erreur Rust structurés & traduits** (`AppError`), langues **DE / PT-BR / JA / ZH**, fuzzing & **Mode Portable (`./SaveVaultData`)**.
+
+---
+
+## Phase 9 — v1.0 : Release Majeure & Stabilité LTS
+*Objectif : livraison grand public multiplateforme, fiable et documentée.*
+
+- [ ] **Audit complet de sécurité des données** :
+  - Revue exhaustive de `ensure_deletable`, des permissions Tauri (`capabilities`), de la protection zip-slip et de la gestion des verrous fichiers.
+- [ ] **Signature & Packaging multiplateforme** :
+  - Installeurs signés **Windows (NSIS / MSI)**, **Linux (AppImage / `.deb`)** et **macOS (`.dmg`)** via CI/CD automatisée.
+- [ ] **Centre d'aide intégré & Onboarding** :
+  - Guide interactif au premier lancement (détection, sécurité des backups, utilisation du Studio de déchiffrement et du Scanner binaire).

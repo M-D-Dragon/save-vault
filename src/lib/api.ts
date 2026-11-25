@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 
 export type GameSource = "known" | "heuristic" | "custom";
@@ -58,6 +58,7 @@ export interface BackupInfo {
   label: string;
   createdAt: number;
   sizeBytes: number;
+  pinned?: boolean;
 }
 
 export interface EditableFile {
@@ -122,9 +123,14 @@ export interface HexChunk {
 export type CipherAlgorithm =
   | "headerOnly"
   | "xor"
+  | "rollingXor"
   | "bitNot"
   | "byteShift"
   | "rc4"
+  | "chaCha20"
+  | "xteaCbc"
+  | "desCbc"
+  | "tripleDesCbc"
   | "unityEs3"
   | "aesEcb"
   | "aesCbc"
@@ -175,6 +181,78 @@ export interface DecryptedPreview {
   hexPreview: string;
   textPreview: string | null;
   postLayers: string[];
+}
+
+export interface BinaryDiffEntry {
+  offset: number;
+  before: number;
+  after: number;
+}
+
+export interface BinaryDiffResult {
+  beforeSize: number;
+  afterSize: number;
+  totalDiffs: number;
+  truncated: boolean;
+  diffs: BinaryDiffEntry[];
+}
+
+export type MediaKind = "image" | "video";
+export type MediaSource = "steam" | "nvidia" | "xbox" | "custom";
+
+export interface MediaItem {
+  id: string;
+  path: string;
+  fileName: string;
+  kind: MediaKind;
+  ext: string;
+  source: MediaSource;
+  sizeBytes: number;
+  modified: number;
+  gameId?: string;
+  gameName: string;
+}
+
+export interface GameMediaGroup {
+  key: string;
+  gameId?: string;
+  gameName: string;
+  steamAppId?: number;
+  engine?: string;
+  photoCount: number;
+  videoCount: number;
+  totalSizeBytes: number;
+  latestModified: number;
+  previewImage?: string;
+  items: MediaItem[];
+}
+
+export interface MediaLibrary {
+  totalPhotos: number;
+  totalVideos: number;
+  totalSizeBytes: number;
+  groups: GameMediaGroup[];
+}
+
+export interface SaveMatchSuggestion {
+  gameId?: string;
+  gameName: string;
+  targetSavePath: string;
+  steamAppId?: number;
+  engine: string;
+  alreadyDetected: boolean;
+  confidence: number;
+  reason: string;
+}
+
+export interface ExternalSaveInspection {
+  sourcePath: string;
+  sourceKind: "zip" | "folder" | "file";
+  fileCount: number;
+  totalSizeBytes: number;
+  detectedEngine?: string;
+  sampleFiles: string[];
+  suggestions: SaveMatchSuggestion[];
 }
 
 // --- Mode démo : permet de prévisualiser l'interface dans un simple navigateur (npm run dev) ---
@@ -308,9 +386,117 @@ const demo: Record<string, unknown> = {
   write_decrypted_save_file: null,
   write_raw_decrypted_save_file: null,
   crack_xor_with_crib: [],
+  toggle_pin_backup: true,
+  open_media_external: null,
+  diff_binary_with_backup: {
+    beforeSize: 4096,
+    afterSize: 4096,
+    totalDiffs: 2,
+    truncated: false,
+    diffs: [
+      { offset: 0x40, before: 0x10, after: 0xff },
+      { offset: 0x41, before: 0x27, after: 0xff },
+    ],
+  },
+  scan_media: {
+    totalPhotos: 2,
+    totalVideos: 1,
+    totalSizeBytes: 18_420_000,
+    groups: [
+      {
+        key: "steam:1245620",
+        gameId: "elden-ring",
+        gameName: "Elden Ring",
+        steamAppId: 1245620,
+        engine: "fromsoftware",
+        photoCount: 1,
+        videoCount: 1,
+        totalSizeBytes: 16_200_000,
+        latestModified: now - 1800,
+        items: [
+          {
+            id: "demo-media-1",
+            path: "C:/Program Files (x86)/Steam/userdata/12345/760/remote/1245620/screenshots/boss_victory.jpg",
+            fileName: "boss_victory.jpg",
+            kind: "image",
+            ext: "jpg",
+            source: "steam",
+            sizeBytes: 2_100_000,
+            modified: now - 3600,
+            gameId: "elden-ring",
+            gameName: "Elden Ring",
+          },
+          {
+            id: "demo-media-2",
+            path: "C:/Users/demo/Videos/Captures/Elden Ring/malenia_parry.mp4",
+            fileName: "malenia_parry.mp4",
+            kind: "video",
+            ext: "mp4",
+            source: "xbox",
+            sizeBytes: 14_100_000,
+            modified: now - 1800,
+            gameId: "elden-ring",
+            gameName: "Elden Ring",
+          },
+        ],
+      },
+      {
+        key: "steam:413150",
+        gameId: "stardew-valley",
+        gameName: "Stardew Valley",
+        steamAppId: 413150,
+        engine: "custom",
+        photoCount: 1,
+        videoCount: 0,
+        totalSizeBytes: 2_220_000,
+        latestModified: now - 86400,
+        items: [
+          {
+            id: "demo-media-3",
+            path: "C:/Program Files (x86)/Steam/userdata/12345/760/remote/413150/screenshots/farm_year3.png",
+            fileName: "farm_year3.png",
+            kind: "image",
+            ext: "png",
+            source: "steam",
+            sizeBytes: 2_220_000,
+            modified: now - 86400,
+            gameId: "stardew-valley",
+            gameName: "Stardew Valley",
+          },
+        ],
+      },
+    ],
+  },
+  inspect_external_save: {
+    sourcePath: "C:/Users/demo/Downloads/EldenRing_NGPlus.zip",
+    sourceKind: "zip",
+    fileCount: 2,
+    totalSizeBytes: 28_400_000,
+    detectedEngine: "fromsoftware",
+    sampleFiles: ["EldenRing/ER0000.sl2", "EldenRing/ER0000.sl2.bak"],
+    suggestions: [
+      {
+        gameId: "elden-ring",
+        gameName: "Elden Ring",
+        targetSavePath: "C:/Users/demo/AppData/Roaming/EldenRing",
+        steamAppId: 1245620,
+        engine: "fromsoftware",
+        alreadyDetected: true,
+        confidence: 96,
+        reason: "nom de dossier exact + même moteur",
+      },
+    ],
+  },
+  install_external_save: "elden-ring",
 };
 const call = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
   inTauri ? invoke<T>(cmd, args) : Promise.resolve((demo[cmd] ?? null) as T);
+
+/** URL locale utilisable dans `<img>` et `<video>` via le protocole `asset://` de Tauri. */
+export function mediaUrl(filePath: string): string {
+  if (!inTauri) return filePath;
+  return convertFileSrc(filePath);
+}
 
 // --- Commandes ---
 export const scanGames = (extraPaths: string[]) => call<DetectedGame[]>("scan_games", { extraPaths });
@@ -322,6 +508,8 @@ export const listAllBackups = () => call<BackupInfo[]>("list_all_backups");
 export const deleteBackup = (gameId: string, backupId: string) =>
   call<void>("delete_backup", { gameId, backupId });
 export const deleteAllBackups = (gameId: string) => call<number>("delete_all_backups", { gameId });
+export const togglePinBackup = (gameId: string, backupId: string) =>
+  call<boolean>("toggle_pin_backup", { gameId, backupId });
 /** Supprime la sauvegarde complète du jeu. Avec `backupFirst`, un backup « avant suppression » est créé d'abord. */
 export const deleteSave = (game: DetectedGame, backupFirst: boolean, maxBackups: number) =>
   call<void>("delete_save", {
@@ -368,7 +556,33 @@ export const writeBinaryValues = (path: string, edits: BinaryEdit[], dest?: stri
   call<void>("write_binary_values", { path, edits, dest: dest ?? null });
 export const readBinaryChunk = (path: string, offset: number, length: number) =>
   call<HexChunk>("read_binary_chunk", { path, offset, length });
+export const diffBinaryWithBackup = (game: DetectedGame, backupId: string, path: string) =>
+  call<BinaryDiffResult>("diff_binary_with_backup", {
+    gameId: game.id,
+    backupId,
+    savePath: game.savePath,
+    path,
+  });
 export const openSaveFolder = (path: string) => call<void>("open_save_folder", { path });
+export const scanMedia = (games: DetectedGame[], extraDirs: string[], includeAllMedia = false) =>
+  call<MediaLibrary>("scan_media", { games, extraDirs, includeAllMedia });
+export const inspectExternalSave = (sourcePath: string, games: DetectedGame[]) =>
+  call<ExternalSaveInspection>("inspect_external_save", { sourcePath, games });
+export const installExternalSave = (
+  sourcePath: string,
+  gameId: string | null,
+  gameName: string,
+  targetSavePath: string,
+  maxBackups: number,
+) =>
+  call<string>("install_external_save", {
+    sourcePath,
+    gameId,
+    gameName,
+    targetSavePath,
+    maxBackups,
+  });
+export const openMediaExternal = (path: string) => call<void>("open_media_external", { path });
 export const decodeSaveCode = (code: string) => call<SaveDocument>("decode_save_code", { code });
 /** Applique des champs modifiés à un code collé (tous formats) et renvoie le code ré-encodé à l'identique. */
 export const editSaveCode = (code: string, changes: FieldChange[]) => call<string>("edit_save_code", { code, changes });

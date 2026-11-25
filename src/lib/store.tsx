@@ -4,15 +4,20 @@ import * as api from "./api";
 import { errMsg } from "./utils";
 import { tr } from "./i18n";
 
-export type Page = "dashboard" | "games" | "backups" | "editor" | "settings";
+export type Page = "dashboard" | "games" | "media" | "backups" | "editor" | "settings";
 
 export type DefaultEditorTab = "auto" | "quick" | "fields";
+export type MediaScope = "gamesOnly" | "allMedia";
 
 export interface Settings {
   backupBeforeEdit: boolean;
   /** 0 = illimité */
   maxBackups: number;
   customPaths: string[];
+  mediaDirs: string[];
+  mediaScope: MediaScope;
+  favoriteGameIds: string[];
+  savedCryptoSpecs: Record<string, api.DecryptSpec>;
   steamCoversEnabled: boolean;
   defaultEditorTab: DefaultEditorTab;
 }
@@ -21,6 +26,10 @@ const DEFAULTS: Settings = {
   backupBeforeEdit: true,
   maxBackups: 20,
   customPaths: [],
+  mediaDirs: [],
+  mediaScope: "gamesOnly",
+  favoriteGameIds: [],
+  savedCryptoSpecs: {},
   steamCoversEnabled: true,
   defaultEditorTab: "auto",
 };
@@ -56,6 +65,9 @@ interface Ctx {
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
   resetSettings: () => void;
+  toggleFavoriteGame: (gameId: string) => void;
+  saveCryptoSpec: (key: string, spec: api.DecryptSpec) => void;
+  deleteCryptoSpec: (key: string) => void;
   backupGame: (game: api.DetectedGame, label?: string) => Promise<boolean>;
 }
 
@@ -116,6 +128,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const toggleFavoriteGame = useCallback(
+    (gameId: string) => {
+      setSettings((prev) => {
+        const cur = prev.favoriteGameIds ?? [];
+        const exists = cur.includes(gameId);
+        const nextFavs = exists ? cur.filter((id) => id !== gameId) : [...cur, gameId];
+        const next = { ...prev, favoriteGameIds: nextFavs };
+        try {
+          localStorage.setItem(KEY, JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    },
+    [],
+  );
+
+  const saveCryptoSpec = useCallback((key: string, spec: api.DecryptSpec) => {
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        savedCryptoSpecs: { ...(prev.savedCryptoSpecs ?? {}), [key]: spec },
+      };
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const deleteCryptoSpec = useCallback((key: string) => {
+    setSettings((prev) => {
+      const copy = { ...(prev.savedCryptoSpecs ?? {}) };
+      delete copy[key];
+      const next = { ...prev, savedCryptoSpecs: copy };
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
   const backupGame = useCallback(
     async (game: api.DetectedGame, label = "manuel") => {
       try {
@@ -136,8 +189,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Ctx>(
-    () => ({ games, scanning, rescan, page, setPage, editorGameId, openEditor, settings, updateSettings, resetSettings, backupGame }),
-    [games, scanning, rescan, page, editorGameId, openEditor, settings, updateSettings, resetSettings, backupGame],
+    () => ({
+      games,
+      scanning,
+      rescan,
+      page,
+      setPage,
+      editorGameId,
+      openEditor,
+      settings,
+      updateSettings,
+      resetSettings,
+      toggleFavoriteGame,
+      saveCryptoSpec,
+      deleteCryptoSpec,
+      backupGame,
+    }),
+    [
+      games,
+      scanning,
+      rescan,
+      page,
+      editorGameId,
+      openEditor,
+      settings,
+      updateSettings,
+      resetSettings,
+      toggleFavoriteGame,
+      saveCryptoSpec,
+      deleteCryptoSpec,
+      backupGame,
+    ],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

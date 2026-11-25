@@ -6,10 +6,12 @@ mod editor;
 mod error;
 mod games;
 pub mod gvas;
+pub mod media;
 pub mod nrbf;
+pub mod reg;
 pub mod renpy;
 pub mod sol;
-pub mod reg;
+pub mod wgs;
 
 use backup::BackupInfo;
 use binary::{BinaryEdit, NumKind, ScanResult};
@@ -90,6 +92,12 @@ async fn list_backups(app: tauri::AppHandle, game_id: String) -> Result<Vec<Back
 async fn list_all_backups(app: tauri::AppHandle) -> Result<Vec<BackupInfo>> {
     let root = backups_root(&app)?;
     blocking(move || backup::list_all_backups(&root)).await
+}
+
+#[tauri::command]
+async fn toggle_pin_backup(app: tauri::AppHandle, game_id: String, backup_id: String) -> Result<bool> {
+    let root = backups_root(&app)?;
+    blocking(move || backup::toggle_pin_backup(&root, &game_id, &backup_id)).await
 }
 
 #[tauri::command]
@@ -362,6 +370,91 @@ async fn write_raw_decrypted_save_file(
 }
 
 #[tauri::command]
+async fn scan_media(
+    games: Vec<DetectedGame>,
+    extra_dirs: Vec<String>,
+    include_all_media: Option<bool>,
+) -> Result<media::MediaLibrary> {
+    blocking(move || media::scan_media(&games, &extra_dirs, include_all_media.unwrap_or(false))).await
+}
+
+#[tauri::command]
+async fn inspect_external_save(
+    source_path: String,
+    games: Vec<DetectedGame>,
+) -> Result<backup::ExternalSaveInspection> {
+    blocking(move || backup::inspect_external_save(PathBuf::from(source_path).as_path(), &games)).await
+}
+
+#[tauri::command]
+async fn install_external_save(
+    app: tauri::AppHandle,
+    source_path: String,
+    game_id: Option<String>,
+    game_name: String,
+    target_save_path: String,
+    max_backups: Option<usize>,
+) -> Result<String> {
+    let root = backups_root(&app)?;
+    blocking(move || {
+        backup::install_external_save(
+            &root,
+            PathBuf::from(source_path).as_path(),
+            game_id.as_deref(),
+            &game_name,
+            PathBuf::from(target_save_path).as_path(),
+            max_backups.unwrap_or(DEFAULT_MAX_BACKUPS),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+async fn open_media_external(path: String) -> Result<()> {
+    blocking(move || {
+        let p = PathBuf::from(&path);
+        if !p.is_file() {
+            return error::msg("Fichier média introuvable.");
+        }
+        #[cfg(target_os = "windows")]
+        {
+            std::process::Command::new("cmd")
+                .args(["/C", "start", "", &p.to_string_lossy()])
+                .spawn()
+                .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le média : {e}")))?;
+        }
+        #[cfg(target_os = "macos")]
+        {
+            std::process::Command::new("open")
+                .arg(&p)
+                .spawn()
+                .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le média : {e}")))?;
+        }
+        #[cfg(target_os = "linux")]
+        {
+            std::process::Command::new("xdg-open")
+                .arg(&p)
+                .spawn()
+                .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le média : {e}")))?;
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn diff_binary_with_backup(
+    app: tauri::AppHandle,
+    game_id: String,
+    backup_id: String,
+    save_path: String,
+    path: String,
+) -> Result<binary::BinaryDiffResult> {
+    let root = backups_root(&app)?;
+    blocking(move || binary::diff_with_backup(&root, &game_id, &backup_id, &save_path, &path)).await
+}
+
+#[tauri::command]
 async fn export_all_games(games: Vec<DetectedGame>, dest_path: String) -> Result<backup::GlobalBackupManifest> {
     blocking(move || backup::create_global_backup(&games, PathBuf::from(dest_path).as_path())).await
 }
@@ -399,12 +492,15 @@ pub fn run() {
             create_backup,
             list_backups,
             list_all_backups,
+            toggle_pin_backup,
             delete_backup,
             delete_all_backups,
             delete_save,
             delete_save_files,
             restore_backup,
             import_save,
+            inspect_external_save,
+            install_external_save,
             export_all_games,
             inspect_global_backup,
             restore_global_backup,
@@ -418,7 +514,10 @@ pub fn run() {
             scan_binary,
             write_binary_values,
             read_binary_chunk,
+            diff_binary_with_backup,
             open_save_folder,
+            scan_media,
+            open_media_external,
             decode_save_code,
             edit_save_code,
             encode_save_code,

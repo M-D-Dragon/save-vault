@@ -12,6 +12,7 @@ import {
   ListChecks,
   LockOpen,
   Plus,
+  Redo2,
   RefreshCw,
   Save,
   SaveAll,
@@ -21,6 +22,7 @@ import {
   Square,
   Target,
   Trash2,
+  Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
@@ -96,8 +98,77 @@ export default function Editor() {
   const [file, setFile] = useState<api.EditableFile | null>(null);
   const [doc, setDoc] = useState<api.SaveDocument | null>(null);
   const [rawText, setRawText] = useState("");
-  const [edits, setEdits] = useState<Record<string, unknown>>({});
+  const [edits, setEditsRaw] = useState<Record<string, unknown>>({});
+  const [undoStack, setUndoStack] = useState<Record<string, unknown>[]>([]);
+  const [redoStack, setRedoStack] = useState<Record<string, unknown>[]>([]);
   const [binEdits, setBinEdits] = useState<Record<number, BinEdit>>({});
+
+  const setEdits = useCallback(
+    (updater: Record<string, unknown> | ((prev: Record<string, unknown>) => Record<string, unknown>)) => {
+      setEditsRaw((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater;
+        setUndoStack((s) => [...s.slice(-39), prev]);
+        setRedoStack([]);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const resetEditsHistory = useCallback(() => {
+    setEditsRaw({});
+    setUndoStack([]);
+    setRedoStack([]);
+  }, []);
+
+  const handleUndoStep = useCallback(() => {
+    setUndoStack((u) => {
+      if (u.length === 0) return u;
+      const previous = u[u.length - 1];
+      setEditsRaw((cur) => {
+        setRedoStack((r) => [...r, cur]);
+        return previous;
+      });
+      return u.slice(0, -1);
+    });
+  }, []);
+
+  const handleRedoStep = useCallback(() => {
+    setRedoStack((r) => {
+      if (r.length === 0) return r;
+      const next = r[r.length - 1];
+      setEditsRaw((cur) => {
+        setUndoStack((u) => [...u, cur]);
+        return next;
+      });
+      return r.slice(0, -1);
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          handleUndoStep();
+        }
+      } else if (
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "z")
+      ) {
+        if (redoStack.length > 0) {
+          e.preventDefault();
+          handleRedoStep();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [undoStack.length, redoStack.length, handleUndoStep, handleRedoStep]);
   const [tab, setTab] = useState<Tab>("quick");
   const [filterKind, setFilterKind] = useState<FilterKind>("all");
   const [addFieldOpen, setAddFieldOpen] = useState(false);
@@ -134,7 +205,7 @@ export default function Editor() {
         : await api.readSaveFile(f.path);
       setDoc(d);
       setRawText(d.rawText ?? "");
-      setEdits({});
+      resetEditsHistory();
       setBinEdits({});
       return d;
     } catch (e) {
@@ -143,7 +214,7 @@ export default function Editor() {
       toast.error(tr("editor.unreadable"), { description: errMsg(e) });
       return null;
     }
-  }, [activeDecryptSpec]);
+  }, [activeDecryptSpec, resetEditsHistory]);
 
   const select = useCallback(async (f: api.EditableFile) => {
     setFile(f); setQuery(""); setBackupId(""); setBackupDiff(null); setSnapshot(null); setFilterKind("all");
@@ -167,13 +238,13 @@ export default function Editor() {
 
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
   useEffect(() => {
-    setFile(null); setDoc(null); setRawText(""); setEdits({}); setBinEdits({}); setFiles([]); setIsPastedCode(false);
+    setFile(null); setDoc(null); setRawText(""); resetEditsHistory(); setBinEdits({}); setFiles([]); setIsPastedCode(false);
     setActiveDecryptSpec(null);
     setFilesToDelete([]); setDeleteFilesOpen(false); setIsSelectionMode(false); setSelectedFilePaths(new Set());
     if (!game) return;
     setStandalone(null);
     api.listEditableFiles(game.savePath).then(setFiles).catch((e) => toast.error(tr("editor.readFailed"), { description: errMsg(e) }));
-  }, [game]);
+  }, [game, resetEditsHistory]);
 
   const handleFilesDeleted = useCallback(async () => {
     if (!game) return;
@@ -189,7 +260,7 @@ export default function Editor() {
           setFile(null);
           setDoc(null);
           setRawText("");
-          setEdits({});
+          resetEditsHistory();
           setBinEdits({});
         }
       }
@@ -201,7 +272,7 @@ export default function Editor() {
     } catch (e) {
       toast.error(t("editor.readFailed"), { description: errMsg(e) });
     }
-  }, [game, file, select, rescan, t]);
+  }, [game, file, select, rescan, t, resetEditsHistory]);
 
   const toggleSelectFile = (filePath: string) => {
     setSelectedFilePaths((prev) => {
@@ -237,9 +308,9 @@ export default function Editor() {
     if (standalone && !isPastedCode) void select(standalone);
   }, [standalone, isPastedCode, select]);
 
-  // Liste des backups pour la comparaison
+  // Liste des backups pour la comparaison (Champs & Hex Diff)
   useEffect(() => {
-    if (game && tab === "changes") api.listBackups(game.id).then(setBackups).catch(() => setBackups([]));
+    if (game && (tab === "changes" || tab === "hex")) api.listBackups(game.id).then(setBackups).catch(() => setBackups([]));
   }, [game, tab, file]);
 
   const openFile = async () => {
@@ -976,7 +1047,7 @@ export default function Editor() {
 
                 {activeTab === "hex" && (
                   <Suspense fallback={<p className="m-auto text-sm text-fg-muted">{t("common.loading")}</p>}>
-                    <HexInspector key={file.path} path={file.path} />
+                    <HexInspector key={file.path} path={file.path} game={game} backups={backups} />
                   </Suspense>
                 )}
 
@@ -996,7 +1067,7 @@ export default function Editor() {
                   <ChangesPanel
                     pending={pending}
                     onRevert={(k) => setEdits((p) => { const n = { ...p }; delete n[k]; return n; })}
-                    onRevertAll={() => setEdits({})}
+                    onRevertAll={() => resetEditsHistory()}
                     snapshotTaken={!!snapshot && snapshot.path === file.path}
                     snapshotDiff={snapshotDiff}
                     onSnapshot={() => { setSnapshot({ path: file.path, fields: doc.fields }); toast.success(t("editor.snapshotTaken"), { description: t("editor.snapshotDesc") }); }}
@@ -1078,15 +1149,43 @@ export default function Editor() {
               </div>
 
               <div className="flex items-center justify-between gap-3 border-t border-ink/10 bg-well px-4 py-3">
-                <span className="text-sm text-fg-muted">
-                  {count === 0 ? t("editor.noChanges") : t("editor.pending", { count })}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-fg-muted">
+                    {count === 0 ? t("editor.noChanges") : t("editor.pending", { count })}
+                  </span>
+                  {!isBinary && (
+                    <div className="flex items-center gap-1 ml-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        disabled={undoStack.length === 0}
+                        onClick={handleUndoStep}
+                        title={`${t("editor.undoStep")} (Ctrl+Z)`}
+                        aria-label={t("editor.undoStep")}
+                      >
+                        <Undo2 size={14} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        disabled={redoStack.length === 0}
+                        onClick={handleRedoStep}
+                        title={`${t("editor.redoStep")} (Ctrl+Y)`}
+                        aria-label={t("editor.redoStep")}
+                      >
+                        <Redo2 size={14} />
+                      </Button>
+                    </div>
+                  )}
+                </div>
                 <div className="flex gap-2">
                   <Button
                     variant="ghost"
                     disabled={count === 0}
                     onClick={() => {
-                      setEdits({});
+                      resetEditsHistory();
                       setBinEdits({});
                       if (doc.rawText !== undefined) setRawText(doc.rawText);
                     }}
@@ -1149,6 +1248,7 @@ export default function Editor() {
           onOpenChange={setDecryptOpen}
           filePath={file && !isPastedCode ? file.path : null}
           fileName={file?.relative ?? ""}
+          gameId={game?.id ?? null}
           initialSpec={activeDecryptSpec}
           onUnlocked={handleUnlockedDoc}
         />

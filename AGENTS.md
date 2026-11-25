@@ -50,16 +50,18 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/src/nrbf.rs` | Analyseur et modificateur de sauvegardes .NET BinaryFormatter (Unity, Yes Your Grace) |
 | `src-tauri/src/renpy.rs` | Analyseur et modificateur de sauvegardes Ren'Py (.save zip / pickle Python PVM) |
 | `src-tauri/src/sol.rs` | Analyseur et modificateur Flash Local SharedObject (.sol / AMF) |
-| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (i32 / i64 / f32 / f64) et inspecteur hexadécimal |
+| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (`i32` / `i64` / `f32` / `f64`), inspecteur hexadécimal et diff binaire |
+| `src-tauri/src/wgs.rs` | Parseur de conteneurs Xbox PC / Microsoft Store (`SystemAppData/wgs/container.*`) |
+| `src-tauri/src/media.rs` | Indexation *in-place* (Steam, NVIDIA, Xbox Game Bar, dossiers perso) groupée par jeu pour Media Vault |
 | `src-tauri/src/error.rs` | `AppError`, `Result`, helper `msg()` |
 | `src-tauri/src/lib.rs` | Commandes Tauri (toutes via `spawn_blocking`) |
-| `src/lib/api.ts` | Types + appels `invoke` + **mode démo** (navigateur sans Tauri) |
+| `src/lib/api.ts` | Types + appels `invoke` + `convertFileSrc` (`mediaUrl`) + **mode démo** |
 | `src/lib/steam.ts` | Récupération et mise en cache des jaquettes officielles Steam |
-| `src/lib/store.tsx` | État global (jeux, page, réglages) |
+| `src/lib/store.tsx` | État global (jeux, page, favoris, trousseau crypto, dossiers média, réglages) |
 | `src/lib/i18n.tsx` | Traductions FR / EN / ES, pluriels, formats |
 | `src/lib/theme.tsx` | Thème clair/sombre + palettes d'accent (variables CSS) |
-| `src/components/` | `GameCard`, `BackupsDialog`, `ImportDialog`, `DeleteSaveDialog`, `Sidebar`, `editor/*`, `ui/*` |
-| `src/pages/` | `Dashboard`, `Games`, `Backups`, `Editor`, `SettingsPage` |
+| `src/components/` | `GameCard`, `CommandPalette`, `BackupsDialog`, `ImportDialog`, `DeleteSaveDialog`, `Sidebar`, `editor/*`, `ui/*` |
+| `src/pages/` | `Dashboard`, `Games`, `MediaVault`, `Backups`, `Editor`, `SettingsPage` |
 
 ---
 

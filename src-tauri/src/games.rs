@@ -142,6 +142,53 @@ fn short_hash(s: &str) -> String {
 
 /* ------------------------------ Jeux connus ------------------------------ */
 
+pub fn find_steam_dir_pub() -> Option<PathBuf> {
+    find_steam_dir()
+}
+
+/// Retourne une map `steam_app_id -> Nom du jeu` depuis les manifestes `appmanifest_*.acf` locaux.
+pub fn load_steam_appid_names() -> HashMap<u32, String> {
+    let mut map = HashMap::new();
+    let Some(steam_dir) = find_steam_dir() else { return map };
+    let mut libs = vec![steam_dir.join("steamapps")];
+    if let Ok(vdf) = fs::read_to_string(steam_dir.join("steamapps").join("libraryfolders.vdf")) {
+        for line in vdf.lines() {
+            if let Some(rest) = line.trim().strip_prefix("\"path\"") {
+                if let Some(val) = rest.trim().strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
+                    let lib = PathBuf::from(val.replace("\\\\", "\\")).join("steamapps");
+                    if lib.is_dir() && !libs.contains(&lib) {
+                        libs.push(lib);
+                    }
+                }
+            }
+        }
+    }
+    for lib in libs {
+        let Ok(rd) = fs::read_dir(&lib) else { continue };
+        for entry in rd.filter_map(|e| e.ok()) {
+            let fname = entry.file_name().to_string_lossy().to_lowercase();
+            if !fname.starts_with("appmanifest_") || !fname.ends_with(".acf") {
+                continue;
+            }
+            let Ok(text) = fs::read_to_string(entry.path()) else { continue };
+            let mut appid: Option<u32> = None;
+            let mut name: Option<String> = None;
+            for line in text.lines() {
+                let t = line.trim();
+                if let Some(rest) = t.strip_prefix("\"appid\"") {
+                    appid = rest.trim().strip_prefix('"').and_then(|s| s.strip_suffix('"')).and_then(|s| s.parse().ok());
+                } else if let Some(rest) = t.strip_prefix("\"name\"") {
+                    name = rest.trim().strip_prefix('"').and_then(|s| s.strip_suffix('"')).map(|s| s.to_string());
+                }
+            }
+            if let (Some(id), Some(n)) = (appid, name) {
+                map.entry(id).or_insert(n);
+            }
+        }
+    }
+    map
+}
+
 fn find_steam_dir() -> Option<PathBuf> {
     if let Some(pf86) = std::env::var_os("ProgramFiles(x86)") {
         let p = PathBuf::from(pf86).join("Steam");
@@ -241,7 +288,8 @@ fn stats(path: &Path) -> Stats {
             .and_then(|x| x.to_str())
             .map(|x| x.to_ascii_lowercase())
             .unwrap_or_default();
-        if EDITABLE_EXT.contains(&ext.as_str()) {
+        let fname = e.file_name().to_string_lossy();
+        if EDITABLE_EXT.contains(&ext.as_str()) || (ext.is_empty() && crate::wgs::is_wgs_blob_name(&fname)) {
             s.editable += 1;
         }
         if s.sample_files.len() < 30 {
@@ -1155,6 +1203,52 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
         }
     }
 
+    // 4) Xbox PC / Microsoft Store (`AppData/Local/Packages/*/SystemAppData/wgs`)
+    if let Some(local_data) = dirs::data_local_dir() {
+        let pkgs = local_data.join("Packages");
+        if let Ok(rd) = fs::read_dir(&pkgs) {
+            for entry in rd.filter_map(|e| e.ok()) {
+                if !entry.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                    continue;
+                }
+                let pfn = entry.file_name().to_string_lossy().into_owned();
+                let lower_pfn = pfn.to_lowercase();
+                if lower_pfn.starts_with("microsoft.")
+                    || lower_pfn.starts_with("windows.")
+                    || lower_pfn.contains("gamingservices")
+                    || lower_pfn.contains("xboxapp")
+                    || lower_pfn.contains("xboxidentity")
+                    || lower_pfn.contains("storepurchase")
+                {
+                    continue;
+                }
+                let wgs_dir = entry.path().join("SystemAppData").join("wgs");
+                if !wgs_dir.is_dir() || overlaps(&claimed, &wgs_dir) {
+                    continue;
+                }
+                let st = stats(&wgs_dir);
+                if st.files == 0 {
+                    continue;
+                }
+                claimed.push(wgs_dir.clone());
+                let name = crate::wgs::friendly_package_name(&pfn);
+                let steam_app_id = find_known_steam_app_id(db, &name);
+                let engine = detect_engine(&wgs_dir, &st.sample_files).to_string();
+                entries.push(Entry {
+                    id_base: format!("{name}-xbox"),
+                    name,
+                    label: Some("Xbox PC"),
+                    path: wgs_dir,
+                    source: "heuristic",
+                    st,
+                    steam_app_id,
+                    launcher: "xbox".into(),
+                    engine,
+                });
+            }
+        }
+    }
+
     // Noms affichés : deux jeux de même nom → le second reçoit l'emplacement entre parenthèses.
     let mut seen_names: HashMap<String, usize> = HashMap::new();
     for e in &entries {
@@ -1196,6 +1290,25 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
 }
 
 static PARSED_KNOWN_DB: std::sync::OnceLock<Vec<KnownGame>> = std::sync::OnceLock::new();
+
+#[derive(Clone)]
+pub struct KnownGameRef {
+    pub name: String,
+    pub paths: Vec<String>,
+    pub steam_app_id: Option<u32>,
+}
+
+/// Retourne une vue en lecture seule des jeux connus pour la détection d'archives externes.
+pub fn known_games_snapshot() -> Vec<KnownGameRef> {
+    let db = PARSED_KNOWN_DB.get_or_init(|| serde_json::from_str(KNOWN_DB).unwrap_or_default());
+    db.iter()
+        .map(|k| KnownGameRef {
+            name: k.name.clone(),
+            paths: k.paths.clone(),
+            steam_app_id: k.steam_app_id,
+        })
+        .collect()
+}
 
 /// Scanne les emplacements standards + les dossiers ajoutés par l'utilisateur.
 pub fn scan(extra_paths: &[String]) -> Result<Vec<DetectedGame>> {

@@ -21,6 +21,42 @@ pub struct BackupInfo {
     pub label: String,
     pub created_at: u64,
     pub size_bytes: u64,
+    #[serde(default)]
+    pub pinned: bool,
+}
+
+const PINNED_FILE: &str = "pinned.json";
+
+fn read_pinned(dir: &Path) -> HashSet<String> {
+    fs::read_to_string(dir.join(PINNED_FILE))
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok())
+        .map(|v| v.into_iter().collect())
+        .unwrap_or_default()
+}
+
+fn write_pinned(dir: &Path, set: &HashSet<String>) -> Result<()> {
+    let list: Vec<&String> = set.iter().collect();
+    let json = serde_json::to_string_pretty(&list)?;
+    let tmp = dir.join(format!("{PINNED_FILE}.part"));
+    fs::write(&tmp, json)?;
+    fs::rename(&tmp, dir.join(PINNED_FILE))?;
+    Ok(())
+}
+
+pub fn toggle_pin_backup(root: &Path, game_id: &str, backup_id: &str) -> Result<bool> {
+    let _ = backup_file(root, game_id, backup_id)?;
+    let dir = game_dir(root, game_id)?;
+    let mut set = read_pinned(&dir);
+    let now_pinned = if set.contains(backup_id) {
+        set.remove(backup_id);
+        false
+    } else {
+        set.insert(backup_id.to_string());
+        true
+    };
+    write_pinned(&dir, &set)?;
+    Ok(now_pinned)
 }
 
 fn valid_id(id: &str) -> bool {
@@ -74,6 +110,10 @@ fn info_from_path(game_id: &str, p: &Path) -> Result<BackupInfo> {
             serde_json::from_str::<GameMeta>(&txt).ok().map(|m| m.name)
         })
     });
+    let pinned = p
+        .parent()
+        .and_then(|dir| p.file_name().map(|f| read_pinned(dir).contains(&f.to_string_lossy().into_owned())))
+        .unwrap_or(false);
     Ok(BackupInfo {
         id,
         path: p.to_string_lossy().into_owned(),
@@ -82,6 +122,7 @@ fn info_from_path(game_id: &str, p: &Path) -> Result<BackupInfo> {
         label,
         created_at,
         size_bytes: md.len(),
+        pinned,
     })
 }
 
@@ -108,10 +149,16 @@ fn write_zip(src: &Path, dest: &Path) -> Result<()> {
 
 fn prune(dir: &Path, max: usize) {
     let Ok(rd) = fs::read_dir(dir) else { return };
+    let pinned = read_pinned(dir);
     let mut zips: Vec<PathBuf> = rd
         .filter_map(|e| e.ok())
         .map(|e| e.path())
         .filter(|p| p.extension().map_or(false, |x| x == "zip"))
+        .filter(|p| {
+            p.file_name()
+                .map(|n| !pinned.contains(&n.to_string_lossy().into_owned()))
+                .unwrap_or(true)
+        })
         .collect();
     zips.sort(); // les noms commencent par l'horodatage → ordre chronologique
     while zips.len() > max {
@@ -557,9 +604,13 @@ fn replace_with(
     max_backups: usize,
     stage: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<()> {
+    ensure_deletable(save_path)?;
     let parent = save_path
         .parent()
         .ok_or_else(|| AppError::Msg("Chemin de sauvegarde invalide.".into()))?;
+    if !parent.exists() {
+        fs::create_dir_all(parent)?;
+    }
     let name = save_path
         .file_name()
         .ok_or_else(|| AppError::Msg("Chemin de sauvegarde invalide.".into()))?
@@ -1084,6 +1135,455 @@ pub fn restore_global_backup(
     Ok(report)
 }
 
+/* ------------------- Inspection & Installation Intelligente (Web/PC) ------------------- */
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveMatchSuggestion {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_id: Option<String>,
+    pub game_name: String,
+    pub target_save_path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steam_app_id: Option<u32>,
+    pub engine: String,
+    pub already_detected: bool,
+    pub confidence: u8,
+    pub reason: String,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ExternalSaveInspection {
+    pub source_path: String,
+    pub source_kind: String, // "zip" | "folder" | "file"
+    pub file_count: usize,
+    pub total_size_bytes: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detected_engine: Option<String>,
+    pub sample_files: Vec<String>,
+    pub suggestions: Vec<SaveMatchSuggestion>,
+}
+
+fn norm_alpha(s: &str) -> String {
+    s.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(|c| c.to_lowercase())
+        .collect()
+}
+
+fn is_generic_segment(seg_norm: &str) -> bool {
+    matches!(
+        seg_norm,
+        "" | "save"
+            | "saves"
+            | "saved"
+            | "savegame"
+            | "savegames"
+            | "savedata"
+            | "slot"
+            | "slots"
+            | "profile"
+            | "profiles"
+            | "data"
+            | "backup"
+            | "backups"
+            | "zip"
+            | "game"
+            | "games"
+            | "user"
+            | "users"
+            | "appdata"
+            | "local"
+            | "roaming"
+            | "locallow"
+            | "documents"
+            | "mydocuments"
+            | "mygames"
+            | "steam"
+            | "userdata"
+            | "remote"
+            | "windows"
+            | "windowsnoeditor"
+            | "desktop"
+            | "downloads"
+            | "common"
+            | "config"
+            | "settings"
+    )
+}
+
+fn detect_engine_from_samples(paths: &[String], snippets: &[Vec<u8>]) -> Option<String> {
+    for snippet in snippets {
+        if snippet.starts_with(b"GVAS") || snippet.starts_with(b"PlZ") || snippet.starts_with(b"PlM") {
+            return Some("unreal".into());
+        }
+        if snippet.len() >= 5 && snippet.starts_with(b"\x00\x01\x00\x00") {
+            return Some("unity".into());
+        }
+        if snippet.len() >= 16 && &snippet[0..2] == b"\x00\xbf" && snippet[6..].windows(4).any(|w| w == b"TCSO") {
+            return Some("sol".into());
+        }
+    }
+    for p in paths {
+        let lower = p.to_lowercase();
+        let ext = Path::new(&lower)
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("");
+        match ext {
+            "sl2" | "sl3" | "co2" => return Some("fromsoftware".into()),
+            "rpgsave" | "rmmzsave" | "rxdata" | "rvdata" | "rvdata2" => return Some("rpgmaker".into()),
+            "save" => return Some("renpy".into()),
+            "es3" => return Some("unity".into()),
+            "ess" | "fos" => return Some("bethesda".into()),
+            "sol" => return Some("sol".into()),
+            _ => {}
+        }
+        if lower.contains("saved/savegames") || lower.contains("windowsnoeditor") {
+            return Some("unreal".into());
+        }
+    }
+    if paths.iter().any(|p| p.to_lowercase().ends_with(".sav")) {
+        return Some("unreal".into());
+    }
+    None
+}
+
+fn collect_target_filenames(dir: &Path) -> HashSet<String> {
+    let mut out = HashSet::new();
+    if !dir.is_dir() {
+        return out;
+    }
+    for e in WalkDir::new(dir)
+        .max_depth(3)
+        .into_iter()
+        .take(120)
+        .filter_map(|e| e.ok())
+        .filter(|e| e.file_type().is_file())
+    {
+        let fname = e.file_name().to_string_lossy().to_lowercase();
+        if !fname.is_empty() {
+            out.insert(fname);
+        }
+    }
+    out
+}
+
+/// Inspecte une sauvegarde téléchargée (.zip, dossier ou fichier unique) et suggère
+/// les jeux correspondants présents sur le PC ou dans la base `known_games.json`.
+pub fn inspect_external_save(
+    source: &Path,
+    games: &[crate::games::DetectedGame],
+) -> Result<ExternalSaveInspection> {
+    if !source.exists() {
+        return msg("La source sélectionnée est introuvable.");
+    }
+
+    let is_zip = source
+        .is_file()
+        .then(|| {
+            source
+                .extension()
+                .map_or(false, |e| e.eq_ignore_ascii_case("zip"))
+        })
+        .unwrap_or(false);
+
+    let source_kind = if source.is_dir() {
+        "folder"
+    } else if is_zip {
+        "zip"
+    } else {
+        "file"
+    };
+
+    let mut rel_paths: Vec<String> = Vec::new();
+    let mut basenames: HashSet<String> = HashSet::new();
+    let mut dir_tokens: Vec<String> = Vec::new();
+    let mut snippets: Vec<Vec<u8>> = Vec::new();
+    let mut total_size: u64 = 0;
+
+    if let Some(stem) = source.file_stem().and_then(|s| s.to_str()) {
+        let n = norm_alpha(stem);
+        if n.len() >= 3 && !is_generic_segment(&n) {
+            dir_tokens.push(n);
+        }
+    }
+
+    if source.is_dir() {
+        for e in WalkDir::new(source)
+            .max_depth(6)
+            .into_iter()
+            .take(500)
+            .filter_map(|e| e.ok())
+        {
+            if e.file_type().is_file() {
+                if let Ok(md) = e.metadata() {
+                    total_size = total_size.saturating_add(md.len());
+                }
+                let rel = e
+                    .path()
+                    .strip_prefix(source)
+                    .unwrap_or(e.path())
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                if let Some(bn) = e.path().file_name().and_then(|n| n.to_str()) {
+                    basenames.insert(bn.to_lowercase());
+                }
+                for comp in rel.split('/') {
+                    let n = norm_alpha(comp);
+                    if n.len() >= 4 && !is_generic_segment(&n) && !dir_tokens.contains(&n) {
+                        dir_tokens.push(n);
+                    }
+                }
+                if snippets.len() < 6 {
+                    if let Ok(mut f) = fs::File::open(e.path()) {
+                        let mut buf = vec![0u8; 4096];
+                        if let Ok(read_len) = f.read(&mut buf) {
+                            buf.truncate(read_len);
+                            if !buf.is_empty() {
+                                snippets.push(buf);
+                            }
+                        }
+                    }
+                }
+                rel_paths.push(rel);
+            }
+        }
+    } else if is_zip {
+        let mut archive = ZipArchive::new(std::io::BufReader::new(fs::File::open(source)?))?;
+        for i in 0..archive.len().min(600) {
+            let mut f = archive.by_index(i)?;
+            let Some(enclosed) = f.enclosed_name() else {
+                return msg("L'archive contient un chemin dangereux : analyse refusée.");
+            };
+            if f.is_dir() {
+                continue;
+            }
+            total_size = total_size.saturating_add(f.size());
+            let rel = enclosed.to_string_lossy().replace('\\', "/");
+            if let Some(bn) = enclosed.file_name().and_then(|n| n.to_str()) {
+                basenames.insert(bn.to_lowercase());
+            }
+            for comp in rel.split('/') {
+                let n = norm_alpha(comp);
+                if n.len() >= 4 && !is_generic_segment(&n) && !dir_tokens.contains(&n) {
+                    dir_tokens.push(n);
+                }
+            }
+            if snippets.len() < 6 && f.size() > 0 {
+                let mut buf = Vec::new();
+                let mut limited = (&mut f).take(4096);
+                if limited.read_to_end(&mut buf).is_ok() && !buf.is_empty() {
+                    snippets.push(buf);
+                }
+            }
+            rel_paths.push(rel);
+        }
+    } else {
+        let md = fs::metadata(source)?;
+        total_size = md.len();
+        let fname = source
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        basenames.insert(fname.to_lowercase());
+        if let Some(parent_name) = source.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str()) {
+            let pn = norm_alpha(parent_name);
+            if pn.len() >= 4 && !is_generic_segment(&pn) && !dir_tokens.contains(&pn) {
+                dir_tokens.push(pn);
+            }
+        }
+        if let Ok(mut f) = fs::File::open(source) {
+            let mut buf = vec![0u8; 4096];
+            if let Ok(n) = f.read(&mut buf) {
+                buf.truncate(n);
+                if !buf.is_empty() {
+                    snippets.push(buf);
+                }
+            }
+        }
+        rel_paths.push(fname);
+    }
+
+    let snippet_text = snippets
+        .iter()
+        .map(|b| String::from_utf8_lossy(b).to_lowercase())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let snippet_norm = norm_alpha(&snippet_text);
+    let detected_engine = detect_engine_from_samples(&rel_paths, &snippets);
+
+    let mut suggestions: Vec<SaveMatchSuggestion> = Vec::new();
+    let mut seen_targets: HashSet<String> = HashSet::new();
+
+    // 1. Correspondance avec les jeux déjà détectés sur ce PC
+    for g in games {
+        let mut score: i32 = 0;
+        let mut reasons: Vec<&str> = Vec::new();
+
+        let gnorm = norm_alpha(&g.name);
+        if gnorm.len() >= 3 {
+            if dir_tokens.iter().any(|t| *t == gnorm) {
+                score += 60;
+                reasons.push("nom de dossier/archive exact");
+            } else if dir_tokens
+                .iter()
+                .any(|t| t.len() >= 4 && (t.contains(&gnorm) || (gnorm.len() >= 5 && gnorm.contains(t.as_str()))))
+            {
+                score += 42;
+                reasons.push("nom similaire");
+            } else if gnorm.len() >= 5 && snippet_norm.contains(&gnorm) {
+                score += 35;
+                reasons.push("signature trouvée dans le fichier");
+            }
+        }
+
+        if let Some(appid) = g.steam_app_id {
+            let id_s = appid.to_string();
+            if rel_paths.iter().any(|p| p.contains(&id_s)) || source.to_string_lossy().contains(&id_s) {
+                score += 55;
+                reasons.push("Steam AppID");
+            }
+        }
+
+        // Compare avec les noms de fichiers réels déjà présents dans save_path
+        let existing_files = collect_target_filenames(Path::new(&g.save_path));
+        let shared_files: usize = basenames
+            .iter()
+            .filter(|b| existing_files.contains(*b))
+            .count();
+        if shared_files > 0 {
+            score += 45 + ((shared_files.min(3) as i32) * 8);
+            reasons.push("fichiers de sauvegarde identiques");
+        }
+
+        // Segments du dossier cible
+        for part in Path::new(&g.save_path).components() {
+            let pnorm = norm_alpha(&part.as_os_str().to_string_lossy());
+            if pnorm.len() >= 4 && !is_generic_segment(&pnorm) && dir_tokens.iter().any(|t| t == &pnorm) {
+                score += 30;
+                if !reasons.contains(&"chemin compatible") {
+                    reasons.push("chemin compatible");
+                }
+                break;
+            }
+        }
+
+        if let Some(ref eng) = detected_engine {
+            if &g.engine == eng {
+                score += 18;
+                reasons.push("même moteur");
+            }
+        }
+
+        if score >= 35 {
+            let conf = score.clamp(1, 99) as u8;
+            let key = g.save_path.to_lowercase();
+            if seen_targets.insert(key) {
+                suggestions.push(SaveMatchSuggestion {
+                    game_id: Some(g.id.clone()),
+                    game_name: g.name.clone(),
+                    target_save_path: g.save_path.clone(),
+                    steam_app_id: g.steam_app_id,
+                    engine: g.engine.clone(),
+                    already_detected: true,
+                    confidence: conf,
+                    reason: reasons.join(" + "),
+                });
+            }
+        }
+    }
+
+    // 2. Jeux connus (`known_games.json`) pas encore détectés sur le PC
+    for k in crate::games::known_games_snapshot() {
+        let knorm = norm_alpha(&k.name);
+        if knorm.len() < 4 {
+            continue;
+        }
+        let mut score: i32 = 0;
+        let mut reasons: Vec<&str> = Vec::new();
+        if dir_tokens.iter().any(|t| t == &knorm) {
+            score += 55;
+            reasons.push("base jeux connus");
+        } else if dir_tokens
+            .iter()
+            .any(|t| t.len() >= 5 && (t.contains(&knorm) || (knorm.len() >= 6 && knorm.contains(t.as_str()))))
+        {
+            score += 36;
+            reasons.push("base jeux connus (partiel)");
+        }
+        if score < 35 {
+            continue;
+        }
+        let Some(raw_tpl) = k.paths.iter().find(|p| !p.contains('*')) else {
+            continue;
+        };
+        let resolved = resolve_portable_template(raw_tpl, &k.name);
+        let target_str = resolved.to_string_lossy().into_owned();
+        if !seen_targets.insert(target_str.to_lowercase()) {
+            continue;
+        }
+        suggestions.push(SaveMatchSuggestion {
+            game_id: None,
+            game_name: k.name.clone(),
+            target_save_path: target_str,
+            steam_app_id: k.steam_app_id,
+            engine: detected_engine.clone().unwrap_or_else(|| "custom".into()),
+            already_detected: false,
+            confidence: score.clamp(1, 95) as u8,
+            reason: reasons.join(" + "),
+        });
+    }
+
+    suggestions.sort_by(|a, b| b.confidence.cmp(&a.confidence).then(b.already_detected.cmp(&a.already_detected)));
+    suggestions.truncate(6);
+
+    Ok(ExternalSaveInspection {
+        source_path: source.to_string_lossy().into_owned(),
+        source_kind: source_kind.into(),
+        file_count: rel_paths.len(),
+        total_size_bytes: total_size,
+        detected_engine,
+        sample_files: rel_paths.into_iter().take(15).collect(),
+        suggestions,
+    })
+}
+
+/// Installe une sauvegarde téléchargée vers le jeu choisi (avec backup préalable et fiche `game.json`).
+pub fn install_external_save(
+    root: &Path,
+    source: &Path,
+    game_id: Option<&str>,
+    game_name: &str,
+    target_save_path: &Path,
+    max_backups: usize,
+) -> Result<String> {
+    let clean_name = game_name.trim();
+    if clean_name.is_empty() {
+        return msg("Le nom du jeu est requis.");
+    }
+    let id = match game_id.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(existing) => existing.to_string(),
+        None => crate::games::slugify(clean_name),
+    };
+    let dir = game_dir(root, &id)?;
+    import_save(root, &id, source, target_save_path, max_backups)?;
+
+    if !dir.join(META_FILE).exists() {
+        let meta = GameMeta {
+            name: clean_name.to_string(),
+            save_path: target_save_path.to_string_lossy().into_owned(),
+            source: "custom".into(),
+            launcher: None,
+            engine: None,
+        };
+        let _ = write_meta(root, &id, &meta);
+    }
+
+    Ok(id)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1322,6 +1822,61 @@ mod tests {
         let ids: Vec<&str> = all.iter().map(|b| b.id.as_str()).collect();
         assert!(ids.contains(&b1.id.as_str()));
         assert!(ids.contains(&b2.id.as_str()));
+
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn inspect_et_install_sauvegarde_externe() {
+        let base = tmp("smart_import");
+        let root = base.join("backups");
+        let existing_save = base.join("EldenRingSave");
+        fs::create_dir_all(&existing_save).unwrap();
+        fs::write(existing_save.join("ER0000.sl2"), b"old_sl2_data").unwrap();
+
+        let dl_zip = base.join("Elden_Ring_100Percent.zip");
+        {
+            let f = fs::File::create(&dl_zip).unwrap();
+            let mut z = zip::ZipWriter::new(f);
+            let opts = zip::write::SimpleFileOptions::default();
+            z.start_file("EldenRing/ER0000.sl2", opts).unwrap();
+            z.write_all(b"new_ngplus_sl2_data").unwrap();
+            z.finish().unwrap();
+        }
+
+        let games = vec![crate::games::DetectedGame {
+            id: "elden-ring".into(),
+            name: "Elden Ring".into(),
+            save_path: existing_save.to_string_lossy().into_owned(),
+            source: "known".into(),
+            file_count: 1,
+            size_bytes: 12,
+            last_modified: None,
+            editable_count: 1,
+            missing: false,
+            steam_app_id: Some(1245620),
+            launcher: "steam".into(),
+            engine: "fromsoftware".into(),
+        }];
+
+        let inspection = inspect_external_save(&dl_zip, &games).unwrap();
+        assert_eq!(inspection.source_kind, "zip");
+        assert_eq!(inspection.detected_engine.as_deref(), Some("fromsoftware"));
+        assert!(!inspection.suggestions.is_empty());
+        assert_eq!(inspection.suggestions[0].game_id.as_deref(), Some("elden-ring"));
+
+        let new_target = base.join("CustomTarget").join("MySave");
+        let installed_id = install_external_save(
+            &root,
+            &dl_zip,
+            None,
+            "My Custom Game",
+            &new_target,
+            20,
+        )
+        .unwrap();
+        assert_eq!(installed_id, "my-custom-game");
+        assert!(new_target.join("EldenRing").join("ER0000.sl2").exists());
 
         let _ = fs::remove_dir_all(base);
     }

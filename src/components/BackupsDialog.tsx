@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Archive, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, Pin, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { errMsg } from "@/lib/utils";
@@ -33,6 +33,17 @@ export function BackupsDialog({ game, onClose }: { game: api.DetectedGame | null
     setConfirmAll(false);
     void load();
   }, [load]);
+
+  const togglePin = async (b: api.BackupInfo) => {
+    if (!game) return;
+    try {
+      const next = await api.togglePinBackup(game.id, b.id);
+      setItems((prev) => prev.map((it) => (it.id === b.id ? { ...it, pinned: next } : it)));
+      toast.success(next ? t("backups.pinnedDone") : t("backups.unpinnedDone"));
+    } catch (e) {
+      toast.error(t("common.error"), { description: errMsg(e) });
+    }
+  };
 
   const restore = async (b: api.BackupInfo) => {
     if (!game) return;
@@ -94,7 +105,14 @@ export function BackupsDialog({ game, onClose }: { game: api.DetectedGame | null
         {items.map((b) => (
           <div key={b.id} className="flex items-center gap-3 rounded-xl border border-ink/10 bg-well px-3 py-2.5">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{formatDateTime(b.createdAt)}</p>
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-medium">{formatDateTime(b.createdAt)}</p>
+                {b.pinned && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-300">
+                    <Pin size={10} /> {t("backups.pinned")}
+                  </span>
+                )}
+              </div>
               <p className="truncate text-xs text-fg-muted">
                 {backupLabel(b.label)} · {formatBytes(b.sizeBytes)}
               </p>
@@ -106,6 +124,16 @@ export function BackupsDialog({ game, onClose }: { game: api.DetectedGame | null
               </>
             ) : (
               <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => void togglePin(b)}
+                  aria-label={b.pinned ? t("backups.unpin") : t("backups.pin")}
+                  title={b.pinned ? t("backups.unpin") : t("backups.pin")}
+                  className={b.pinned ? "text-amber-500 hover:text-amber-400" : "text-fg-muted hover:text-fg"}
+                >
+                  <Pin size={15} className={b.pinned ? "fill-amber-400/40" : ""} />
+                </Button>
                 <Button variant="glass" size="sm" onClick={() => setConfirmId(b.id)}>
                   <RotateCcw size={14} /> {t("backups.restore")}
                 </Button>

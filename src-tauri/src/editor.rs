@@ -158,7 +158,13 @@ pub struct Loaded {
 
 pub fn load(path: &str) -> Result<Loaded> {
     let p = checked(path)?;
-    let raw = fs::read(&p)?;
+    let raw = match fs::read(&p) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && crate::wgs::is_wgs_path(&p) => {
+            return msg("Ce fichier Xbox PC / Microsoft Store est chiffré ou verrouillé par Windows (EFS / GamingServices). Fermez le jeu ou vérifiez vos droits d'accès.");
+        }
+        Err(e) => return Err(e.into()),
+    };
     let (layers, inner) = codec::unwrap(&raw)?;
     Ok(Loaded { path: p, layers, inner })
 }
@@ -234,6 +240,11 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
     if !root.is_dir() {
         return msg("Dossier de sauvegarde introuvable.");
     }
+    let wgs_map = if crate::wgs::is_wgs_path(root) {
+        crate::wgs::index_wgs_blobs(root)
+    } else {
+        HashMap::new()
+    };
     let mut out = Vec::new();
     for e in WalkDir::new(root)
         .max_depth(4)
@@ -247,27 +258,38 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
             .and_then(|x| x.to_str())
             .map(|x| x.to_ascii_lowercase())
             .unwrap_or_default();
+        let fname = e.file_name().to_string_lossy();
         // Nos propres fichiers temporaires et copies de sécurité ne sont jamais proposés.
-        if ext.starts_with("savevault") || e.file_name().to_string_lossy().contains(".savevault") {
+        if ext.starts_with("savevault") || fname.contains(".savevault") {
+            continue;
+        }
+        // Les fichiers index Xbox WGS (containers.index, container.1) ne sont pas des sauvegardes modifiables.
+        if fname.eq_ignore_ascii_case("containers.index") || fname.to_ascii_lowercase().starts_with("container.") {
             continue;
         }
         let Ok(md) = e.metadata() else { continue };
         if md.len() > MAX_BYTES || md.len() == 0 {
             continue;
         }
-        let known = EDITABLE_EXT.contains(&ext.as_str());
+        let is_wgs_blob = ext.is_empty() && (crate::wgs::is_wgs_blob_name(&fname) || wgs_map.contains_key(e.path()));
+        let known = EDITABLE_EXT.contains(&ext.as_str()) || is_wgs_blob;
         if !known && (NOT_SAVE_EXT.contains(&ext.as_str()) || !sniff_file(e.path())) {
             continue;
         }
+        let rel_raw = e
+            .path()
+            .strip_prefix(root)
+            .unwrap_or(e.path())
+            .to_string_lossy()
+            .replace('\\', "/");
+        let relative = match wgs_map.get(e.path()) {
+            Some(friendly) => format!("{friendly} ({})", &fname[..fname.len().min(8)]),
+            None => rel_raw,
+        };
         out.push(EditableFile {
             path: e.path().to_string_lossy().into_owned(),
-            relative: e
-                .path()
-                .strip_prefix(root)
-                .unwrap_or(e.path())
-                .to_string_lossy()
-                .replace('\\', "/"),
-            format: ext,
+            relative,
+            format: if is_wgs_blob && ext.is_empty() { "wgs".into() } else { ext },
             size_bytes: md.len(),
             modified: md
                 .modified()

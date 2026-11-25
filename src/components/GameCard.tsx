@@ -1,10 +1,11 @@
 import { useEffect, useState, memo } from "react";
 import { motion } from "framer-motion";
-import { Copy, Cpu, Download, ExternalLink, FolderOpen, Gamepad2, History, PencilLine, ShieldPlus, Trash2 } from "lucide-react";
+import { Copy, Cpu, Download, ExternalLink, FolderOpen, Gamepad2, History, PencilLine, ShieldPlus, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { openSaveFolder, type DetectedGame, type GameSource } from "@/lib/api";
 import { errMsg, hashString } from "@/lib/utils";
 import { formatBytes, timeAgo, useI18n, type TKey } from "@/lib/i18n";
+import { useApp } from "@/lib/store";
 import { useTheme } from "@/lib/theme";
 import { useSteamCoverUrls } from "@/lib/steam";
 import { Button } from "@/components/ui/button";
@@ -122,9 +123,11 @@ export const GameCard = memo(function GameCard({
   onHistory,
   onDelete,
 }: Props) {
+  const { settings, toggleFavoriteGame } = useApp();
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   const missing = !!game.missing; // sauvegarde supprimée : il ne reste que les backups
+  const isFav = (settings.favoriteGameIds ?? []).includes(game.id);
   const folderName =
     game.savePath.split(/[\\/]/).filter(Boolean).pop() || t("card.openFolder");
 
@@ -170,6 +173,15 @@ export const GameCard = memo(function GameCard({
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleFavoriteGame(game.id)}
+                title={isFav ? t("games.unfavorite") : t("games.favorite")}
+                aria-label={isFav ? t("games.unfavorite") : t("games.favorite")}
+                className="rounded p-0.5 text-fg-muted transition-colors hover:text-amber-400"
+              >
+                <Star size={14} className={isFav ? "fill-amber-400 text-amber-400" : ""} />
+              </button>
               <h3 className="truncate font-display text-sm sm:text-base font-semibold" title={game.name}>
                 {game.name}
               </h3>
@@ -305,9 +317,20 @@ export const GameCard = memo(function GameCard({
       {/* Contenu et contrôles proprement séparés de la jaquette */}
       <div className="flex flex-1 flex-col justify-between p-4">
         <div>
-          <h3 className="truncate font-display text-base font-semibold" title={game.name}>
-            {game.name}
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="truncate font-display text-base font-semibold" title={game.name}>
+              {game.name}
+            </h3>
+            <button
+              type="button"
+              onClick={() => toggleFavoriteGame(game.id)}
+              title={isFav ? t("games.unfavorite") : t("games.favorite")}
+              aria-label={isFav ? t("games.unfavorite") : t("games.favorite")}
+              className="shrink-0 rounded-lg p-1 text-fg-muted transition-colors hover:bg-ink/10 hover:text-amber-400"
+            >
+              <Star size={15} className={isFav ? "fill-amber-400 text-amber-400" : ""} />
+            </button>
+          </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <span
               className="inline-flex items-center gap-1 rounded-md bg-well px-2 py-0.5 text-[11px] font-medium text-fg-muted border border-ink/10"

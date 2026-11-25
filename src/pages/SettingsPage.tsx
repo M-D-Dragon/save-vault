@@ -401,6 +401,125 @@ export default function SettingsPage() {
               </Button>
             </div>
           </section>
+
+          {/* 5. Media Vault — Contenu des albums (Jeux uniquement vs PC complet / Xbox Game Bar) */}
+          <section className="glass rounded-2xl p-5 sm:p-6 space-y-5 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent-soft border border-accent/20">
+                  <Image size={17} />
+                </div>
+                <div>
+                  <h2 className="font-display text-base font-semibold">{t("settings.mediaTitle")}</h2>
+                  <p className="text-xs text-fg-muted">{t("settings.mediaDesc")}</p>
+                </div>
+              </div>
+              <Button
+                variant="glass"
+                size="sm"
+                onClick={async () => {
+                  const p = await api.pickPath("folder");
+                  if (!p) return;
+                  const cur = settings.mediaDirs ?? [];
+                  if (cur.includes(p)) {
+                    toast.info(t("media.folderAlreadyAdded"));
+                    return;
+                  }
+                  updateSettings({ mediaDirs: [...cur, p] });
+                  toast.success(t("media.folderAdded"));
+                }}
+              >
+                <FolderPlus size={14} className="text-accent-soft" />
+                {t("media.addFolder")}
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {(
+                [
+                  {
+                    id: "gamesOnly" as const,
+                    title: t("settings.mediaScopeGamesTitle"),
+                    desc: t("settings.mediaScopeGamesDesc"),
+                  },
+                  {
+                    id: "allMedia" as const,
+                    title: t("settings.mediaScopeAllTitle"),
+                    desc: t("settings.mediaScopeAllDesc"),
+                  },
+                ]
+              ).map((opt) => {
+                const active = (settings.mediaScope ?? "gamesOnly") === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => updateSettings({ mediaScope: opt.id })}
+                    aria-pressed={active}
+                    className={cn(
+                      "rounded-2xl border p-4 text-left transition-all cursor-pointer",
+                      active
+                        ? "border-accent/55 bg-accent/15 shadow-xs"
+                        : "border-ink/10 bg-well/60 hover:border-ink/25 hover:bg-well",
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-fg">{opt.title}</span>
+                      {active && (
+                        <span className="grid h-5 w-5 place-items-center rounded-full bg-accent text-white">
+                          <Check size={12} />
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-fg-muted leading-relaxed">{opt.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-faint">
+                {t("media.customFolders")}
+              </p>
+              {(settings.mediaDirs ?? []).length === 0 ? (
+                <p className="rounded-xl border border-dashed border-ink/10 bg-well/40 px-3 py-3 text-xs text-fg-muted">
+                  {t("settings.mediaCustomNone")}
+                </p>
+              ) : (
+                <ul className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                  {(settings.mediaDirs ?? []).map((p) => (
+                    <li key={p} className="flex items-center gap-2 rounded-xl border border-ink/10 bg-well px-3 py-2 text-xs">
+                      <span className="min-w-0 flex-1 truncate font-mono text-fg-soft" title={p}>
+                        {p}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 shrink-0"
+                        aria-label={t("card.openFolder")}
+                        title={t("card.openFolder")}
+                        onClick={() => void openPath(p)}
+                      >
+                        <ExternalLink size={13} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 shrink-0 hover:text-rose-500"
+                        aria-label={t("settings.unfollow")}
+                        title={t("settings.unfollow")}
+                        onClick={() =>
+                          updateSettings({ mediaDirs: (settings.mediaDirs ?? []).filter((x) => x !== p) })
+                        }
+                      >
+                        <FolderX size={14} />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
         </div>
       </div>
 

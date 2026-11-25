@@ -518,6 +518,302 @@ fn random_iv16() -> [u8; 16] {
     iv
 }
 
+// --- ChaCha20 (RFC 8439) ---
+
+fn chacha20_qr(s: &mut [u32; 16], a: usize, b: usize, c: usize, d: usize) {
+    s[a] = s[a].wrapping_add(s[b]); s[d] = (s[d] ^ s[a]).rotate_left(16);
+    s[c] = s[c].wrapping_add(s[d]); s[b] = (s[b] ^ s[c]).rotate_left(12);
+    s[a] = s[a].wrapping_add(s[b]); s[d] = (s[d] ^ s[a]).rotate_left(8);
+    s[c] = s[c].wrapping_add(s[d]); s[b] = (s[b] ^ s[c]).rotate_left(7);
+}
+
+fn chacha20_crypt(key: &[u8], nonce: &[u8; 12], data: &[u8]) -> Result<Vec<u8>> {
+    if key.len() != 32 {
+        return msg("ChaCha20 requiert une clé de 32 octets (256 bits).");
+    }
+    let mut out = Vec::with_capacity(data.len());
+    for (blk_idx, chunk) in data.chunks(64).enumerate() {
+        let mut state = [
+            0x61707865, 0x3320646e, 0x79622d32, 0x6b206574,
+            u32::from_le_bytes(key[0..4].try_into().unwrap()),
+            u32::from_le_bytes(key[4..8].try_into().unwrap()),
+            u32::from_le_bytes(key[8..12].try_into().unwrap()),
+            u32::from_le_bytes(key[12..16].try_into().unwrap()),
+            u32::from_le_bytes(key[16..20].try_into().unwrap()),
+            u32::from_le_bytes(key[20..24].try_into().unwrap()),
+            u32::from_le_bytes(key[24..28].try_into().unwrap()),
+            u32::from_le_bytes(key[28..32].try_into().unwrap()),
+            blk_idx as u32,
+            u32::from_le_bytes(nonce[0..4].try_into().unwrap()),
+            u32::from_le_bytes(nonce[4..8].try_into().unwrap()),
+            u32::from_le_bytes(nonce[8..12].try_into().unwrap()),
+        ];
+        let orig = state;
+        for _ in 0..10 {
+            chacha20_qr(&mut state, 0, 4, 8, 12);
+            chacha20_qr(&mut state, 1, 5, 9, 13);
+            chacha20_qr(&mut state, 2, 6, 10, 14);
+            chacha20_qr(&mut state, 3, 7, 11, 15);
+            chacha20_qr(&mut state, 0, 5, 10, 15);
+            chacha20_qr(&mut state, 1, 6, 11, 12);
+            chacha20_qr(&mut state, 2, 7, 8, 13);
+            chacha20_qr(&mut state, 3, 4, 9, 14);
+        }
+        let mut ks = [0u8; 64];
+        for i in 0..16 {
+            ks[i * 4..i * 4 + 4].copy_from_slice(&state[i].wrapping_add(orig[i]).to_le_bytes());
+        }
+        for (b, k) in chunk.iter().zip(ks.iter()) {
+            out.push(b ^ k);
+        }
+    }
+    Ok(out)
+}
+
+// --- XTEA (64-bit block, 128-bit key) ---
+
+fn xtea_encrypt_block(key: &[u32; 4], block: [u8; 8]) -> [u8; 8] {
+    let mut v0 = u32::from_le_bytes(block[0..4].try_into().unwrap());
+    let mut v1 = u32::from_le_bytes(block[4..8].try_into().unwrap());
+    let mut sum = 0u32;
+    const DELTA: u32 = 0x9E37_79B9;
+    for _ in 0..32 {
+        v0 = v0.wrapping_add((((v1 << 4) ^ (v1 >> 5)).wrapping_add(v1)) ^ (sum.wrapping_add(key[(sum & 3) as usize])));
+        sum = sum.wrapping_add(DELTA);
+        v1 = v1.wrapping_add((((v0 << 4) ^ (v0 >> 5)).wrapping_add(v0)) ^ (sum.wrapping_add(key[((sum >> 11) & 3) as usize])));
+    }
+    let mut out = [0u8; 8];
+    out[0..4].copy_from_slice(&v0.to_le_bytes());
+    out[4..8].copy_from_slice(&v1.to_le_bytes());
+    out
+}
+
+fn xtea_decrypt_block(key: &[u32; 4], block: [u8; 8]) -> [u8; 8] {
+    let mut v0 = u32::from_le_bytes(block[0..4].try_into().unwrap());
+    let mut v1 = u32::from_le_bytes(block[4..8].try_into().unwrap());
+    const DELTA: u32 = 0x9E37_79B9;
+    let mut sum = DELTA.wrapping_mul(32);
+    for _ in 0..32 {
+        v1 = v1.wrapping_sub((((v0 << 4) ^ (v0 >> 5)).wrapping_add(v0)) ^ (sum.wrapping_add(key[((sum >> 11) & 3) as usize])));
+        sum = sum.wrapping_sub(DELTA);
+        v0 = v0.wrapping_sub((((v1 << 4) ^ (v1 >> 5)).wrapping_add(v1)) ^ (sum.wrapping_add(key[(sum & 3) as usize])));
+    }
+    let mut out = [0u8; 8];
+    out[0..4].copy_from_slice(&v0.to_le_bytes());
+    out[4..8].copy_from_slice(&v1.to_le_bytes());
+    out
+}
+
+fn xtea_key(raw: &[u8]) -> Result<[u32; 4]> {
+    if raw.len() != 16 {
+        return msg("XTEA requiert une clé de 16 octets (128 bits).");
+    }
+    Ok([
+        u32::from_le_bytes(raw[0..4].try_into().unwrap()),
+        u32::from_le_bytes(raw[4..8].try_into().unwrap()),
+        u32::from_le_bytes(raw[8..12].try_into().unwrap()),
+        u32::from_le_bytes(raw[12..16].try_into().unwrap()),
+    ])
+}
+
+// --- DES / 3DES (FIPS 46-3, utilisé par .NET DESCryptoServiceProvider / Unity / Xbox) ---
+
+#[rustfmt::skip]
+const DES_IP: [u8; 64] = [
+    58,50,42,34,26,18,10,2, 60,52,44,36,28,20,12,4, 62,54,46,38,30,22,14,6, 64,56,48,40,32,24,16,8,
+    57,49,41,33,25,17,9,1,  59,51,43,35,27,19,11,3, 61,53,45,37,29,21,13,5, 63,55,47,39,31,23,15,7,
+];
+#[rustfmt::skip]
+const DES_FP: [u8; 64] = [
+    40,8,48,16,56,24,64,32, 39,7,47,15,55,23,63,31, 38,6,46,14,54,22,62,30, 37,5,45,13,53,21,61,29,
+    36,4,44,12,52,20,60,28, 35,3,43,11,51,19,59,27, 34,2,42,10,50,18,58,26, 33,1,41,9,49,17,57,25,
+];
+#[rustfmt::skip]
+const DES_E: [u8; 48] = [
+    32,1,2,3,4,5, 4,5,6,7,8,9, 8,9,10,11,12,13, 12,13,14,15,16,17,
+    16,17,18,19,20,21, 20,21,22,23,24,25, 24,25,26,27,28,29, 28,29,30,31,32,1,
+];
+#[rustfmt::skip]
+const DES_P: [u8; 32] = [
+    16,7,20,21,29,12,28,17, 1,15,23,26,5,18,31,10, 2,8,24,14,32,27,3,9, 19,13,30,6,22,11,4,25,
+];
+#[rustfmt::skip]
+const DES_PC1: [u8; 56] = [
+    57,49,41,33,25,17,9, 1,58,50,42,34,26,18, 10,2,59,51,43,35,27, 19,11,3,60,52,44,36,
+    63,55,47,39,31,23,15, 7,62,54,46,38,30,22, 14,6,61,53,45,37,29, 21,13,5,28,20,12,4,
+];
+#[rustfmt::skip]
+const DES_PC2: [u8; 48] = [
+    14,17,11,24,1,5, 3,28,15,6,21,10, 23,19,12,4,26,8, 16,7,27,20,13,2,
+    41,52,31,37,47,55, 30,40,51,45,33,48, 44,49,39,56,34,53, 46,42,50,36,29,32,
+];
+const DES_SHIFTS: [u32; 16] = [1,1,2,2,2,2,2,2,1,2,2,2,2,2,2,1];
+#[rustfmt::skip]
+const DES_S: [[u8; 64]; 8] = [
+    [14,4,13,1,2,15,11,8,3,10,6,12,5,9,0,7, 0,15,7,4,14,2,13,1,10,6,12,11,9,5,3,8, 4,1,14,8,13,6,2,11,15,12,9,7,3,10,5,0, 15,12,8,2,4,9,1,7,5,11,3,14,10,0,6,13],
+    [15,1,8,14,6,11,3,4,9,7,2,13,12,0,5,10, 3,13,4,7,15,2,8,14,12,0,1,10,6,9,11,5, 0,14,7,11,10,4,13,1,5,8,12,6,9,3,2,15, 13,8,10,1,3,15,4,2,11,6,7,12,0,5,14,9],
+    [10,0,9,14,6,3,15,5,1,13,12,7,11,4,2,8, 13,7,0,9,3,4,6,10,2,8,5,14,12,11,15,1, 13,6,4,9,8,15,3,0,11,1,2,12,5,10,14,7, 1,10,13,0,6,9,8,7,4,15,14,3,11,5,2,12],
+    [7,13,14,3,0,6,9,10,1,2,8,5,11,12,4,15, 13,8,11,5,6,15,0,3,4,7,2,12,1,10,14,9, 10,6,9,0,12,11,7,13,15,1,3,14,5,2,8,4, 3,15,0,6,10,1,13,8,9,4,5,11,12,7,2,14],
+    [2,12,4,1,7,10,11,6,8,5,3,15,13,0,14,9, 14,11,2,12,4,7,13,1,5,0,15,10,3,9,8,6, 4,2,1,11,10,13,7,8,15,9,12,5,6,3,0,14, 11,8,12,7,1,14,2,13,6,15,0,9,10,4,5,3],
+    [12,1,10,15,9,2,6,8,0,13,3,4,14,7,5,11, 10,15,4,2,7,12,9,5,6,1,13,14,0,11,3,8, 9,14,15,5,2,8,12,3,7,0,4,10,1,13,11,6, 4,3,2,12,9,5,15,10,11,14,1,7,6,0,8,13],
+    [4,11,2,14,15,0,8,13,3,12,9,7,5,10,6,1, 13,0,11,7,4,9,1,10,14,3,5,12,2,15,8,6, 1,4,11,13,12,3,7,14,10,15,6,8,0,5,9,2, 6,11,13,8,1,4,10,7,9,5,0,15,14,2,3,12],
+    [13,2,8,4,6,15,11,1,10,9,3,14,5,0,12,7, 1,15,13,8,10,3,7,4,12,5,6,11,0,14,9,2, 7,11,4,1,9,12,14,2,0,6,10,13,15,3,5,8, 2,1,14,7,4,10,8,13,15,12,9,0,3,5,6,11],
+];
+
+fn permute64(val: u64, table: &[u8], in_bits: usize) -> u64 {
+    let mut out = 0u64;
+    for &pos in table {
+        out = (out << 1) | ((val >> (in_bits - pos as usize)) & 1);
+    }
+    out
+}
+
+fn des_subkeys(key: &[u8]) -> [u64; 16] {
+    let k64 = u64::from_be_bytes(key[0..8].try_into().unwrap());
+    let k56 = permute64(k64, &DES_PC1, 64);
+    let mut c = ((k56 >> 28) & 0x0FFF_FFFF) as u32;
+    let mut d = (k56 & 0x0FFF_FFFF) as u32;
+    let mut sub = [0u64; 16];
+    for i in 0..16 {
+        let s = DES_SHIFTS[i];
+        c = ((c << s) | (c >> (28 - s))) & 0x0FFF_FFFF;
+        d = ((d << s) | (d >> (28 - s))) & 0x0FFF_FFFF;
+        let cd = ((c as u64) << 28) | (d as u64);
+        sub[i] = permute64(cd, &DES_PC2, 56);
+    }
+    sub
+}
+
+fn des_f(r: u32, sk: u64) -> u32 {
+    let er = permute64(r as u64, &DES_E, 32) ^ sk;
+    let mut s_out = 0u32;
+    for i in 0..8 {
+        let b6 = ((er >> (42 - i * 6)) & 0x3F) as usize;
+        let row = ((b6 & 0x20) >> 4) | (b6 & 1);
+        let col = (b6 >> 1) & 0x0F;
+        s_out = (s_out << 4) | (DES_S[i][row * 16 + col] as u32);
+    }
+    permute64(s_out as u64, &DES_P, 32) as u32
+}
+
+fn des_block(block: [u8; 8], subkeys: &[u64; 16], encrypt: bool) -> [u8; 8] {
+    let ip = permute64(u64::from_be_bytes(block), &DES_IP, 64);
+    let mut l = (ip >> 32) as u32;
+    let mut r = ip as u32;
+    for i in 0..16 {
+        let k = if encrypt { subkeys[i] } else { subkeys[15 - i] };
+        let next_r = l ^ des_f(r, k);
+        l = r;
+        r = next_r;
+    }
+    let pre = ((r as u64) << 32) | (l as u64);
+    permute64(pre, &DES_FP, 64).to_be_bytes()
+}
+
+fn pkcs7_unpad_n(data: &[u8], block_size: usize) -> Result<Vec<u8>> {
+    if data.is_empty() || data.len() % block_size != 0 {
+        return msg("Taille de données déchiffrées invalide.");
+    }
+    let pad = *data.last().unwrap() as usize;
+    if pad == 0 || pad > block_size || pad > data.len() || !data[data.len() - pad..].iter().all(|&b| b as usize == pad) {
+        return msg("Bourrage PKCS#7 invalide : la clé ou le mode est probablement incorrect.");
+    }
+    Ok(data[..data.len() - pad].to_vec())
+}
+
+fn pkcs7_pad_n(data: &[u8], block_size: usize) -> Vec<u8> {
+    let pad = block_size - (data.len() % block_size);
+    let mut out = Vec::with_capacity(data.len() + pad);
+    out.extend_from_slice(data);
+    out.resize(data.len() + pad, pad as u8);
+    out
+}
+
+/// Décompresse un flux LZ4 Frame (`04 22 4D 18`) en pure Rust.
+fn lz4_frame_decompress(src: &[u8]) -> Result<Vec<u8>> {
+    if src.len() < 7 || src[0..4] != [0x04, 0x22, 0x4D, 0x18] {
+        return msg("En-tête LZ4 Frame absent.");
+    }
+    let flg = src[4];
+    let has_content_size = (flg & 0x08) != 0;
+    let has_dict_id = (flg & 0x01) != 0;
+    let has_block_checksum = (flg & 0x10) != 0;
+    let mut pos = 6 + if has_content_size { 8 } else { 0 } + if has_dict_id { 4 } else { 0 } + 1;
+    let mut out = Vec::new();
+    while pos + 4 <= src.len() {
+        let blk_size_raw = u32::from_le_bytes(src[pos..pos + 4].try_into().unwrap());
+        pos += 4;
+        if blk_size_raw == 0 {
+            return Ok(out);
+        }
+        let uncompressed = (blk_size_raw & 0x8000_0000) != 0;
+        let blk_len = (blk_size_raw & 0x7FFF_FFFF) as usize;
+        if pos + blk_len > src.len() {
+            return msg("Bloc LZ4 tronqué.");
+        }
+        let blk = &src[pos..pos + blk_len];
+        pos += blk_len + if has_block_checksum { 4 } else { 0 };
+        if uncompressed {
+            if out.len() + blk.len() > MAX_OUT as usize {
+                return msg("Flux LZ4 trop volumineux.");
+            }
+            out.extend_from_slice(blk);
+        } else {
+            let mut bi = 0usize;
+            while bi < blk.len() {
+                let tok = blk[bi];
+                bi += 1;
+                let mut lit_len = (tok >> 4) as usize;
+                if lit_len == 15 {
+                    while bi < blk.len() {
+                        let add = blk[bi] as usize;
+                        bi += 1;
+                        lit_len += add;
+                        if add != 255 {
+                            break;
+                        }
+                    }
+                }
+                if bi + lit_len > blk.len() || out.len() + lit_len > MAX_OUT as usize {
+                    return msg("Données LZ4 invalides.");
+                }
+                out.extend_from_slice(&blk[bi..bi + lit_len]);
+                bi += lit_len;
+                if bi >= blk.len() {
+                    break;
+                }
+                if bi + 2 > blk.len() {
+                    return msg("Offset LZ4 invalide.");
+                }
+                let offset = u16::from_le_bytes([blk[bi], blk[bi + 1]]) as usize;
+                bi += 2;
+                if offset == 0 || offset > out.len() {
+                    return msg("Offset LZ4 hors limites.");
+                }
+                let mut match_len = ((tok & 0x0F) as usize) + 4;
+                if (tok & 0x0F) == 15 {
+                    while bi < blk.len() {
+                        let add = blk[bi] as usize;
+                        bi += 1;
+                        match_len += add;
+                        if add != 255 {
+                            break;
+                        }
+                    }
+                }
+                if out.len() + match_len > MAX_OUT as usize {
+                    return msg("Flux LZ4 trop volumineux.");
+                }
+                for _ in 0..match_len {
+                    let b = out[out.len() - offset];
+                    out.push(b);
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
 // ============================================================================
 //  Spécifications & Modèles exposés au Frontend
 // ============================================================================
@@ -525,16 +821,25 @@ fn random_iv16() -> [u8; 16] {
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum CipherAlgorithm {
-    /// Aucun chiffrement : retrait d'un en-tête binaire personnalisé (ex. Unreal 4..256 octets avant GVAS/Zlib).
+    /// Aucun chiffrement : retrait d'un en-tête binaire personnalisé (ex. Unreal / Xbox WGS 4..256 octets avant GVAS/Zlib).
     HeaderOnly,
     /// XOR répétitif (1 octet ou multi-octets).
     Xor,
+    /// XOR roulant dépendant de l'index (`b ^ (key[i % k] + i)`).
+    RollingXor,
     /// Inversion de bits (^ 0xFF).
     BitNot,
     /// Décalage d'octets (ROT / César binaire).
     ByteShift,
     /// Stream cipher RC4.
     Rc4,
+    /// ChaCha20 (clé 32 octets, nonce 12 octets préfixé ou nul).
+    ChaCha20,
+    /// XTEA (blocs 64 bits, clé 128 bits, ECB/CBC).
+    XteaCbc,
+    /// DES / 3DES (blocs 64 bits, clé 8/16/24 octets, CBC/ECB — utilisé par Unity .NET & Microsoft Store).
+    DesCbc,
+    TripleDesCbc,
     /// Unity Easy Save 3 : [16o IV][AES-128-CBC PKCS7] avec clé PBKDF2-HMAC-SHA1(mdp, IV, 100 itérations).
     UnityEs3,
     /// AES-ECB (128 / 192 / 256 selon la taille de clé).
@@ -809,9 +1114,155 @@ pub fn decrypt_payload(cipher_bytes: &[u8], spec: &DecryptSpec) -> Result<Vec<u8
             }
             Ok(body.iter().enumerate().map(|(i, &b)| b ^ key[i % key.len()]).collect())
         }
+        CipherAlgorithm::RollingXor => {
+            let key = derive_key_bytes(spec)?;
+            if key.is_empty() {
+                return msg("Veuillez fournir une clé XOR roulante.");
+            }
+            Ok(body
+                .iter()
+                .enumerate()
+                .map(|(i, &b)| b ^ key[i % key.len()].wrapping_add((i & 0xFF) as u8))
+                .collect())
+        }
         CipherAlgorithm::Rc4 => {
             let key = derive_key_bytes(spec)?;
             rc4_crypt(&key, body)
+        }
+        CipherAlgorithm::ChaCha20 => {
+            let key = derive_key_bytes(spec)?;
+            let (nonce, skip) = match spec.iv_mode {
+                IvMode::Prepended => {
+                    if body.len() < 12 {
+                        return msg("Données trop courtes pour contenir un nonce ChaCha20 de 12 octets.");
+                    }
+                    let mut n = [0u8; 12];
+                    n.copy_from_slice(&body[..12]);
+                    (n, 12)
+                }
+                IvMode::Zero => ([0u8; 12], 0),
+                IvMode::Hex => {
+                    let v = parse_hex(&spec.iv_hex)?;
+                    if v.len() != 12 {
+                        return msg("Le nonce ChaCha20 hexadécimal doit contenir 12 octets (24 caractères).");
+                    }
+                    let mut n = [0u8; 12];
+                    n.copy_from_slice(&v);
+                    (n, 0)
+                }
+            };
+            chacha20_crypt(&key, &nonce, &body[skip..])
+        }
+        CipherAlgorithm::XteaCbc => {
+            let key_bytes = derive_key_bytes(spec)?;
+            let k = xtea_key(&key_bytes)?;
+            let (iv, skip) = match spec.iv_mode {
+                IvMode::Prepended => {
+                    if body.len() < 8 {
+                        return msg("Données trop courtes pour contenir un IV XTEA de 8 octets.");
+                    }
+                    let mut v = [0u8; 8];
+                    v.copy_from_slice(&body[..8]);
+                    (v, 8)
+                }
+                IvMode::Zero => ([0u8; 8], 0),
+                IvMode::Hex => {
+                    let v = parse_hex(&spec.iv_hex)?;
+                    if v.len() != 8 {
+                        return msg("L'IV XTEA doit contenir 8 octets (16 caractères hex).");
+                    }
+                    let mut arr = [0u8; 8];
+                    arr.copy_from_slice(&v);
+                    (arr, 0)
+                }
+            };
+            let ct = &body[skip..];
+            if ct.is_empty() || ct.len() % 8 != 0 {
+                return msg("La taille des données XTEA doit être un multiple de 8 octets.");
+            }
+            let mut plain = Vec::with_capacity(ct.len());
+            let mut prev = iv;
+            for blk in ct.chunks_exact(8) {
+                let arr: [u8; 8] = blk.try_into().unwrap();
+                let mut dec = xtea_decrypt_block(&k, arr);
+                for (d, p) in dec.iter_mut().zip(prev.iter()) {
+                    *d ^= *p;
+                }
+                plain.extend_from_slice(&dec);
+                if spec.iv_mode != IvMode::Zero || !spec.iv_hex.is_empty() {
+                    prev = arr;
+                } else {
+                    prev = [0u8; 8];
+                }
+            }
+            match spec.padding {
+                PaddingMode::Pkcs7 => pkcs7_unpad_n(&plain, 8),
+                PaddingMode::Zero => Ok(zero_unpad(&plain)),
+                PaddingMode::None => Ok(plain),
+            }
+        }
+        CipherAlgorithm::DesCbc | CipherAlgorithm::TripleDesCbc => {
+            let key_bytes = derive_key_bytes(spec)?;
+            let is_3des = spec.algorithm == CipherAlgorithm::TripleDesCbc;
+            if !is_3des && key_bytes.len() != 8 {
+                return msg("DES requiert une clé de 8 octets.");
+            }
+            if is_3des && key_bytes.len() != 16 && key_bytes.len() != 24 {
+                return msg("Triple-DES requiert une clé de 16 ou 24 octets.");
+            }
+            let (iv, skip) = match spec.iv_mode {
+                IvMode::Prepended => {
+                    if body.len() < 8 {
+                        return msg("Données trop courtes pour contenir un IV DES de 8 octets.");
+                    }
+                    let mut v = [0u8; 8];
+                    v.copy_from_slice(&body[..8]);
+                    (v, 8)
+                }
+                IvMode::Zero => ([0u8; 8], 0),
+                IvMode::Hex => {
+                    let v = parse_hex(&spec.iv_hex)?;
+                    if v.len() != 8 {
+                        return msg("L'IV DES/3DES doit contenir 8 octets (16 caractères hex).");
+                    }
+                    let mut arr = [0u8; 8];
+                    arr.copy_from_slice(&v);
+                    (arr, 0)
+                }
+            };
+            let ct = &body[skip..];
+            if ct.is_empty() || ct.len() % 8 != 0 {
+                return msg("La taille des données DES/3DES doit être un multiple de 8 octets.");
+            }
+            let sk1 = des_subkeys(&key_bytes[0..8]);
+            let sk2 = if is_3des { Some(des_subkeys(&key_bytes[8..16])) } else { None };
+            let sk3 = if is_3des {
+                Some(des_subkeys(if key_bytes.len() == 24 { &key_bytes[16..24] } else { &key_bytes[0..8] }))
+            } else {
+                None
+            };
+            let mut plain = Vec::with_capacity(ct.len());
+            let mut prev = iv;
+            for blk in ct.chunks_exact(8) {
+                let arr: [u8; 8] = blk.try_into().unwrap();
+                let mut dec = if let (Some(s2), Some(s3)) = (sk2.as_ref(), sk3.as_ref()) {
+                    let t1 = des_block(arr, s3, false);
+                    let t2 = des_block(t1, s2, true);
+                    des_block(t2, &sk1, false)
+                } else {
+                    des_block(arr, &sk1, false)
+                };
+                for (d, p) in dec.iter_mut().zip(prev.iter()) {
+                    *d ^= *p;
+                }
+                plain.extend_from_slice(&dec);
+                prev = arr;
+            }
+            match spec.padding {
+                PaddingMode::Pkcs7 => pkcs7_unpad_n(&plain, 8),
+                PaddingMode::Zero => Ok(zero_unpad(&plain)),
+                PaddingMode::None => Ok(plain),
+            }
         }
         CipherAlgorithm::UnityEs3 => {
             if body.len() < 32 || (body.len() - 16) % 16 != 0 {
@@ -936,9 +1387,164 @@ pub fn encrypt_payload(plain: &[u8], original_cipher_bytes: &[u8], spec: &Decryp
             }
             plain.iter().enumerate().map(|(i, &b)| b ^ key[i % key.len()]).collect()
         }
+        CipherAlgorithm::RollingXor => {
+            let key = derive_key_bytes(spec)?;
+            if key.is_empty() {
+                return msg("Clé XOR roulante manquante.");
+            }
+            plain
+                .iter()
+                .enumerate()
+                .map(|(i, &b)| b ^ key[i % key.len()].wrapping_add((i & 0xFF) as u8))
+                .collect()
+        }
         CipherAlgorithm::Rc4 => {
             let key = derive_key_bytes(spec)?;
             rc4_crypt(&key, plain)?
+        }
+        CipherAlgorithm::ChaCha20 => {
+            let key = derive_key_bytes(spec)?;
+            let (nonce, prepend) = match spec.iv_mode {
+                IvMode::Prepended => {
+                    let iv16 = random_iv16();
+                    let mut n = [0u8; 12];
+                    n.copy_from_slice(&iv16[..12]);
+                    (n, true)
+                }
+                IvMode::Zero => ([0u8; 12], false),
+                IvMode::Hex => {
+                    let v = parse_hex(&spec.iv_hex)?;
+                    if v.len() != 12 {
+                        return msg("Le nonce ChaCha20 hexadécimal doit contenir 12 octets.");
+                    }
+                    let mut n = [0u8; 12];
+                    n.copy_from_slice(&v);
+                    (n, false)
+                }
+            };
+            let ct = chacha20_crypt(&key, &nonce, plain)?;
+            if prepend {
+                [nonce.as_slice(), &ct].concat()
+            } else {
+                ct
+            }
+        }
+        CipherAlgorithm::XteaCbc => {
+            let key_bytes = derive_key_bytes(spec)?;
+            let k = xtea_key(&key_bytes)?;
+            let (iv, prepend) = match spec.iv_mode {
+                IvMode::Prepended => {
+                    let iv16 = random_iv16();
+                    let mut v = [0u8; 8];
+                    v.copy_from_slice(&iv16[..8]);
+                    (v, true)
+                }
+                IvMode::Zero => ([0u8; 8], false),
+                IvMode::Hex => {
+                    let v = parse_hex(&spec.iv_hex)?;
+                    if v.len() != 8 {
+                        return msg("L'IV XTEA doit contenir 8 octets.");
+                    }
+                    let mut v8 = [0u8; 8];
+                    v8.copy_from_slice(&v);
+                    (v8, false)
+                }
+            };
+            let padded = match spec.padding {
+                PaddingMode::Pkcs7 => pkcs7_pad_n(plain, 8),
+                PaddingMode::Zero => {
+                    let rem = plain.len() % 8;
+                    if rem == 0 { plain.to_vec() } else { let mut o = plain.to_vec(); o.resize(plain.len() + 8 - rem, 0); o }
+                }
+                PaddingMode::None => {
+                    if plain.len() % 8 != 0 { return msg("Sans bourrage, la taille XTEA doit être multiple de 8 octets."); }
+                    plain.to_vec()
+                }
+            };
+            let mut out = Vec::with_capacity(padded.len() + if prepend { 8 } else { 0 });
+            if prepend {
+                out.extend_from_slice(&iv);
+            }
+            let mut prev = iv;
+            for blk in padded.chunks_exact(8) {
+                let mut x = [0u8; 8];
+                for i in 0..8 {
+                    x[i] = blk[i] ^ prev[i];
+                }
+                let enc = xtea_encrypt_block(&k, x);
+                out.extend_from_slice(&enc);
+                if spec.iv_mode != IvMode::Zero || !spec.iv_hex.is_empty() {
+                    prev = enc;
+                }
+            }
+            out
+        }
+        CipherAlgorithm::DesCbc | CipherAlgorithm::TripleDesCbc => {
+            let key_bytes = derive_key_bytes(spec)?;
+            let is_3des = spec.algorithm == CipherAlgorithm::TripleDesCbc;
+            if !is_3des && key_bytes.len() != 8 {
+                return msg("DES requiert une clé de 8 octets.");
+            }
+            if is_3des && key_bytes.len() != 16 && key_bytes.len() != 24 {
+                return msg("Triple-DES requiert une clé de 16 ou 24 octets.");
+            }
+            let (iv, prepend) = match spec.iv_mode {
+                IvMode::Prepended => {
+                    let iv16 = random_iv16();
+                    let mut v = [0u8; 8];
+                    v.copy_from_slice(&iv16[..8]);
+                    (v, true)
+                }
+                IvMode::Zero => ([0u8; 8], false),
+                IvMode::Hex => {
+                    let v = parse_hex(&spec.iv_hex)?;
+                    if v.len() != 8 {
+                        return msg("L'IV DES/3DES doit contenir 8 octets.");
+                    }
+                    let mut v8 = [0u8; 8];
+                    v8.copy_from_slice(&v);
+                    (v8, false)
+                }
+            };
+            let sk1 = des_subkeys(&key_bytes[0..8]);
+            let sk2 = if is_3des { Some(des_subkeys(&key_bytes[8..16])) } else { None };
+            let sk3 = if is_3des {
+                Some(des_subkeys(if key_bytes.len() == 24 { &key_bytes[16..24] } else { &key_bytes[0..8] }))
+            } else {
+                None
+            };
+            let padded = match spec.padding {
+                PaddingMode::Pkcs7 => pkcs7_pad_n(plain, 8),
+                PaddingMode::Zero => {
+                    let rem = plain.len() % 8;
+                    if rem == 0 { plain.to_vec() } else { let mut o = plain.to_vec(); o.resize(plain.len() + 8 - rem, 0); o }
+                }
+                PaddingMode::None => {
+                    if plain.len() % 8 != 0 { return msg("Sans bourrage, la taille DES doit être multiple de 8 octets."); }
+                    plain.to_vec()
+                }
+            };
+            let mut out = Vec::with_capacity(padded.len() + if prepend { 8 } else { 0 });
+            if prepend {
+                out.extend_from_slice(&iv);
+            }
+            let mut prev = iv;
+            for blk in padded.chunks_exact(8) {
+                let mut x = [0u8; 8];
+                for i in 0..8 {
+                    x[i] = blk[i] ^ prev[i];
+                }
+                let enc = if let (Some(s2), Some(s3)) = (sk2.as_ref(), sk3.as_ref()) {
+                    let t1 = des_block(x, &sk1, true);
+                    let t2 = des_block(t1, s2, false);
+                    des_block(t2, s3, true)
+                } else {
+                    des_block(x, &sk1, true)
+                };
+                out.extend_from_slice(&enc);
+                prev = enc;
+            }
+            out
         }
         CipherAlgorithm::UnityEs3 => {
             let iv = random_iv16();
@@ -1069,11 +1675,19 @@ pub fn encrypt_payload(plain: &[u8], original_cipher_bytes: &[u8], spec: &Decryp
     Ok(full)
 }
 
-/// Déballe les couches postérieures au déchiffrement (`codec::unwrap` + raw Deflate éventuel).
+/// Déballe les couches postérieures au déchiffrement (`codec::unwrap`, LZ4 Frame, ou raw Deflate éventuel).
 fn unwrap_post_layers(plain: &[u8]) -> Result<(Vec<Layer>, bool, Vec<u8>)> {
     let (layers, inner) = codec::unwrap(plain)?;
     if !matches!(editor::parse(&inner), editor::Parsed::Binary) {
         return Ok((layers, false, inner));
+    }
+    // Tente LZ4 Frame (04 22 4D 18) utilisé par certains jeux Unity/Unreal/Xbox
+    if inner.starts_with(&[0x04, 0x22, 0x4D, 0x18]) {
+        if let Ok(lz4_out) = lz4_frame_decompress(&inner) {
+            if !lz4_out.is_empty() && !matches!(editor::parse(&lz4_out), editor::Parsed::Binary) {
+                return Ok((layers, false, lz4_out));
+            }
+        }
     }
     // Tente aussi raw Deflate (souvent utilisé dans certains wrappers Unity/Unreal)
     if let Ok(def) = read_limited_slice(DeflateDecoder::new(&inner[..])) {
@@ -1120,9 +1734,19 @@ struct UnlockedFile {
     inner: Vec<u8>,
 }
 
+fn read_save_raw(p: &std::path::Path) -> Result<Vec<u8>> {
+    match std::fs::read(p) {
+        Ok(b) => Ok(b),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && crate::wgs::is_wgs_path(p) => {
+            msg("Ce fichier Xbox PC / Microsoft Store est chiffré ou verrouillé par Windows (EFS / GamingServices). Fermez le jeu ou vérifiez vos droits d'accès.")
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
 fn unlock_file(path: &str, spec: &DecryptSpec) -> Result<UnlockedFile> {
     let p = editor::checked(path)?;
-    let raw = std::fs::read(&p)?;
+    let raw = read_save_raw(&p)?;
     let (outer_layers, after_codec) = codec::unwrap(&raw)?;
     let (cipher_bytes, outer_text) = strip_outer_text(&after_codec, spec.unwrap_outer_text);
     let decrypted = decrypt_payload(&cipher_bytes, spec)?;
@@ -1273,7 +1897,7 @@ fn printable_ratio(data: &[u8]) -> f64 {
 /// (en-têtes Unreal/Unity décalés, XOR 1 octet, XOR multi-octets via texte clair connu, ROT, mots de passe ES3 courants).
 pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
     let p = editor::checked(path)?;
-    let raw = std::fs::read(&p)?;
+    let raw = read_save_raw(&p)?;
     let (_, after_codec) = codec::unwrap(&raw)?;
     let (work, outer_kind) = strip_outer_text(&after_codec, true);
 
@@ -1605,7 +2229,7 @@ pub fn crack_xor_with_crib(path: &str, crib: &str, header_skip: usize) -> Result
         return msg("Entrez au moins 4 caractères de texte connu pour déduire la clé XOR.");
     }
     let p = editor::checked(path)?;
-    let raw = std::fs::read(&p)?;
+    let raw = read_save_raw(&p)?;
     let (_, after_codec) = codec::unwrap(&raw)?;
     let (work, _) = strip_outer_text(&after_codec, true);
     if header_skip >= work.len() {
@@ -1850,5 +2474,98 @@ mod tests {
         assert_ne!(&ct, pt);
         let dec = rc4_crypt(b"MySecretKey", &ct).unwrap();
         assert_eq!(dec, pt);
+    }
+
+    #[test]
+    fn chacha20_xtea_des_3des_et_rolling_xor() {
+        let payload = br#"{"xbox":true,"gold":4242,"hero":"Master"}"#;
+
+        // ChaCha20
+        let spec_cc = DecryptSpec {
+            algorithm: CipherAlgorithm::ChaCha20,
+            key: "0123456789abcdef0123456789abcdef".into(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::None,
+            iv_mode: IvMode::Prepended,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: false,
+        };
+        let ct_cc = encrypt_payload(payload, &[], &spec_cc).unwrap();
+        assert_eq!(decrypt_payload(&ct_cc, &spec_cc).unwrap(), payload);
+
+        // XTEA-CBC
+        let spec_xtea = DecryptSpec {
+            algorithm: CipherAlgorithm::XteaCbc,
+            key: "1234567890123456".into(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Prepended,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: false,
+        };
+        let ct_xtea = encrypt_payload(payload, &[], &spec_xtea).unwrap();
+        assert_eq!(decrypt_payload(&ct_xtea, &spec_xtea).unwrap(), payload);
+
+        // DES-CBC
+        let spec_des = DecryptSpec {
+            algorithm: CipherAlgorithm::DesCbc,
+            key: "8bytekey".into(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Prepended,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: false,
+        };
+        let ct_des = encrypt_payload(payload, &[], &spec_des).unwrap();
+        assert_eq!(decrypt_payload(&ct_des, &spec_des).unwrap(), payload);
+
+        // 3DES-CBC
+        let spec_3des = DecryptSpec {
+            algorithm: CipherAlgorithm::TripleDesCbc,
+            key: "24bytekeyfor3desencrypt!".into(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Prepended,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: false,
+        };
+        let ct_3des = encrypt_payload(payload, &[], &spec_3des).unwrap();
+        assert_eq!(decrypt_payload(&ct_3des, &spec_3des).unwrap(), payload);
+
+        // Rolling XOR
+        let spec_rx = DecryptSpec {
+            algorithm: CipherAlgorithm::RollingXor,
+            key: "roll".into(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::None,
+            iv_mode: IvMode::Zero,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: false,
+        };
+        let ct_rx = encrypt_payload(payload, &[], &spec_rx).unwrap();
+        assert_eq!(decrypt_payload(&ct_rx, &spec_rx).unwrap(), payload);
+    }
+
+    #[test]
+    fn lz4_frame_uncompressed_block_decompress() {
+        // Frame LZ4 minimal avec un bloc non compressé contenant du JSON
+        let json = br#"{"lz4":123}"#;
+        let mut frame = vec![0x04, 0x22, 0x4D, 0x18, 0x60, 0x40, 0x00];
+        let blk_len = (json.len() as u32) | 0x8000_0000;
+        frame.extend_from_slice(&blk_len.to_le_bytes());
+        frame.extend_from_slice(json);
+        frame.extend_from_slice(&0u32.to_le_bytes()); // EndMark
+        let out = lz4_frame_decompress(&frame).unwrap();
+        assert_eq!(out, json);
     }
 }

@@ -146,3 +146,64 @@ pub fn read_chunk(path: &str, offset: u64, length: usize) -> Result<HexChunk> {
         bytes,
     })
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BinaryDiffEntry {
+    pub offset: u64,
+    pub before: u8,
+    pub after: u8,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BinaryDiffResult {
+    pub before_size: usize,
+    pub after_size: usize,
+    pub total_diffs: usize,
+    pub truncated: bool,
+    pub diffs: Vec<BinaryDiffEntry>,
+}
+
+/// Compare octet par octet le fichier actif avec un backup (après déballage des couches codec).
+pub fn diff_with_backup(
+    root: &std::path::Path,
+    game_id: &str,
+    backup_id: &str,
+    save_path: &str,
+    file_path: &str,
+) -> Result<BinaryDiffResult> {
+    let rel = std::path::Path::new(file_path)
+        .strip_prefix(save_path)
+        .map_err(|_| AppError::Msg("Ce fichier n'appartient pas à la sauvegarde de ce jeu.".into()))?
+        .to_string_lossy()
+        .replace('\\', "/");
+    let old_raw = crate::backup::read_entry(root, game_id, backup_id, &rel)?;
+    let (_, old_inner) = codec::unwrap(&old_raw)?;
+    let cur = editor::load(file_path)?;
+
+    let min_len = old_inner.len().min(cur.inner.len());
+    let mut diffs = Vec::new();
+    let mut total_diffs = 0usize;
+    for i in 0..min_len {
+        if old_inner[i] != cur.inner[i] {
+            total_diffs += 1;
+            if diffs.len() < 500 {
+                diffs.push(BinaryDiffEntry {
+                    offset: i as u64,
+                    before: old_inner[i],
+                    after: cur.inner[i],
+                });
+            }
+        }
+    }
+    let size_delta = old_inner.len().abs_diff(cur.inner.len());
+    total_diffs += size_delta;
+    Ok(BinaryDiffResult {
+        before_size: old_inner.len(),
+        after_size: cur.inner.len(),
+        total_diffs,
+        truncated: total_diffs > diffs.len(),
+        diffs,
+    })
+}
