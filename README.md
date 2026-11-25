@@ -1,4 +1,8 @@
-# SaveVault — Save Manager & Editor (Tauri 2 + React)
+# SaveVault — Save Manager, Decryptor & Editor (Tauri 2 + React)
+
+**SaveVault** est une application de bureau (Windows en priorité) conçue pour **détecter**, **sauvegarder**, **restaurer**, **déchiffrer** et **éditer** en toute sécurité les sauvegardes de jeux PC.
+
+---
 
 ## Prérequis
 - Node 18+ et Rust stable (https://rustup.rs)
@@ -7,70 +11,86 @@
 ## Lancer
 ```bash
 npm install
-npm run tauri dev      # application complète
+npm run tauri dev      # application complète (Rust + React)
 npm run dev            # interface seule dans le navigateur (données de démonstration)
-npm run tauri build    # installeur
+npm run build          # vérification TypeScript + build Vite
+cd src-tauri && cargo test   # tests unitaires Rust
+npm run tauri build    # installeur production
 ```
 
+---
+
 ## Architecture
-| Fichier | Rôle |
+
+| Fichier / Dossier | Rôle |
 |---|---|
-| `src-tauri/src/games.rs` | Scan : base `known_games.json`, dossiers perso, heuristique (Documents, dossiers d'éditeurs comme KoeiTecmo, Saved Games, LocalLow, AppData) |
-| `src-tauri/src/backup.rs` | Backup zip, restauration, import (zip / dossier / fichier), suppression d'une sauvegarde complète. Échange par renommage, backup auto avant remplacement/suppression, protection zip-slip |
-| `src-tauri/src/codec.rs` | Détection/retrait des couches gzip, zlib, base64, LZString (RPG Maker) et ré-encodage à l'identique |
-| `src-tauri/src/editor.rs` | Détection JSON / INI / GVAS / binaire, champs plats, réécriture ciblée, comparaison avec un backup, `.savevault.bak` + écriture atomique |
-| `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine UE4/UE5 (GVAS / .sav, Palworld) : structs, tableaux, maps, chaînes redimensionnables |
-| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (i32 / i64 / f32 / f64) et inspecteur hexadécimal |
-| `src-tauri/src/lib.rs` | Commandes Tauri (`spawn_blocking`) |
-| `src/lib/api.ts` | Types + appels `invoke` |
-| `src/pages/*` | Dashboard, Mes Jeux, Éditeur, Paramètres |
-| `src/lib/i18n.tsx` | Traductions FR / EN / ES, pluriels, formatage des tailles et dates selon la langue |
-| `src/lib/theme.tsx` | Thème : mode système / sombre / clair + 6 couleurs d'accent (variables CSS) |
+| `src-tauri/src/games.rs` | Détection multi-couches (`known_games.json`, dossiers perso, heuristique) + détection Launcher (manifestes locaux Steam/Epic, Playnite, Xbox, GOG…) et Moteur |
+| `src-tauri/src/backup.rs` | Backup zip atomique, restauration, import, sauvegarde globale portable (`.zip` multi-jeux), suppression de sauvegarde complète ou ciblée |
+| `src-tauri/src/codec.rs` | Détection/retrait des couches (`gzip`, `zlib`, `base64`, `LZString`, préfixes Unity `Binary`/`||`, UTF-16, Palworld `PlZ`/`PlM`) et ré-encodage à l'identique |
+| `src-tauri/src/crypto.rs` | Déchiffrement & cryptanalyse pure Rust (`AES-128/192/256` ECB/CBC/CTR/CFB, Unity ES3 PBKDF2-HMAC-SHA1, Unreal AES/en-tête, Godot, XOR, RC4, ROT, attaque par mot connu) |
+| `src-tauri/src/editor.rs` | Lecture/écriture JSON, INI, GVAS, NRBF, SOL, Ren'Py, Registry `.reg`, binaire ; comparaison avec backup ; décodage/encodage de codes |
+| `src-tauri/src/gvas.rs` | Analyseur/modificateur Unreal Engine UE4/UE5 (`GVAS` / `.sav`, Palworld) : structs, tableaux, maps, chaînes redimensionnables |
+| `src-tauri/src/nrbf.rs` | Analyseur/modificateur `.NET BinaryFormatter` (Unity, *Yes, Your Grace* multi-blobs) |
+| `src-tauri/src/renpy.rs` | Décompilation sécurisée de sauvegardes Ren'Py (`.save` ZIP / bytecode Python Pickle) |
+| `src-tauri/src/reg.rs` | Lecteur/modificateur Windows Registry & Unity PlayerPrefs (`.reg` UTF-16 LE / hex) |
+| `src-tauri/src/sol.rs` | Analyseur/modificateur Flash Local SharedObject (`.sol` / AMF0) |
+| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (`i32` / `i64` / `f32` / `f64`) et inspecteur hexadécimal paginé |
+| `src-tauri/src/error.rs` | `AppError`, `Result`, helper `msg()` |
+| `src-tauri/src/lib.rs` | Commandes Tauri asynchrones (`spawn_blocking`) et ouverture directe dans l'explorateur |
+| `src/lib/api.ts` | Types TypeScript + appels `invoke` + mode démo navigateur |
+| `src/lib/steam.ts` | Récupération, alias et cache local des jaquettes officielles Steam |
+| `src/lib/store.tsx` | État global (jeux détectés, navigation, paramètres persistés) |
+| `src/lib/i18n.tsx` | Traductions FR / EN / ES, pluriels, formatage des tailles et dates |
+| `src/lib/theme.tsx` | Thème spatial glassmorphism : mode système / sombre / clair + 6 palettes d'accent (variables CSS) |
+| `src/pages/*` | `Dashboard` (Bento Command Center), `Games`, `Backups` (Coffre & Archive Globale), `Editor`, `SettingsPage` |
+| `src/components/editor/*` | `DecryptDialog`, `QuickFieldEditor`, `RpgMakerInspector`, `DiffWizardDialog`, `BinaryScanner`, `HexInspector`, `RawTextEditor`, `BulkActionsBar`, `PasteCodeDialog`, `DeleteFilesDialog` |
 
-## Règles du projet
-Toutes les règles (détection, sécurité des données, interface, traductions, checklist) sont dans **[AGENTS.md](AGENTS.md)** : à lire avant de modifier le code.
+---
 
-## Supprimer une sauvegarde
-Sur la carte d'un jeu, l'icône corbeille supprime le dossier de sauvegarde complet. Un backup « avant suppression » est créé d'abord (case cochée par défaut) : le jeu reste alors visible, grisé, et le backup se restaure depuis l'historique. « Tout supprimer » dans l'historique efface les backups d'un jeu.
+## Documentation associée
+- **[AGENTS.md](AGENTS.md)** : règles strictes d'architecture, sécurité des données, détection, UI/UX et checklist de validation (à lire avant de toucher au code).
+- **[ROADMAP.md](ROADMAP.md)** : feuille de route technique et produit pour faire évoluer SaveVault vers la v1.0+.
+- **[CLAUDE.md](CLAUDE.md)** : pointeur de contexte vers `AGENTS.md`.
+- **[src-tauri/test-fixtures/README.md](src-tauri/test-fixtures/README.md)** : origine et licences des fichiers de test.
 
-## Langue et thème
-Réglables dans **Paramètres → Apparence**, et rapidement depuis le bas de la barre latérale (langue + bascule clair/sombre). Les choix sont mémorisés.
+---
 
-- **Ajouter une langue** : dans `src/lib/i18n.tsx`, ajouter son code à `Lang`, à `LANGUAGES` et à `LOCALES`, puis un dictionnaire complet (typé `Dict` : le compilateur signale toute clé manquante). Pluriels : `clé.one` / `clé.other`.
-- **Ajouter une couleur d'accent** : une entrée dans `PALETTES` (`src/lib/theme.tsx`) + son nom `settings.accent.<id>` dans chaque dictionnaire.
-- **Écrire de nouveaux écrans** : pas de couleurs en dur (`text-zinc-*`, `bg-white/…`). Utiliser les jetons Tailwind `text-fg`, `text-fg-muted`, `border-ink/10`, `bg-well`, `bg-accent`, `text-accent-soft`… ils suivent automatiquement le mode et l'accent.
+## Fonctionnalités principales
 
-## Ajouter un jeu connu
-Ajoutez une entrée dans `src-tauri/known_games.json` avec les jetons
-`{Documents}`, `{AppData}`, `{LocalAppData}`, `{LocalLow}`, `{SavedGames}`, `{Home}` (un segment `*` = n'importe quel sous-dossier). La plupart des jeux sont de toute façon détectés automatiquement, y compris ceux rangés dans `Documents` (ex. `Documents\KoeiTecmo\FAIRY TAIL 2`, ou un dossier d'ID Steam).
+### Gestion & Sécurité des sauvegardes
+- **Détection intelligente** : `known_games.json` + dossiers manuels + heuristique bornée + lecture locale des manifestes Steam (`libraryfolders.vdf`, `appmanifest_*.acf`, `userdata`) et Epic Games (`Manifests/*.item`) pour identifier le vrai launcher.
+- **Sauvegardes & Restauration atomiques** : archives `.zip` horodatées, backup automatique avant remplacement ou édition, protection zip-slip et renommage atomique.
+- **Sauvegarde globale portable** : export multi-jeux dans un `.zip` unique avec jetons portables (`{Documents}`, `{LocalAppData}`, `{SavedGames}`…) pour migrer facilement d'un PC à un autre.
+- **Suppression complète ou ciblée** : suppression d'un dossier complet (le jeu reste visible et restaurable en état `missing`) ou nettoyage de vieux slots individuels depuis l'éditeur, toujours avec backup préalable par défaut.
+- **Accès direct Explorateur** : bouton sur les cartes de jeux, dans la barre d'en-tête de l'Éditeur (ouvre directement le dossier contenant le fichier de sauvegarde actif) et dans les Paramètres (coffre et dossiers suivis).
 
-## Ajouter un format d'éditeur (TOML, XML…)
-Dans `editor.rs` : une variante de `Parsed` (détectée par `parse()`), sa lecture dans `fields_of()` / `read_save_file()` et son écriture.
+### Studio de déchiffrement universel (`crypto.rs` & `DecryptDialog`)
+- **Diagnostics & Cryptanalyse automatique** : calcul d'entropie de Shannon, détection d'alignement AES/ES3, aperçu hex/ASCII des 64 premiers octets, scan de signatures imbriquées jusqu'à 4 Ko (`GVAS`, `PlZ`, `PlM`, `NRBF`, `GZip`, `Zlib`, `ZIP`, `SQLite`), cassage automatique `XOR` 1 octet et multi-octets par texte clair connu, décalages `ByteShift` / `NOT`, et mots de passe ES3 courants.
+- **Attaque XOR par mot connu (Crib)** : saisissez un texte connu dans la sauvegarde (nom du personnage, `gold`, `GVAS`…) pour retrouver la clé XOR répétitive.
+- **Chiffrements supportés aller-retour (déchiffrement + ré-chiffrement à la sauvegarde)** :
+  - **Unity Easy Save 3 (`.es3`)** : `AES-128-CBC` + `PBKDF2-HMAC-SHA1` (100 itérations, sel = IV).
+  - **Unreal Engine** : `AES-128/192/256` (`ECB`, `CBC`, `CTR`, `CFB`) + conteneurs à en-tête binaire personnalisé (`header_skip`) préservé à l'identique.
+  - **Godot / Indés** : `AES-CFB` (MD5 / SHA-256), `XOR`, `RC4`, `ByteShift`, `BitNot`, enveloppes texte `Base64` / `Hex`.
 
-## Éditeur : fonctionnalités et astuces
-- **Jaquettes officielles & accès direct** : les cartes affichent la jaquette Steam du jeu et un bouton directement sur la jaquette pour ouvrir le dossier de sauvegarde dans l'explorateur Windows.
-- **Unreal Engine GVAS (`.sav`)** : UE4 et UE5, y compris **Palworld** (`PlZ` zlib simple/double et `PlM` Oodle des versions récentes ; un `PlM` est réécrit en `PlZ`). Le fichier est lu en entier (structs, tableaux, maps, sets, vecteurs) et chaque valeur scalaire est éditable avec son chemin complet (`Inventaire › [3] › Quantité`). Les chaînes peuvent changer de longueur : les tailles des conteneurs englobants sont corrigées. Un passage qu'on ne sait pas lire est laissé intact et signalé (« lecture partielle »).
-- **Unity & .NET BinaryFormatter (`NRBF`)** : lecture complète du flux (classes, objets imbriqués, tableaux, listes, références, `ClassWithId`) : deux objets de même classe ont chacun leurs champs (`items › [1] › count`). Préfixes Unity `Binary` / `||` + Base64 gérés. Les chaînes peuvent changer de longueur.
-- **Flash Local SharedObject (`.sol`)** : détection et décodage AMF0 des variables scalaires (nombres f64, booléens, chaînes) avec modification directe.
-- **Ren'Py (`.save` / ZIP / Python Pickle)** : détection automatique des archives Ren'Py et flux pickle, décompilation sans risque du bytecode PVM, extraction de toutes les variables du `store` (affection, statistiques, points, flags, chaînes), et ré-encodage transparent à la sauvegarde.
-- **RPG Maker (`.rpgsave`, `.rmmzsave`)** : décodage automatique des couches LZString et JSON, ré-encodage transparent à la sauvegarde, et inspecteur dédié avec onglets Équipe & Or, Héros (PV, PM, Niveau 99), Objets & Équipements (Tous x99), Variables et Interrupteurs.
-- **Actions rapides & Boosters par domaine (inspiré de paradoxie/saveeditor)** : classement intelligent des champs de n'importe quelle sauvegarde en 5 domaines clés (💰 Argent & Or, ⭐ Niveau & XP, ⚔️ Stats & Combat, 🎒 Objets & Stock, 🚩 Flags & Progrès) avec boutons boosters rapides (+10k, +100k, Max, x2, x99, Tout débloquer) et ajustements pas-à-pas `[-]` / `[+]`.
-- **Assistant Comparateur Diff Avant / Après** : isolez en 1 seconde la variable exacte d'une ressource ou stat en comparant deux sauvegardes avant et après une action de jeu (dépense, combat, quête). Compatible entre slots, backups ou fichiers sur disque, avec injection directe dans l'éditeur.
-- **« Coller un code » (inspiré de SaveEditOnline)** : collez directement un code de sauvegarde ou une chaîne exportée (Base64, LZString RPG Maker, JSON, chaînes URL-encodées, Unity Binary), éditez toutes les variables, puis copiez le code ré-encodé dans le presse-papiers ou téléchargez-le.
-- **Actions groupées** : barre d'actions groupées pour appliquer instantanément une valeur ou un modificateur (+1k, +10k, x2, Max, Tous Vrai/Faux) à toutes les variables filtrées.
-- **Fichier lisible (JSON / INI / GVAS / NRBF / SOL / Ren'Py)** :
-  - *Onglet Actions rapides* : vue catégorisée par domaine de jeu avec boosters et contrôles directs.
-  - *Onglet RPG Maker* : inspecteur spécialisé pour les héros, l'or, les objets et les interrupteurs.
-  - *Onglet Champs* : filtres par type avec compteurs, recherche par nom ou valeur exacte, et actions clés.
-  - *Onglet Code / Texte brut* : éditeur complet avec numéros de lignes, validation JSON en direct et bouton « Formater le JSON ».
-  - *Onglet Changements* : « Instantané » avant de jouer pour isoler ce qui change en jeu, ou comparaison avec n'importe quel backup.
-- **Fichier binaire** :
-  - *Scanner de valeurs* : recherche et affinage successif (i32, i64, f32, f64).
-  - *Inspecteur hexadécimal* : visualisation paginée des octets, adresses et décodeur ASCII.
-- **Enregistrer sous…** écrit une copie sans toucher à l'original.
+### Éditeur multi-formats & Outils avancés
+- **Formats structurés** : JSON, INI, Unreal Engine `GVAS` (UE4/UE5 + Palworld `PlZ`/`PlM`), Unity `.NET BinaryFormatter` (`NRBF` simple et multi-blobs), Windows Registry / PlayerPrefs (`.reg` UTF-16 LE), Ren'Py (`.save` ZIP / Pickle PVM), Flash `.sol`, RPG Maker (`.rpgsave` / `.rmmzsave` LZString).
+- **Vues spécialisées** : *Actions rapides* (5 domaines de jeu + boosters instantanés), *Inspecteur RPG Maker*, *Tous les champs* (filtres par type, recherche par valeur exacte, actions groupées), *Texte brut* (validation JSON live), *Changements & Diff*, *Assistant Comparateur Avant/Après* (`DiffWizardDialog`), *Coller un code*, *Scanner de valeurs binaires* et *Inspecteur hexadécimal*.
+- **Raccourci `Ctrl+S`** pour enregistrer rapidement depuis n'importe quel onglet de l'éditeur.
+
+### Paramètres & Personnalisation
+- **Bento Settings Hub** : langue (`FR` / `EN` / `ES`), mode (`Système` / `Sombre` / `Clair`), 6 palettes d'accent, gestion des backups, contrôle des jaquettes Steam (activation + vidage de cache), onglet d'ouverture par défaut de l'éditeur, gestion des dossiers personnalisés et statistiques du coffre.
+
+---
+
+## Ajouter un jeu, une langue ou un format
+- **Ajouter une langue** : dans `src/lib/i18n.tsx`, ajouter son code à `Lang`, `LANGUAGES` et `LOCALES`, puis fournir un dictionnaire complet (typage `Dict`).
+- **Ajouter une couleur d'accent** : entrée dans `PALETTES` (`src/lib/theme.tsx`) + `settings.accent.<id>` dans chaque dictionnaire.
+- **Ajouter un jeu connu** : entrée vérifiée dans `src-tauri/known_games.json` avec `{Documents}`, `{AppData}`, `{LocalAppData}`, `{LocalLow}`, `{SavedGames}`, `{Home}`.
+- **Ajouter un format d'éditeur** : variante dans `Parsed` (`src-tauri/src/editor.rs`), lecture dans `fields_of()` et écriture dans `apply_changes()`.
+
+---
 
 ## Limites connues
-- Les messages d'erreur renvoyés par le backend Rust (`src-tauri/src/*.rs`) sont encore en français, quelle que soit la langue choisie. Les traduire demanderait de renvoyer des codes d'erreur plutôt que du texte.
-- Les fichiers chiffrés ou dans un format propriétaire (ex. .sl2 de FromSoftware) ne sont pas éditables ; ils restent sauvegardables/restaurables.
-- Les fichiers INI sont modifiés **ligne par ligne** : commentaires, ordre, espacement, guillemets (Godot, Unreal) et fins de ligne sont conservés ; une clé absente est ajoutée dans sa section.
-- Les fichiers JSON sont réécrits avec leur présentation d'origine (tabulations / espaces, fins de ligne, saut de ligne final). Un entier reste un entier.
+- Les messages d'erreur renvoyés par le backend Rust (`src-tauri/src/*.rs`) sont en français quelle que soit la langue de l'interface (voir `ROADMAP.md` pour l'internationalisation par codes d'erreur).
+- Les formats propriétaires compressés/checksumés sans clé publique connue (ex. `.sl2` FromSoftware avec checksum interne, ou certains `.dat` Koei Tecmo) ne sont pas décodés automatiquement en champs nommés ; ils restent éditables via le **Scanner de valeurs** et l'**Inspecteur hexadécimal**, et entièrement sauvegardables/restaurables.
+- Les fichiers INI sont modifiés ligne par ligne (commentaires, ordre et guillemets conservés) ; les fichiers JSON conservent leur style d'origine (indentation, CRLF, entiers).

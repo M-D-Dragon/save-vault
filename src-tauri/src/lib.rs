@@ -260,36 +260,34 @@ async fn open_save_folder(path: String) -> Result<()> {
         if !p.exists() {
             return error::msg("Le dossier ou fichier de sauvegarde est introuvable.");
         }
+        let dir = if p.is_file() {
+            p.parent().map(|d| d.to_path_buf()).unwrap_or(p)
+        } else {
+            p
+        };
         #[cfg(target_os = "windows")]
         {
-            if p.is_file() {
-                std::process::Command::new("explorer")
-                    .arg(format!("/select,{}", p.display()))
-                    .spawn()
-                    .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir l'explorateur : {e}")))?;
-            } else {
-                std::process::Command::new("explorer")
-                    .arg(&p)
-                    .spawn()
-                    .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir l'explorateur : {e}")))?;
-            }
+            let clean = dir
+                .to_string_lossy()
+                .replace('/', "\\")
+                .trim_start_matches(r"\\?\")
+                .to_string();
+            std::process::Command::new("explorer")
+                .arg(&clean)
+                .spawn()
+                .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir l'explorateur : {e}")))?;
         }
         #[cfg(target_os = "macos")]
         {
-            let mut cmd = std::process::Command::new("open");
-            if p.is_file() {
-                cmd.arg("-R").arg(&p);
-            } else {
-                cmd.arg(&p);
-            }
-            cmd.spawn()
+            std::process::Command::new("open")
+                .arg(&dir)
+                .spawn()
                 .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le dossier : {e}")))?;
         }
         #[cfg(target_os = "linux")]
         {
-            let target = if p.is_file() { p.parent().unwrap_or(&p) } else { &p };
             std::process::Command::new("xdg-open")
-                .arg(target)
+                .arg(&dir)
                 .spawn()
                 .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le dossier : {e}")))?;
         }

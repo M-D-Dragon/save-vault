@@ -140,9 +140,9 @@ Les sous-dossiers d'un éditeur listé dans `PUBLISHERS` (KoeiTecmo, Capcom, NBG
 
 ### 5.7 Détection du Launcher & Moteur de jeu (`games.rs`)
 
-- **Launcher** : déterminé selon les indices réels dans le chemin, les fichiers, les manifestes Epic et la bibliothèque Playnite (`detect_launcher`). **Attention** : `steamAppId` est **uniquement** un identifiant pour charger la jaquette Steam CDN — il ne doit **jamais** être utilisé pour déduire que le jeu provient de Steam :
-  - `epic` : `EpicGames`, `Epic Games`, `com.epicgames`, `EOS`, composant de chemin ou sous-dossier avec identifiant de compte Epic 32 caractères hexadécimaux (ex. *Brotato* `1734772ce4c84636b87b1222309f937c`), correspondances dans les manifestes cloud d'Epic Games Launcher (`%LOCALAPPDATA%/EpicGamesLauncher/Saved/Saves`), ou source/plugin Epic dans Playnite (`games.db`) ;
-  - `steam` : chemin sous `Steam/userdata` ou `steamapps`, identifiant de compte Steam 64 bits (17 chiffres `7656119...`), fichiers de synchronisation `.vdf` (`remotecache.vdf`, `steam_autocloud.vdf`), ou source/plugin Steam dans Playnite ;
+- **Launcher** : déterminé selon les indices réels dans le chemin, les fichiers, les manifestes locaux Steam/Epic et la bibliothèque Playnite (`detect_launcher_full`). **Attention** : `steamAppId` est **uniquement** un identifiant pour charger la jaquette Steam CDN — il ne doit **jamais** être utilisé pour déduire que le jeu provient de Steam :
+  - `epic` : `EpicGames`, `Epic Games`, `com.epicgames`, `EOS`, composant de chemin ou sous-dossier avec identifiant de compte Epic 32 caractères hexadécimaux (ex. *Brotato* `1734772ce4c84636b87b1222309f937c`), correspondances dans les manifestes cloud d'Epic Games Launcher (`%LOCALAPPDATA%/EpicGamesLauncher/Saved/Saves`), manifestes locaux `%ProgramData%/Epic/EpicGamesLauncher/Data/Manifests/*.item`, ou source/plugin Epic dans Playnite (`games.db`) ;
+  - `steam` : chemin sous `Steam/userdata` ou `steamapps`, identifiant de compte Steam 64 bits (17 chiffres `7656119...`), fichiers de synchronisation `.vdf` (`remotecache.vdf`, `steam_autocloud.vdf`), installation vérifiée localement dans `Steam/steamapps/libraryfolders.vdf` + `appmanifest_*.acf` ou `Steam/userdata/*/<appid>`, ou source/plugin Steam dans Playnite ;
   - `xbox` : `AppData/Local/Packages` avec `wgs`, `Xbox`, `SystemAppData`, `Microsoft.Xbox`, ou `C:\XboxGames` ;
   - `gog` : `GOG.com`, `Galaxy`, `goggame-*.info`, `goglog.ini`, ou source GOG dans Playnite ;
   - `amazon` : `Amazon Games` ou source Amazon dans Playnite ;
@@ -287,8 +287,9 @@ Flux voulu (ne pas le raccourcir) :
 - **Recherche avancée avec bascule Valeur exacte / Nom** :
   - Bouton cible permettant de basculer la recherche entre filtre textuel classique et recherche par valeur numérique/textuelle exacte (idéal quand le joueur sait qu'il a par exemple exactement 420 pièces d'or en jeu).
 - **Studio de déchiffrement universel (`crypto.rs` / `DecryptDialog.tsx`)** :
-  - Cryptanalyse automatique sans clé : entropie de Shannon, détection d'en-têtes personnalisés (`GVAS`, `PlZ`, `NRBF`, `GZip`, `Zlib`) avec conservation exacte des octets d'en-tête (`HeaderOnly`), cassage XOR 1 octet et multi-octets par texte clair connu (*crib dragging*), test de mots de passe courants Unity ES3.
+  - Cryptanalyse automatique sans clé : entropie de Shannon, aperçu Hex/ASCII des 64 premiers octets, détection d'en-têtes personnalisés jusqu'à 4096 octets (`GVAS`, `PlZ`, `PlM`, `NRBF`, `GZip`, `Zlib`, `ZIP`, `SQLite`) avec conservation exacte des octets d'en-tête (`HeaderOnly`), cassage `XOR` 1 octet (avec décalages `0..16o`) et multi-octets par texte clair connu (*crib dragging* auto et interactif `crack_xor_with_crib`), `ByteShift`, `NOT`, et test de mots de passe courants Unity ES3.
   - Déchiffrement & ré-chiffrement aller-retour à l'enregistrement : **Unity Easy Save 3** (AES-128-CBC + PBKDF2-HMAC-SHA1 100 itérations), **Unreal Engine** (AES-256-ECB / CBC), **Godot / Custom** (AES-CFB / CTR, MD5/SHA-256), **XOR**, **RC4**, **ROT**, **NOT**.
+- **Accès direct Explorateur (`open_save_folder`)** : si le chemin pointe sur un fichier, il résout son dossier parent (`p.parent()`) pour ouvrir directement le dossier où se trouvent les fichiers de sauvegarde (nettoyé du préfixe `\\?\` sous Windows).
 
 ---
 
@@ -313,9 +314,10 @@ Flux voulu (ne pas le raccourcir) :
 - Toute action destructive passe par une **confirmation** (dialogue ou double clic explicite).
 - Toute action asynchrone gère `busy`, affiche un toast de succès **et** d'erreur (`errMsg(e)` en description).
 - Après une action qui modifie des fichiers : `await rescan()`.
-- `localStorage` : uniquement `savevault.settings`, `savevault.theme`, `savevault.lang`, toujours dans un `try/catch`.
+- `localStorage` : `savevault.settings` (`backupBeforeEdit`, `maxBackups`, `customPaths`, `steamCoversEnabled`, `defaultEditorTab`), `savevault.theme`, `savevault.lang`, `savevault.steam_apps`, `savevault.games_cache`, `savevault.games_view_mode`, toujours dans un `try/catch`.
 - **Respect de « mouvement réduit »** : dans `index.css`, la règle `prefers-reduced-motion` doit garder `animation-iteration-count: 1` (sans elle, `animate-spin` / `animate-pulse` clignotent à 0,01 ms en boucle).
 - `api.ts` : chaque nouvelle commande Tauri ajoute aussi une valeur dans le **mode démo**, pour que `npm run dev` continue de fonctionner dans un navigateur.
+- **Feuille de route** : voir [ROADMAP.md](ROADMAP.md) pour les prochaines évolutions prévues.
 
 ---
 
