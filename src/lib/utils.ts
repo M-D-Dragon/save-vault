@@ -10,5 +10,15 @@ export function hashString(s: string): number {
   return h;
 }
 
-export const errMsg = (e: unknown): string =>
-  typeof e === "string" ? e : e instanceof Error ? e.message : tr("common.unexpectedError");
+export const errMsg = (e: unknown): string => {
+  const raw = typeof e === "string" ? e : e instanceof Error ? e.message : tr("common.unexpectedError");
+  const match = /^\[CODE:([A-Z0-9_]+)\]\s*(.*)$/s.exec(raw);
+  if (match) {
+    const key = `err.${match[1]}` as Parameters<typeof tr>[0];
+    const translated = tr(key);
+    if (translated && translated !== key) {
+      return match[2] ? `${translated} (${match[2]})` : translated;
+    }
+  }
+  return raw;
+};

@@ -121,6 +121,9 @@ pub fn write_binary(path: &str, edits: &[BinaryEdit], dest: Option<&str>) -> Res
             .ok_or_else(|| AppError::Msg("Position hors du fichier : rechargez puis rescannez.".into()))?;
         l.inner[off..end].copy_from_slice(&bytes);
     }
+    if l.inner.starts_with(b"BND4") && l.inner.len() >= 0x40 {
+        let _ = recalc_bnd4_checksums(&mut l.inner);
+    }
     let out = codec::wrap(&l.layers, l.inner)?;
     editor::commit(&l.path, dest, &out)
 }
@@ -269,11 +272,8 @@ pub fn file_checksums(path: &str) -> Result<ChecksumReport> {
     })
 }
 
-/// Recalcule les sommes MD5 des emplacements d'une archive FromSoftware `BND4` (`.sl2` / `.sl3`).
-/// Vérifie la signature `BND4` et conserve les sauvegardes intactes en cas de format inattendu.
-pub fn repair_fromsoft_checksums(path: &str) -> Result<usize> {
-    let l = editor::load(path)?;
-    let mut data = l.inner;
+/// Recalcule en place les sommes MD5 d'une archive FromSoftware `BND4` (`.sl2` / `.sl3`).
+pub(crate) fn recalc_bnd4_checksums(data: &mut [u8]) -> Result<usize> {
     if !data.starts_with(b"BND4") || data.len() < 0x40 {
         return msg("Ce fichier n'est pas un conteneur FromSoftware BND4 (.sl2/.sl3) valide.");
     }
@@ -297,6 +297,15 @@ pub fn repair_fromsoft_checksums(path: &str) -> Result<usize> {
             updated += 1;
         }
     }
+    Ok(updated)
+}
+
+/// Recalcule les sommes MD5 des emplacements d'une archive FromSoftware `BND4` (`.sl2` / `.sl3`).
+/// Vérifie la signature `BND4` et conserve les sauvegardes intactes en cas de format inattendu.
+pub fn repair_fromsoft_checksums(path: &str) -> Result<usize> {
+    let l = editor::load(path)?;
+    let mut data = l.inner;
+    let updated = recalc_bnd4_checksums(&mut data)?;
 
     let out = codec::wrap(&l.layers, data)?;
     editor::commit(&l.path, None, &out)?;

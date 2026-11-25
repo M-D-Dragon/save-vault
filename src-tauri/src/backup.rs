@@ -414,12 +414,15 @@ fn protected_dirs() -> Vec<PathBuf> {
 fn ensure_deletable(path: &Path) -> Result<()> {
     let me = norm_parts(path);
     if me.len() < 2 {
-        return msg("Chemin trop général : suppression refusée.");
+        return crate::error::coded("UNSAFE_PATH", "Chemin trop général : suppression refusée.");
     }
     for p in protected_dirs() {
         let pp = norm_parts(&p);
         if me.len() <= pp.len() && pp[..me.len()] == me[..] {
-            return msg("Ce dossier est un dossier système ou personnel : suppression refusée.");
+            return crate::error::coded(
+                "UNSAFE_PATH",
+                "Ce dossier est un dossier système ou personnel : suppression refusée.",
+            );
         }
     }
     Ok(())
@@ -438,7 +441,7 @@ pub fn delete_save(
 ) -> Result<()> {
     game_dir(root, game_id)?; // valide l'identifiant
     if !save_path.is_dir() {
-        return msg("Le dossier de sauvegarde est introuvable.");
+        return crate::error::coded("NOT_FOUND", "Le dossier de sauvegarde est introuvable.");
     }
     ensure_deletable(save_path)?;
     if backup_first {
@@ -453,9 +456,10 @@ pub fn delete_save(
         fs::remove_dir_all(&doomed)?;
     }
     if let Err(e) = fs::rename(save_path, &doomed) {
-        return msg(format!(
-            "Impossible de supprimer le dossier (le jeu est-il fermé ?) : {e}"
-        ));
+        return crate::error::coded(
+            "GAME_OPEN",
+            format!("Impossible de déplacer le dossier (le jeu est-il fermé ?) : {e}"),
+        );
     }
     if let Err(e) = fs::remove_dir_all(&doomed) {
         let _ = fs::rename(&doomed, save_path); // on remet ce qui reste à sa place

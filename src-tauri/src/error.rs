@@ -4,6 +4,12 @@ use serde::{Serialize, Serializer};
 pub enum AppError {
     #[error("{0}")]
     Msg(String),
+    /// Erreur structurée avec identifiant traduisible côté interface (`[CODE:<tag>] <détail>`).
+    #[error("[CODE:{code}] {detail}")]
+    Coded {
+        code: &'static str,
+        detail: String,
+    },
     #[error("Erreur de fichier : {0}")]
     Io(#[from] std::io::Error),
     #[error("Archive invalide : {0}")]
@@ -23,4 +29,11 @@ pub type Result<T> = std::result::Result<T, AppError>;
 
 pub fn msg<T>(text: impl Into<String>) -> Result<T> {
     Err(AppError::Msg(text.into()))
+}
+
+pub fn coded<T>(code: &'static str, detail: impl Into<String>) -> Result<T> {
+    Err(AppError::Coded {
+        code,
+        detail: detail.into(),
+    })
 }

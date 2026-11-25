@@ -47,6 +47,11 @@ const RawTextEditor = lazy(() => import("@/components/editor/RawTextEditor").the
 const DiffWizardDialog = lazy(() => import("@/components/editor/DiffWizardDialog").then(m => ({ default: m.DiffWizardDialog })));
 const RpgMakerInspector = lazy(() => import("@/components/editor/RpgMakerInspector").then(m => ({ default: m.RpgMakerInspector })));
 const DecryptDialog = lazy(() => import("@/components/editor/DecryptDialog").then(m => ({ default: m.DecryptDialog })));
+const SqliteInspector = lazy(() => import("@/components/editor/SqliteInspector").then(m => ({ default: m.SqliteInspector })));
+const UnrealGvasInspector = lazy(() => import("@/components/editor/EngineInspectors").then(m => ({ default: m.UnrealGvasInspector })));
+const UnityEs3Inspector = lazy(() => import("@/components/editor/EngineInspectors").then(m => ({ default: m.UnityEs3Inspector })));
+const GodotInspector = lazy(() => import("@/components/editor/EngineInspectors").then(m => ({ default: m.GodotInspector })));
+const FromSoftInspector = lazy(() => import("@/components/editor/EngineInspectors").then(m => ({ default: m.FromSoftInspector })));
 
 function isRpgMakerSave(fields: api.Field[]): boolean {
   return fields.some((f) => {
@@ -64,10 +69,10 @@ function isRpgMakerSave(fields: api.Field[]): boolean {
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
 const LAYER_LABEL: Record<string, string> = {
-  gzip: "GZIP", zlib: "ZLIB", base64: "Base64", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
+  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", base64: "Base64", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
   utf16le: "UTF-16", utf16le_nobom: "UTF-16", utf16be: "UTF-16 BE", utf8bom: "UTF-8 BOM", palworld: "PlZ", palworld_oodle: "PlM (Oodle)",
 };
-type Tab = "quick" | "rpgmaker" | "fields" | "raw" | "changes" | "scanner" | "hex";
+type Tab = "quick" | "rpgmaker" | "inspector" | "sqlite" | "fields" | "raw" | "changes" | "scanner" | "hex";
 type FilterKind = "all" | "number" | "string" | "boolean" | "modified";
 
 function diffLocal(a: api.Field[], b: api.Field[]): api.FieldDiff[] {
@@ -102,6 +107,7 @@ export default function Editor() {
   const [undoStack, setUndoStack] = useState<Record<string, unknown>[]>([]);
   const [redoStack, setRedoStack] = useState<Record<string, unknown>[]>([]);
   const [binEdits, setBinEdits] = useState<Record<number, BinEdit>>({});
+  const [sqlEdits, setSqlEdits] = useState<Record<string, api.SqliteCellEdit>>({});
 
   const setEdits = useCallback(
     (updater: Record<string, unknown> | ((prev: Record<string, unknown>) => Record<string, unknown>)) => {
@@ -207,6 +213,7 @@ export default function Editor() {
       setRawText(d.rawText ?? "");
       resetEditsHistory();
       setBinEdits({});
+      setSqlEdits({});
       return d;
     } catch (e) {
       setDoc(null);
@@ -221,7 +228,9 @@ export default function Editor() {
     setActiveDecryptSpec(null);
     const d = await load(f, null);
     if (d) {
-      if (d.format === "binary") {
+      if (d.format === "sqlite") {
+        setTab("sqlite");
+      } else if (d.format === "binary") {
         setTab("scanner");
       } else if (isRpgMakerSave(d.fields)) {
         setTab("rpgmaker");
@@ -238,7 +247,7 @@ export default function Editor() {
 
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
   useEffect(() => {
-    setFile(null); setDoc(null); setRawText(""); resetEditsHistory(); setBinEdits({}); setFiles([]); setIsPastedCode(false);
+    setFile(null); setDoc(null); setRawText(""); resetEditsHistory(); setBinEdits({}); setSqlEdits({}); setFiles([]); setIsPastedCode(false);
     setActiveDecryptSpec(null);
     setFilesToDelete([]); setDeleteFilesOpen(false); setIsSelectionMode(false); setSelectedFilePaths(new Set());
     if (!game) return;
@@ -487,9 +496,12 @@ export default function Editor() {
     toast.success(t("editor.bulkApplied", { count: appliedCount }));
   };
 
+  const isSqlite = doc?.format === "sqlite";
   const rawChanged = tab === "raw" && rawText !== (doc?.rawText ?? "");
   const snapshotDiff = snapshot && file && snapshot.path === file.path && doc ? diffLocal(snapshot.fields, doc.fields) : [];
-  const count = isBinary
+  const count = isSqlite
+    ? Object.keys(sqlEdits).length
+    : isBinary
     ? Object.keys(binEdits).length
     : tab === "raw"
     ? (rawChanged ? 1 : 0)
@@ -503,14 +515,41 @@ export default function Editor() {
     return lower.endsWith(".sl2") || lower.endsWith(".sl3") || lower.endsWith(".co2") || game?.engine === "fromsoftware";
   }, [file, game]);
 
-  const activeTab: Tab = isBinary
-    ? (tab === "hex" ? "hex" : "scanner")
-    : (tab === "scanner" || tab === "hex" ? "quick" : tab === "rpgmaker" && !isRpg ? "quick" : tab);
-
   const layerNames = useMemo(() => (doc?.layers ?? []).map(api.layerName), [doc]);
+
+  const inspectorKind: "fromsoftware" | "unreal" | "unity" | "godot" | null = useMemo(() => {
+    if (!doc) return null;
+    if (isFromSoftware) return "fromsoftware";
+    if (doc.format === "gvas" || layerNames.includes("palworld") || layerNames.includes("palworld_oodle")) return "unreal";
+    if (
+      doc.format === "nrbf" ||
+      layerNames.includes("unity_binary") ||
+      layerNames.includes("unity_pipes") ||
+      file?.path.toLowerCase().endsWith(".es3")
+    ) {
+      return "unity";
+    }
+    if (doc.format === "ini" && (game?.engine === "godot" || /\.(tres|cfg|gd)$/i.test(file?.path ?? ""))) {
+      return "godot";
+    }
+    return null;
+  }, [doc, isFromSoftware, layerNames, file, game]);
+
+  const activeTab: Tab = isSqlite
+    ? "sqlite"
+    : isBinary
+    ? (tab === "hex" ? "hex" : tab === "inspector" && inspectorKind ? "inspector" : "scanner")
+    : (tab === "scanner" || tab === "hex" || tab === "sqlite"
+        ? "quick"
+        : tab === "rpgmaker" && !isRpg
+        ? "quick"
+        : tab === "inspector" && !inspectorKind
+        ? "quick"
+        : tab);
 
   const engineBadge = useMemo(() => {
     if (!doc) return "";
+    if (doc.format === "sqlite") return "SQLite 3";
     if (isFromSoftware) return "FromSoftware (.sl2)";
     if (layerNames.includes("palworld") || layerNames.includes("palworld_oodle")) return t("editor.engine.palworld");
     if (doc.format === "gvas") return t("editor.engine.gvas");
@@ -569,7 +608,9 @@ export default function Editor() {
         return;
       }
 
-      if (isBinary) {
+      if (isSqlite) {
+        await api.sqliteApplyEdits(file.path, Object.values(sqlEdits), dest);
+      } else if (isBinary) {
         await api.writeBinaryValues(file.path, Object.entries(binEdits).map(([o, e]) => ({ offset: Number(o), kind: e.kind, value: e.value })), dest);
       } else if (activeDecryptSpec) {
         if (activeTab === "raw") {
@@ -605,7 +646,7 @@ export default function Editor() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file, doc, count, saving, activeDecryptSpec, activeTab, rawText, changes, binEdits]);
+  }, [file, doc, count, saving, activeDecryptSpec, activeTab, rawText, changes, binEdits, sqlEdits]);
 
   const pickBackup = async (id: string) => {
     setBackupId(id);
@@ -679,13 +720,17 @@ export default function Editor() {
     );
   }
 
-  const tabs: { id: Tab; label: string }[] = isBinary
+  const tabs: { id: Tab; label: string }[] = isSqlite
+    ? [{ id: "sqlite", label: "SQLite" }]
+    : isBinary
     ? [
         { id: "scanner", label: t("editor.tabScanner") },
         { id: "hex", label: t("editor.tabHex") },
+        ...(inspectorKind ? [{ id: "inspector" as Tab, label: t("inspector.tabLabel") }] : []),
       ]
     : [
         { id: "quick", label: t("editor.tabQuick") },
+        ...(inspectorKind ? [{ id: "inspector" as Tab, label: t("inspector.tabLabel") }] : []),
         ...(isRpg ? [{ id: "rpgmaker" as Tab, label: t("editor.tabRpgMaker") }] : []),
         { id: "fields", label: t("editor.tabFields") },
         { id: "raw", label: t("editor.tabRaw") },
@@ -1027,6 +1072,44 @@ export default function Editor() {
                   />
                 )}
 
+                {activeTab === "sqlite" && (
+                  <Suspense fallback={<p className="m-auto text-sm text-fg-muted">{t("common.loading")}</p>}>
+                    <SqliteInspector key={file.path} path={file.path} edits={sqlEdits} onEdits={setSqlEdits} />
+                  </Suspense>
+                )}
+
+                {activeTab === "inspector" && inspectorKind && (
+                  <Suspense fallback={<p className="m-auto text-sm text-fg-muted">{t("common.loading")}</p>}>
+                    {inspectorKind === "unreal" && (
+                      <UnrealGvasInspector
+                        doc={doc}
+                        edits={edits}
+                        onEdit={(p, v) => setEdits((prev) => ({ ...prev, [keyOf(p)]: v }))}
+                        onReset={(p) => setEdits((prev) => { const n = { ...prev }; delete n[keyOf(p)]; return n; })}
+                      />
+                    )}
+                    {inspectorKind === "unity" && (
+                      <UnityEs3Inspector
+                        doc={doc}
+                        edits={edits}
+                        onEdit={(p, v) => setEdits((prev) => ({ ...prev, [keyOf(p)]: v }))}
+                        onReset={(p) => setEdits((prev) => { const n = { ...prev }; delete n[keyOf(p)]; return n; })}
+                      />
+                    )}
+                    {inspectorKind === "godot" && (
+                      <GodotInspector
+                        doc={doc}
+                        edits={edits}
+                        onEdit={(p, v) => setEdits((prev) => ({ ...prev, [keyOf(p)]: v }))}
+                        onReset={(p) => setEdits((prev) => { const n = { ...prev }; delete n[keyOf(p)]; return n; })}
+                      />
+                    )}
+                    {inspectorKind === "fromsoftware" && (
+                      <FromSoftInspector path={file.path} onRepaired={() => void load(file)} />
+                    )}
+                  </Suspense>
+                )}
+
                 {activeTab === "rpgmaker" && (
                   <Suspense fallback={<p className="m-auto text-sm text-fg-muted">{t("common.loading")}</p>}>
                     <RpgMakerInspector
@@ -1153,7 +1236,7 @@ export default function Editor() {
                   <span className="text-sm text-fg-muted">
                     {count === 0 ? t("editor.noChanges") : t("editor.pending", { count })}
                   </span>
-                  {!isBinary && (
+                  {!isBinary && !isSqlite && (
                     <div className="flex items-center gap-1 ml-2">
                       <Button
                         variant="ghost"
@@ -1187,6 +1270,7 @@ export default function Editor() {
                     onClick={() => {
                       resetEditsHistory();
                       setBinEdits({});
+                      setSqlEdits({});
                       if (doc.rawText !== undefined) setRawText(doc.rawText);
                     }}
                   >

@@ -18,12 +18,12 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
 *Objectif : couvrir la quasi-totalité des algorithmes de chiffrement et de compression rencontrés dans les jeux PC.*
 
 - [x] **Compression LZ4 Frame** (`04 22 4D 18`) intégrée au pipeline post-déchiffrement (`crypto.rs`).
-- [ ] **Compression Zstandard (`zstd`)** (détection magique `28 B5 2F FD`, UE5 / jeux récents).
+- [x] **Compression Zstandard (`zstd`)** (détection magique `28 B5 2F FD`, UE5 / jeux récents — `codec.rs`).
 - [x] **Nouveaux chiffrements pure Rust** :
   - [x] **DES / Triple-DES (3DES)** et **XTEA** + **ChaCha20** + **Rolling XOR**.
-  - [ ] **Blowfish** et déchiffrement matériel spécifique EFS.
-- [ ] **Checksums & Intégrité automatique** :
-  - Détection, vérification et recalcul automatique après édition : **CRC32**, **Adler32**, **MD5**, **SHA-1**, **SHA-256** et **FromSoftware (`.sl2` / `.sl3`)**.
+  - [x] **Blowfish (ECB/CBC)** + détection explicite des verrous matériels **Windows EFS** (`[CODE:EFS_LOCKED]`).
+- [x] **Checksums & Intégrité automatique** :
+  - Détection, vérification et recalcul automatique après édition : **CRC32**, **Adler32**, **MD5**, **SHA-1**, **SHA-256** et **FromSoftware BND4 (`.sl2` / `.sl3`)** (`binary.rs`).
 
 ---
 
@@ -34,7 +34,7 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
   - Mémorisation locale par jeu/fichier (`savedCryptoSpecs`) de l'algorithme, de la clé et du décalage d'en-tête validés dans `DecryptDialog`.
 - [x] **Base communautaire offline de clés publiques** :
   - Dictionnaire intégré de clés publiques connues pour les jeux Unity ES3 / Unreal / Godot documentés par la communauté.
-- [ ] **Éditeur SQLite visuel (`.sqlite` / `.db`)** :
+- [x] **Éditeur SQLite visuel (`.sqlite` / `.db`)** (`sqlite.rs` & `SqliteInspector.tsx`) :
   - Explorateur de tables, recherche et filtrage de lignes, édition de cellules avec validation de types et transaction atomique.
 - [x] **Parseur XML structuré (`xml.rs`)** + **Checksums CRC32/Adler32/MD5/SHA-1/SHA-256 & BND4 `.sl2`/`.sl3`** (`binary.rs`).
 
@@ -75,7 +75,7 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
 ## Phase 6 — Inspecteurs Métier par Moteur
 *Objectif : offrir des éditeurs visuels sur mesure pour les moteurs les plus populaires.*
 
-- [ ] **Inspecteur Unreal Engine / Palworld**, **Unity Easy Save 3 (`.es3`)**, **Godot (`.tres`/`.cfg`)** et **FromSoftware (`.sl2`)**.
+- [x] **Inspecteur Unreal Engine / Palworld (`UnrealGvasInspector`)**, **Unity Easy Save 3 (`.es3` / NRBF)**, **Godot (`.tres`/`.cfg`)** et **FromSoftware (`.sl2` / BND4)** (`EngineInspectors.tsx`).
 
 ---
 
@@ -93,7 +93,7 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
 *Objectif : préparer la qualité industrielle avant la sortie v1.0.*
 
 - [x] **Mode Portable (`./SaveVaultData`)** détecté automatiquement à côté de l'exécutable.
-- [ ] **Codes d'erreur Rust structurés & traduits** (`AppError`), langues **DE / PT-BR / JA / ZH** et fuzzing E2E.
+- [x] **Codes d'erreur Rust structurés & traduits** (`AppError::Coded`), langues **FR / EN / ES / DE / PT-BR / JA / ZH** et fuzzing multi-formats (`fuzz_parseurs_sans_panique`, `fuzz_crypto_sans_panique`).
 
 ---
 

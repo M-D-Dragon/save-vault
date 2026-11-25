@@ -76,7 +76,7 @@ export interface Field {
   value: unknown;
 }
 export interface SaveDocument {
-  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs";
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite";
   /**
    * Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary, palworld…
    * Une étiquette peut porter un détail après « : » (`palworld:31`, `base64:url,nopad`) : il doit
@@ -129,6 +129,8 @@ export type CipherAlgorithm =
   | "rc4"
   | "chaCha20"
   | "xteaCbc"
+  | "blowfishEcb"
+  | "blowfishCbc"
   | "desCbc"
   | "tripleDesCbc"
   | "unityEs3"
@@ -136,6 +138,39 @@ export type CipherAlgorithm =
   | "aesCbc"
   | "aesCtr"
   | "aesCfb";
+
+export interface SqliteColumn {
+  name: string;
+  colType: string;
+  pk: boolean;
+}
+
+export interface SqliteTableInfo {
+  name: string;
+  rowCount: number;
+  columns: SqliteColumn[];
+}
+
+export interface SqliteRow {
+  rowid: number;
+  values: unknown[];
+}
+
+export interface SqliteTablePage {
+  table: string;
+  columns: SqliteColumn[];
+  rows: SqliteRow[];
+  totalRows: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface SqliteCellEdit {
+  table: string;
+  rowid: number;
+  column: string;
+  value: unknown;
+}
 export type KeyEncoding = "utf8" | "hex" | "sha256" | "md5";
 export type PaddingMode = "pkcs7" | "zero" | "none";
 export type IvMode = "prepended" | "zero" | "hex";
@@ -492,6 +527,33 @@ const demo: Record<string, unknown> = {
     fromsoftSlots: 0,
   },
   repair_fromsoft_checksums: 1,
+  sqlite_list_tables: [
+    {
+      name: "players",
+      rowCount: 2,
+      columns: [
+        { name: "id", colType: "INTEGER", pk: true },
+        { name: "name", colType: "TEXT", pk: false },
+        { name: "gold", colType: "INTEGER", pk: false },
+      ],
+    },
+  ],
+  sqlite_read_table: {
+    table: "players",
+    columns: [
+      { name: "id", colType: "INTEGER", pk: true },
+      { name: "name", colType: "TEXT", pk: false },
+      { name: "gold", colType: "INTEGER", pk: false },
+    ],
+    rows: [
+      { rowid: 1, values: [1, "Aria", 12450] },
+      { rowid: 2, values: [2, "Lyra", 4200] },
+    ],
+    totalRows: 2,
+    page: 0,
+    pageSize: 50,
+  },
+  sqlite_apply_edits: 1,
   get_running_processes: [],
   is_portable_mode: false,
   inspect_external_save: {
@@ -538,6 +600,11 @@ export const createBackup = (game: DetectedGame, label: string, maxBackups: numb
   });
 export const fileChecksums = (path: string) => call<ChecksumReport>("file_checksums", { path });
 export const repairFromsoftChecksums = (path: string) => call<number>("repair_fromsoft_checksums", { path });
+export const sqliteListTables = (path: string) => call<SqliteTableInfo[]>("sqlite_list_tables", { path });
+export const sqliteReadTable = (path: string, table: string, search?: string, page = 0, pageSize = 50) =>
+  call<SqliteTablePage>("sqlite_read_table", { path, table, search: search ?? null, page, pageSize });
+export const sqliteApplyEdits = (path: string, edits: SqliteCellEdit[], dest?: string) =>
+  call<number>("sqlite_apply_edits", { path, edits, dest: dest ?? null });
 export const getRunningProcesses = () => call<string[]>("get_running_processes");
 export const isPortableMode = () => call<boolean>("is_portable_mode");
 export const listBackups = (gameId: string) => call<BackupInfo[]>("list_backups", { gameId });

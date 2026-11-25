@@ -159,7 +159,13 @@ export default function SettingsPage() {
               <div className="flex flex-wrap gap-2">
                 {LANGUAGES.map((l) => (
                   <button key={l.id} onClick={() => setLang(l.id)} aria-pressed={lang === l.id} className={cn(chip(lang === l.id), "flex items-center gap-2")}>
-                    <span aria-hidden>{l.flag}</span> {l.label}
+                    <span
+                      aria-hidden
+                      className="rounded bg-ink/10 px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase text-accent-soft"
+                    >
+                      {l.flag}
+                    </span>
+                    {l.label}
                   </button>
                 ))}
               </div>

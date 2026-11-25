@@ -158,10 +158,35 @@ pub struct Loaded {
 
 pub fn load(path: &str) -> Result<Loaded> {
     let p = checked(path)?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_ENCRYPTED: u32 = 0x4000;
+        if let Ok(md) = fs::metadata(&p) {
+            if (md.file_attributes() & FILE_ATTRIBUTE_ENCRYPTED) != 0 {
+                // Vérifie si l'utilisateur courant détient déjà la clé EFS avant de rejeter.
+                if let Err(e) = fs::read(&p) {
+                    return crate::error::coded(
+                        "EFS_LOCKED",
+                        format!("Fichier protégé par chiffrement matériel Windows EFS : {e}"),
+                    );
+                }
+            }
+        }
+    }
     let raw = match fs::read(&p) {
         Ok(b) => b,
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && crate::wgs::is_wgs_path(&p) => {
-            return msg("Ce fichier Xbox PC / Microsoft Store est chiffré ou verrouillé par Windows (EFS / GamingServices). Fermez le jeu ou vérifiez vos droits d'accès.");
+            return crate::error::coded(
+                "EFS_LOCKED",
+                "Ce fichier Xbox PC / Microsoft Store est chiffré ou verrouillé par Windows (EFS / GamingServices). Fermez le jeu ou vérifiez vos droits d'accès.",
+            );
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            return crate::error::coded(
+                "PERMISSION_DENIED",
+                "Accès refusé au fichier de sauvegarde (fermez le jeu ou vérifiez EFS/antivirus).",
+            );
         }
         Err(e) => return Err(e.into()),
     };
@@ -217,6 +242,8 @@ pub fn sniff(head: &[u8]) -> bool {
     crate::nrbf::is_nrbf(head)
         || crate::gvas::is_gvas(head)
         || crate::sol::is_sol(head)
+        || crate::sqlite::is_sqlite(head)
+        || head.starts_with(&[0x28, 0xB5, 0x2F, 0xFD])
         || (head.len() >= 12 && &head[8..11] == b"PlZ")
         || head.starts_with(&[0x1f, 0x8b])
         || head.starts_with(&[0xFF, 0xFE])
@@ -319,6 +346,7 @@ pub enum Parsed {
     Renpy(crate::renpy::RenpySave),
     Reg(crate::reg::RegDoc),
     Xml(String),
+    Sqlite,
     Binary,
 }
 
@@ -336,6 +364,9 @@ fn ini_opts() -> ParseOption {
 }
 
 pub fn parse(inner: &[u8]) -> Parsed {
+    if crate::sqlite::is_sqlite(inner) {
+        return Parsed::Sqlite;
+    }
     // .NET BinaryFormatter (NRBF - Unity / Yes, Your Grace)
     if crate::nrbf::is_nrbf(inner) {
         if let Some(doc) = crate::nrbf::parse_nrbf(inner) {
@@ -641,7 +672,7 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 truncated = true;
             }
         }
-        Parsed::Binary => {}
+        Parsed::Sqlite | Parsed::Binary => {}
     }
     (fields, truncated)
 }
@@ -656,6 +687,7 @@ fn format_name(parsed: &Parsed) -> &'static str {
         Parsed::Renpy(_) => "renpy",
         Parsed::Reg(_) => "reg",
         Parsed::Xml(_) => "xml",
+        Parsed::Sqlite => "sqlite",
         Parsed::Binary => "binary",
     }
 }
@@ -962,6 +994,9 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
         Parsed::Renpy(save) => crate::renpy::apply_renpy_changes(&save, changes)?,
         Parsed::Reg(mut doc) => crate::reg::apply_changes(&mut doc, changes)?.into_bytes(),
         Parsed::Xml(text) => crate::xml::patch_xml(&text, changes)?.into_bytes(),
+        Parsed::Sqlite => {
+            return msg("Ce fichier est une base SQLite : utilisez l'éditeur SQLite visuel.");
+        }
         Parsed::Binary => {
             return msg("Ce fichier est binaire : utilisez le scanner de valeurs.");
         }
@@ -1599,5 +1634,50 @@ mod tests {
         b.extend_from_slice(&80i32.to_le_bytes());
         b.push(0x0B);
         b
+    }
+
+    #[test]
+    fn sqlite_format_detecte_dans_editor() {
+        let mut hdr = b"SQLite format 3\0".to_vec();
+        hdr.resize(100, 0);
+        let parsed = parse(&hdr);
+        assert_eq!(format_name(&parsed), "sqlite");
+        assert!(sniff(&hdr));
+    }
+
+    #[test]
+    fn fuzz_parseurs_sans_panique() {
+        // Fuzzing déterministe multi-formats : vérifie que GVAS, NRBF, SOL, Ren'Py, XML, Reg et parse()
+        // ne déclenchent jamais de panique sur des octets aléatoires ou tronqués.
+        let mut seed = 0x1234_5678_9ABC_DEF0u64;
+        let mut buf = [0u8; 256];
+        let prefixes: [&[u8]; 6] = [
+            b"GVAS",
+            b"\x00\x01\x00\x00\x00",
+            b"\x00\xbf\x00\x00\x00\x10TCSO",
+            b"PK\x03\x04",
+            b"<?xml ",
+            b"Windows Registry Editor",
+        ];
+        for i in 0..320usize {
+            let len = 4 + (i * 7) % (buf.len() - 4);
+            for b in &mut buf[..len] {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                *b = (seed >> 24) as u8;
+            }
+            if i % 2 == 0 {
+                let pfx = prefixes[(i / 2) % prefixes.len()];
+                let n = pfx.len().min(len);
+                buf[..n].copy_from_slice(&pfx[..n]);
+            }
+            let sample = &buf[..len];
+            let _ = parse(sample);
+            let _ = crate::gvas::parse_gvas(sample);
+            let _ = crate::nrbf::parse_nrbf(sample);
+            let _ = crate::sol::parse_sol(sample);
+            let _ = crate::renpy::parse_renpy(sample);
+            let _ = crate::xml::fields_from_xml(&String::from_utf8_lossy(sample));
+            let _ = crate::reg::parse_reg(&String::from_utf8_lossy(sample));
+        }
     }
 }

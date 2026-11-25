@@ -44,6 +44,8 @@ pub enum Layer {
     Gzip,
     /// Zlib ; l'octet est le second octet de l'en-tête (il indique le niveau de compression).
     Zlib(u8),
+    /// Zstandard (`28 B5 2F FD`, très utilisé par UE5 et jeux récents).
+    Zstd,
     Base64(B64Style),
     LzBase64,
     UnityBinary,
@@ -67,6 +69,7 @@ impl Layer {
             Layer::Gzip => "gzip".into(),
             Layer::Zlib(h) if h == 0x9c => "zlib".into(),
             Layer::Zlib(h) => format!("zlib:{h:02x}"),
+            Layer::Zstd => "zstd".into(),
             Layer::Base64(st) if st == B64Style::default() => "base64".into(),
             Layer::Base64(st) => {
                 let mut f = Vec::new();
@@ -104,6 +107,7 @@ impl Layer {
         match name {
             "gzip" => Some(Layer::Gzip),
             "zlib" => Some(Layer::Zlib(u8::from_str_radix(arg, 16).unwrap_or(0x9c))),
+            "zstd" => Some(Layer::Zstd),
             "base64" => {
                 let mut st = B64Style::default();
                 for f in arg.split(',').filter(|f| !f.is_empty()) {
@@ -214,8 +218,11 @@ fn b64_encode(bytes: &[u8], st: B64Style) -> Vec<u8> {
 /// On n'accepte une couche base64 que si ce qu'elle contient est reconnaissable.
 fn plausible(dec: &[u8]) -> bool {
     let has = |p: &[u8]| dec.len() >= p.len() && &dec[..p.len()] == p;
-    // Gzip, zlib
-    if has(&[0x1f, 0x8b]) || (dec.len() >= 2 && dec[0] == 0x78 && matches!(dec[1], 0x01 | 0x5e | 0x9c | 0xda)) {
+    // Gzip, zlib, zstd
+    if has(&[0x1f, 0x8b])
+        || has(&[0x28, 0xB5, 0x2F, 0xFD])
+        || (dec.len() >= 2 && dec[0] == 0x78 && matches!(dec[1], 0x01 | 0x5e | 0x9c | 0xda))
+    {
         return true;
     }
     // .NET BinaryFormatter, GVAS, Ruby Marshal, pickle, SQLite, Palworld
@@ -380,6 +387,15 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
                 Err(_) => break,
             }
         }
+        if cur.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
+            if let Ok(dec) = zstd::stream::Decoder::new(&cur[..]) {
+                if let Ok(out) = read_limited(dec) {
+                    layers.push(Layer::Zstd);
+                    cur = out;
+                    continue;
+                }
+            }
+        }
         if cur.len() >= 2 && cur[0] == 0x78 && matches!(cur[1], 0x01 | 0x5e | 0x9c | 0xda) {
             if let Ok(out) = read_limited(ZlibDecoder::new(&cur[..])) {
                 layers.push(Layer::Zlib(cur[1]));
@@ -440,6 +456,7 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
                 enc.finish()?
             }
             Layer::Zlib(h) => zlib_bytes(&cur, zlib_compression(h))?,
+            Layer::Zstd => zstd::stream::encode_all(&cur[..], 3)?,
             Layer::Base64(st) => b64_encode(&cur, st),
             Layer::UnityBinary => [b"Binary".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::UnityPipes => [b"||".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
@@ -644,5 +661,19 @@ mod tests {
         for raw in [&b""[..], b"\x00\x01", b"AAAA", b"\xFF\xFE\x00", b"\x1f\x8b\x08", b"||", b"Binary"] {
             let _ = unwrap(raw);
         }
+    }
+
+    #[test]
+    fn zstd_aller_retour() {
+        let payload = br#"{"zstd":true,"gold":9001,"hero":"Frieren"}"#;
+        let compressed = zstd::stream::encode_all(&payload[..], 3).unwrap();
+        assert!(compressed.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]));
+        let (layers, inner) = unwrap(&compressed).unwrap();
+        assert_eq!(layers, vec![Layer::Zstd]);
+        assert_eq!(inner, payload);
+        let rewrapped = wrap(&layers, inner).unwrap();
+        let (layers2, inner2) = unwrap(&rewrapped).unwrap();
+        assert_eq!(layers2, vec![Layer::Zstd]);
+        assert_eq!(inner2, payload);
     }
 }

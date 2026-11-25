@@ -11,6 +11,7 @@ pub mod nrbf;
 pub mod reg;
 pub mod renpy;
 pub mod sol;
+pub mod sqlite;
 pub mod wgs;
 pub mod xml;
 
@@ -105,6 +106,27 @@ async fn file_checksums(path: String) -> Result<binary::ChecksumReport> {
 #[tauri::command]
 async fn repair_fromsoft_checksums(path: String) -> Result<usize> {
     blocking(move || binary::repair_fromsoft_checksums(&path)).await
+}
+
+#[tauri::command]
+async fn sqlite_list_tables(path: String) -> Result<Vec<sqlite::SqliteTableInfo>> {
+    blocking(move || sqlite::list_tables(&path)).await
+}
+
+#[tauri::command]
+async fn sqlite_read_table(
+    path: String,
+    table: String,
+    search: Option<String>,
+    page: usize,
+    page_size: usize,
+) -> Result<sqlite::SqliteTablePage> {
+    blocking(move || sqlite::read_table(&path, &table, search.as_deref(), page, page_size)).await
+}
+
+#[tauri::command]
+async fn sqlite_apply_edits(path: String, edits: Vec<sqlite::SqliteCellEdit>, dest: Option<String>) -> Result<usize> {
+    blocking(move || sqlite::apply_edits(&path, &edits, dest.as_deref())).await
 }
 
 #[tauri::command]
@@ -527,6 +549,9 @@ pub fn run() {
             create_backup,
             file_checksums,
             repair_fromsoft_checksums,
+            sqlite_list_tables,
+            sqlite_read_table,
+            sqlite_apply_edits,
             get_running_processes,
             is_portable_mode,
             list_backups,

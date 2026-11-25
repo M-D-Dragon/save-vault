@@ -192,8 +192,8 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
   };
 
   const needsKey = !["headerOnly", "bitNot", "byteShift"].includes(spec.algorithm);
-  const needsIv = ["aesCbc", "aesCtr", "aesCfb", "chaCha20", "xteaCbc", "desCbc", "tripleDesCbc"].includes(spec.algorithm);
-  const needsPadding = ["aesEcb", "aesCbc", "xteaCbc", "desCbc", "tripleDesCbc"].includes(spec.algorithm);
+  const needsIv = ["aesCbc", "aesCtr", "aesCfb", "chaCha20", "xteaCbc", "desCbc", "tripleDesCbc", "blowfishCbc"].includes(spec.algorithm);
+  const needsPadding = ["aesEcb", "aesCbc", "xteaCbc", "desCbc", "tripleDesCbc", "blowfishEcb", "blowfishCbc"].includes(spec.algorithm);
 
   const entropyPct = analysis ? Math.min(100, Math.round((analysis.entropy / 8) * 100)) : 0;
   const allCandidates = [...(analysis?.candidates ?? []), ...cribCandidates];
@@ -435,6 +435,8 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
                 <option value="aesCtr">AES-128/192/256 CTR</option>
                 <option value="chaCha20">ChaCha20 (256-bit Stream Cipher)</option>
                 <option value="xteaCbc">XTEA CBC (64-bit Block / Indie & Console)</option>
+                <option value="blowfishCbc">Blowfish CBC (64-bit Block)</option>
+                <option value="blowfishEcb">Blowfish ECB (64-bit Block)</option>
                 <option value="tripleDesCbc">Triple-DES / 3DES CBC (Legacy Windows)</option>
                 <option value="desCbc">DES CBC (64-bit Legacy)</option>
                 <option value="xor">XOR (1-byte / Repeating key)</option>
