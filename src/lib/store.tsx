@@ -6,14 +6,24 @@ import { tr } from "./i18n";
 
 export type Page = "dashboard" | "games" | "backups" | "editor" | "settings";
 
+export type DefaultEditorTab = "auto" | "quick" | "fields";
+
 export interface Settings {
   backupBeforeEdit: boolean;
   /** 0 = illimité */
   maxBackups: number;
   customPaths: string[];
+  steamCoversEnabled: boolean;
+  defaultEditorTab: DefaultEditorTab;
 }
 
-const DEFAULTS: Settings = { backupBeforeEdit: true, maxBackups: 20, customPaths: [] };
+const DEFAULTS: Settings = {
+  backupBeforeEdit: true,
+  maxBackups: 20,
+  customPaths: [],
+  steamCoversEnabled: true,
+  defaultEditorTab: "auto",
+};
 const KEY = "savevault.settings";
 
 function loadSettings(): Settings {
@@ -45,6 +55,7 @@ interface Ctx {
   openEditor: (gameId: string | null) => void;
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
+  resetSettings: () => void;
   backupGame: (game: api.DetectedGame, label?: string) => Promise<boolean>;
 }
 
@@ -88,8 +99,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } catch {
         /* stockage indisponible : les réglages restent valables pour la session */
       }
+      if (typeof patch.steamCoversEnabled === "boolean" && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("savevault:steam-covers"));
+      }
       return next;
     });
+  }, []);
+
+  const resetSettings = useCallback(() => {
+    setSettings(DEFAULTS);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(DEFAULTS));
+    } catch {}
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("savevault:steam-covers"));
+    }
   }, []);
 
   const backupGame = useCallback(
@@ -112,8 +136,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Ctx>(
-    () => ({ games, scanning, rescan, page, setPage, editorGameId, openEditor, settings, updateSettings, backupGame }),
-    [games, scanning, rescan, page, editorGameId, openEditor, settings, updateSettings, backupGame],
+    () => ({ games, scanning, rescan, page, setPage, editorGameId, openEditor, settings, updateSettings, resetSettings, backupGame }),
+    [games, scanning, rescan, page, editorGameId, openEditor, settings, updateSettings, resetSettings, backupGame],
   );
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

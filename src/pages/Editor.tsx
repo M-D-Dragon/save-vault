@@ -4,6 +4,7 @@ import {
   CheckSquare,
   Code,
   Copy,
+  ExternalLink,
   FileJson,
   FolderOpen,
   GitCompare,
@@ -153,12 +154,16 @@ export default function Editor() {
         setTab("scanner");
       } else if (isRpgMakerSave(d.fields)) {
         setTab("rpgmaker");
+      } else if (settings.defaultEditorTab === "fields") {
+        setTab("fields");
+      } else if (settings.defaultEditorTab === "quick") {
+        setTab("quick");
       } else {
         const quickCount = d.fields.reduce((acc, fld) => acc + (classifyField(fld) ? 1 : 0), 0);
         setTab(quickCount > 0 ? "quick" : "fields");
       }
     }
-  }, [load]);
+  }, [load, settings.defaultEditorTab]);
 
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
   useEffect(() => {
@@ -638,6 +643,23 @@ export default function Editor() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {(file && !isPastedCode ? file.path : game?.savePath) && (
+            <Button
+              variant="glass"
+              size="sm"
+              onClick={() => {
+                const target = file && !isPastedCode ? file.path : game?.savePath;
+                if (target) {
+                  void api.openSaveFolder(target).catch((e) => toast.error(t("card.openFolderFailed"), { description: errMsg(e) }));
+                }
+              }}
+              className="gap-1.5"
+              title={t("editor.openExplorerTitle")}
+            >
+              <ExternalLink size={14} className="text-accent-soft" />
+              <span className="hidden sm:inline">{t("editor.openExplorer")}</span>
+            </Button>
+          )}
           {file && !isPastedCode && (
             <Button
               variant={activeDecryptSpec ? "primary" : "glass"}

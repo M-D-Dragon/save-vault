@@ -7,6 +7,7 @@ import {
   KeyRound,
   LockOpen,
   RefreshCw,
+  Search,
   ShieldAlert,
   Sparkles,
   Unlock,
@@ -51,10 +52,14 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
   const [testing, setTesting] = useState(false);
   const [preview, setPreview] = useState<api.DecryptedPreview | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
+  const [cribText, setCribText] = useState("");
+  const [cribBusy, setCribBusy] = useState(false);
+  const [cribCandidates, setCribCandidates] = useState<api.AutoCandidate[]>([]);
 
   const runAnalysis = useCallback(async (path: string) => {
     setAnalyzing(true);
     setErrorText(null);
+    setCribCandidates([]);
     try {
       const res = await api.analyzeSaveEncryption(path);
       setAnalysis(res);
@@ -120,6 +125,25 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
     }
   };
 
+  const handleCribSearch = async () => {
+    if (!filePath || !cribText.trim()) return;
+    setCribBusy(true);
+    setErrorText(null);
+    try {
+      const found = await api.crackXorWithCrib(filePath, cribText.trim(), spec.headerSkip);
+      setCribCandidates(found);
+      if (found.length === 0) {
+        toast.info(t("decrypt.cribNone"));
+      } else {
+        toast.success(t("decrypt.autoFound", { count: found.length }));
+      }
+    } catch (e) {
+      setErrorText(errMsg(e));
+    } finally {
+      setCribBusy(false);
+    }
+  };
+
   const handleUseCandidate = async (c: api.AutoCandidate) => {
     if (!filePath) return;
     setSpec(c.spec);
@@ -149,6 +173,9 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
   const needsPadding = ["aesEcb", "aesCbc"].includes(spec.algorithm);
 
   const entropyPct = analysis ? Math.min(100, Math.round((analysis.entropy / 8) * 100)) : 0;
+  const allCandidates = [...(analysis?.candidates ?? []), ...cribCandidates];
+  const isProprietaryStream =
+    !!analysis && analysis.entropy >= 7.6 && !analysis.aesBlockAligned && !analysis.aesMinusIvAligned && allCandidates.length === 0;
 
   return (
     <Dialog
@@ -156,12 +183,12 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
       onOpenChange={onOpenChange}
       title={t("decrypt.title")}
       description={fileName}
-      className="w-[min(780px,95vw)] max-h-[90vh] flex flex-col overflow-hidden"
+      className="w-[min(800px,95vw)] max-h-[88vh] flex flex-col overflow-hidden"
     >
-      <div className="flex-1 space-y-4 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-2 pb-2">
         {/* Diagnostics bar */}
-        <div className="rounded-2xl border border-ink/10 bg-well p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div className="rounded-2xl border border-ink/10 bg-well p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-fg-soft">
               <Cpu size={14} className="text-accent-soft" />
               <span>{t("decrypt.diagTitle")}</span>
@@ -201,22 +228,37 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
                 </div>
               </div>
 
-              <div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-all duration-300",
-                      analysis.entropy > 7.2 ? "bg-amber-400" : "bg-accent-soft",
-                    )}
-                    style={{ width: `${entropyPct}%` }}
-                  />
-                </div>
-                {analysis.embeddedSignatures.length > 0 && (
-                  <p className="mt-2 text-xs text-accent-soft font-mono">
-                    {t("decrypt.signaturesFound")}: {analysis.embeddedSignatures.join(" · ")}
-                  </p>
-                )}
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all duration-300",
+                    analysis.entropy > 7.2 ? "bg-amber-400" : "bg-accent-soft",
+                  )}
+                  style={{ width: `${entropyPct}%` }}
+                />
               </div>
+
+              {analysis.headHex && (
+                <div className="rounded-xl border border-ink/10 bg-surface/50 px-2.5 py-2 font-mono text-[11px] text-fg-muted space-y-0.5">
+                  <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-fg-faint">
+                    <span>{t("decrypt.headBytes")}</span>
+                    <span>ASCII: {analysis.headAscii.slice(0, 24)}</span>
+                  </div>
+                  <p className="truncate text-fg-soft" title={analysis.headHex}>{analysis.headHex}</p>
+                </div>
+              )}
+
+              {analysis.embeddedSignatures.length > 0 && (
+                <p className="text-xs text-accent-soft font-mono">
+                  {t("decrypt.signaturesFound")}: {analysis.embeddedSignatures.join(" · ")}
+                </p>
+              )}
+
+              {isProprietaryStream && (
+                <p className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                  {t("decrypt.proprietaryHint")}
+                </p>
+              )}
             </div>
           ) : (
             <p className="text-xs text-fg-muted">{analyzing ? t("common.loading") : "—"}</p>
@@ -224,14 +266,14 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
         </div>
 
         {/* Auto-cracked candidates */}
-        {analysis && analysis.candidates.length > 0 && (
+        {allCandidates.length > 0 && (
           <div className="rounded-2xl border border-accent/35 bg-accent/10 p-3.5 space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-accent-soft">
               <Wand2 size={14} />
-              <span>{t("decrypt.autoFound", { count: analysis.candidates.length })}</span>
+              <span>{t("decrypt.autoFound", { count: allCandidates.length })}</span>
             </div>
             <div className="space-y-2">
-              {analysis.candidates.map((c) => (
+              {allCandidates.map((c) => (
                 <div
                   key={c.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/25 bg-surface/80 px-3 py-2.5"
@@ -282,6 +324,33 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
                 <p className="text-[10px] text-fg-muted truncate mt-0.5">{p.sub}</p>
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Known-Plaintext XOR Attack */}
+        <div className="rounded-2xl border border-ink/10 bg-well/50 p-3 space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-fg-soft">
+            <Search size={13} className="text-accent-soft" />
+            <span>{t("decrypt.cribTitle")}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              className="field-input h-8 flex-1 min-w-[200px] text-xs font-mono"
+              placeholder={t("decrypt.cribPh")}
+              value={cribText}
+              onChange={(e) => setCribText(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void handleCribSearch()}
+            />
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              disabled={cribBusy || cribText.trim().length < 4}
+              onClick={() => void handleCribSearch()}
+            >
+              <Wand2 size={13} className="text-accent-soft" />
+              {cribBusy ? t("editor.analyzing") : t("decrypt.cribBtn")}
+            </Button>
           </div>
         </div>
 
@@ -420,7 +489,7 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <label className="flex items-center gap-2 text-xs text-fg-muted cursor-pointer">
               <input
                 type="checkbox"
@@ -474,7 +543,7 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, initialS
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-end gap-2 border-t border-ink/10 pt-3">
+      <div className="mt-4 shrink-0 flex items-center justify-end gap-2 border-t border-ink/10 pt-3">
         <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
           {t("common.cancel")}
         </Button>

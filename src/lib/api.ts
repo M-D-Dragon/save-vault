@@ -163,6 +163,8 @@ export interface EncryptionAnalysis {
   aesMinusIvAligned: boolean;
   printableRatio: number;
   outerEncoding: string | null;
+  headHex: string;
+  headAscii: string;
   embeddedSignatures: string[];
   candidates: AutoCandidate[];
 }
@@ -271,6 +273,8 @@ const demo: Record<string, unknown> = {
     aesMinusIvAligned: true,
     printableRatio: 0.08,
     outerEncoding: null,
+    headHex: "1D 28 3B 29 03 5A 5A 5A 58 00 5A 5A 04 5A 5A 5A",
+    headAscii: ".(;).ZZZX.ZZ.ZZZ",
     embeddedSignatures: ["GVAS (Unreal Engine) @ +0x10"],
     candidates: [
       {
@@ -303,6 +307,7 @@ const demo: Record<string, unknown> = {
   },
   write_decrypted_save_file: null,
   write_raw_decrypted_save_file: null,
+  crack_xor_with_crib: [],
 };
 const call = <T>(cmd: string, args?: Record<string, unknown>): Promise<T> =>
   inTauri ? invoke<T>(cmd, args) : Promise.resolve((demo[cmd] ?? null) as T);
@@ -379,6 +384,8 @@ export const restoreGlobalBackup = (archivePath: string, selectedGameIds: string
 
 export const analyzeSaveEncryption = (path: string) =>
   call<EncryptionAnalysis>("analyze_save_encryption", { path });
+export const crackXorWithCrib = (path: string, crib: string, headerSkip: number) =>
+  call<AutoCandidate[]>("crack_xor_with_crib", { path, crib, headerSkip });
 export const decryptSavePreview = (path: string, spec: DecryptSpec) =>
   call<DecryptedPreview>("decrypt_save_preview", { path, spec });
 export const writeDecryptedSaveFile = (path: string, spec: DecryptSpec, changes: FieldChange[], dest?: string) =>

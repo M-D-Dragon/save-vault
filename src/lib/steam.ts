@@ -24,7 +24,7 @@ const COMMON_ALIASES: Record<string, number> = {
   "attack on titan2 aot2": 601050,
   "attack on titan 2 - a.o.t.2": 601050,
   "fairy tail 2": 3002850,
-  "upgun": 1575840,
+  "upgun": 1575870,
   "troublemaker": 1498740,
   "rotatex": 1069270,
   "cube runner": 567280,
@@ -274,10 +274,37 @@ function findCustomCover(gameName: string): { coverUrl: string; fallbackUrl: str
   return null;
 }
 
+function isSteamCoversEnabled(): boolean {
+  try {
+    const raw = JSON.parse(localStorage.getItem("savevault.settings") ?? "{}") as { steamCoversEnabled?: boolean };
+    return raw.steamCoversEnabled !== false;
+  } catch {
+    return true;
+  }
+}
+
+export function clearSteamCoverCache(): void {
+  memCache = {};
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {}
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("savevault:steam-covers"));
+  }
+}
+
 export function useSteamCoverUrls(gameName: string, steamAppId?: number | null, engine?: string) {
   const isRenPy = engine === "renpy" || isLikelyRenPyOrGeneratedName(gameName);
+  const [coversEnabled, setCoversEnabled] = useState<boolean>(isSteamCoversEnabled);
+
+  useEffect(() => {
+    const onToggle = () => setCoversEnabled(isSteamCoversEnabled());
+    window.addEventListener("savevault:steam-covers", onToggle);
+    return () => window.removeEventListener("savevault:steam-covers", onToggle);
+  }, []);
 
   const [urls, setUrls] = useState<{ coverUrl: string | null; fallbackUrl: string | null }>(() => {
+    if (!isSteamCoversEnabled()) return { coverUrl: null, fallbackUrl: null };
     const custom = findCustomCover(gameName);
     if (custom) return custom;
     const id = steamAppId || findAliasAppId(gameName);
@@ -295,6 +322,10 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null, 
   });
 
   useEffect(() => {
+    if (!coversEnabled) {
+      setUrls({ coverUrl: null, fallbackUrl: null });
+      return;
+    }
     const custom = findCustomCover(gameName);
     if (custom) {
       setUrls(custom);
@@ -341,7 +372,7 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null, 
     return () => {
       active = false;
     };
-  }, [gameName, steamAppId, isRenPy]);
+  }, [gameName, steamAppId, isRenPy, coversEnabled]);
 
   return urls;
 }

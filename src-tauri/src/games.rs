@@ -13,7 +13,7 @@
 
 use crate::error::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -486,11 +486,121 @@ pub fn detect_launcher(game_path: &Path, game_name: &str) -> &'static str {
     detect_launcher_with_cache(game_path, game_name, playnite_db.as_deref(), Some(&epic_cloud_folders))
 }
 
+/// Charge les jeux réellement installés localement dans Steam (`libraryfolders.vdf` + `appmanifest_*.acf` + `userdata`).
+fn load_steam_installed_index() -> (HashSet<String>, HashSet<u32>) {
+    let mut names = HashSet::new();
+    let mut userdata_appids = HashSet::new();
+    let Some(steam_dir) = find_steam_dir() else {
+        return (names, userdata_appids);
+    };
+
+    // 1. Dossiers userdata/<compte>/<appid> existants sur ce PC
+    if let Ok(users) = fs::read_dir(steam_dir.join("userdata")) {
+        for u in users.filter_map(|e| e.ok()) {
+            if u.file_type().map(|t| t.is_dir()).unwrap_or(false) {
+                if let Ok(apps) = fs::read_dir(u.path()) {
+                    for a in apps.filter_map(|e| e.ok()) {
+                        if let Ok(id) = a.file_name().to_string_lossy().parse::<u32>() {
+                            if id > 10 && id < 10_000_000 {
+                                userdata_appids.insert(id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Bibliothèques Steam (libraryfolders.vdf) -> appmanifest_*.acf
+    let mut libs = vec![steam_dir.join("steamapps")];
+    if let Ok(vdf) = fs::read_to_string(steam_dir.join("steamapps").join("libraryfolders.vdf")) {
+        for line in vdf.lines() {
+            let trimmed = line.trim();
+            if let Some(rest) = trimmed.strip_prefix("\"path\"") {
+                if let Some(val) = rest.trim().strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
+                    let lib = PathBuf::from(val.replace("\\\\", "\\")).join("steamapps");
+                    if lib.is_dir() && !libs.contains(&lib) {
+                        libs.push(lib);
+                    }
+                }
+            }
+        }
+    }
+
+    for lib in libs {
+        let Ok(rd) = fs::read_dir(&lib) else { continue };
+        for entry in rd.filter_map(|e| e.ok()) {
+            let fname = entry.file_name().to_string_lossy().to_lowercase();
+            if !fname.starts_with("appmanifest_") || !fname.ends_with(".acf") {
+                continue;
+            }
+            let Ok(text) = fs::read_to_string(entry.path()) else { continue };
+            for line in text.lines() {
+                let t = line.trim();
+                if let Some(rest) = t.strip_prefix("\"name\"") {
+                    if let Some(val) = rest.trim().strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
+                        let k = norm_key(val);
+                        if !k.is_empty() {
+                            names.insert(k);
+                        }
+                    }
+                } else if let Some(rest) = t.strip_prefix("\"appid\"") {
+                    if let Some(val) = rest.trim().strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
+                        if let Ok(id) = val.parse::<u32>() {
+                            userdata_appids.insert(id);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    (names, userdata_appids)
+}
+
+/// Charge les noms de jeux réellement installés via Epic Games Launcher (`ProgramData/Epic/EpicGamesLauncher/Data/Manifests/*.item`).
+fn load_epic_installed_names() -> HashSet<String> {
+    let mut names = HashSet::new();
+    let program_data = std::env::var_os("ProgramData")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
+    let manifests = program_data.join("Epic").join("EpicGamesLauncher").join("Data").join("Manifests");
+    let Ok(rd) = fs::read_dir(manifests) else { return names };
+    for entry in rd.filter_map(|e| e.ok()) {
+        if entry.path().extension().and_then(|s| s.to_str()) != Some("item") {
+            continue;
+        }
+        if let Ok(raw) = fs::read_to_string(entry.path()) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if let Some(dn) = v.get("DisplayName").and_then(|x| x.as_str()) {
+                    let k = norm_key(dn);
+                    if !k.is_empty() {
+                        names.insert(k);
+                    }
+                }
+            }
+        }
+    }
+    names
+}
+
 pub fn detect_launcher_with_cache(
     game_path: &Path,
     game_name: &str,
     playnite_db: Option<&[u8]>,
     epic_cloud_folders: Option<&[String]>,
+) -> &'static str {
+    detect_launcher_full(game_path, game_name, None, playnite_db, epic_cloud_folders, None, None)
+}
+
+fn detect_launcher_full(
+    game_path: &Path,
+    game_name: &str,
+    steam_app_id: Option<u32>,
+    playnite_db: Option<&[u8]>,
+    epic_cloud_folders: Option<&[String]>,
+    steam_index: Option<&(HashSet<String>, HashSet<u32>)>,
+    epic_installed: Option<&HashSet<String>>,
 ) -> &'static str {
     let lower_path = game_path.to_string_lossy().to_lowercase();
 
@@ -575,7 +685,22 @@ pub fn detect_launcher_with_cache(
         }
     }
 
-    // 7. Base de données Playnite (si présente sur le système)
+    // 7. Manifestes locaux Steam & Epic (jeux réellement installés sur ce PC)
+    let clean_target = norm_key(game_name);
+    if !clean_target.is_empty() {
+        if let Some((steam_names, steam_ids)) = steam_index {
+            if steam_names.contains(&clean_target) || steam_app_id.map_or(false, |id| steam_ids.contains(&id)) {
+                return "steam";
+            }
+        }
+        if let Some(epic_names) = epic_installed {
+            if epic_names.contains(&clean_target) {
+                return "epic";
+            }
+        }
+    }
+
+    // 8. Base de données Playnite (si présente sur le système)
     if let Some(data) = playnite_db {
         if let Some(launcher) = check_playnite_data(data, game_name) {
             return launcher;
@@ -924,6 +1049,8 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
     let mut claimed: Vec<PathBuf> = Vec::new();
     let playnite_db = load_playnite_db();
     let epic_cloud_folders = load_epic_cloud_folders();
+    let steam_index = load_steam_installed_index();
+    let epic_installed = load_epic_installed_names();
 
     // 1) Jeux connus
     for g in db {
@@ -946,7 +1073,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                         }
                     }
                     let steam_app_id = g.steam_app_id.or_else(|| extract_steam_app_id(&p));
-                    let launcher = detect_launcher_with_cache(&p, &g.name, playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
+                    let launcher = detect_launcher_full(&p, &g.name, steam_app_id, playnite_db.as_deref(), Some(&epic_cloud_folders), Some(&steam_index), Some(&epic_installed)).to_string();
                     let engine = detect_engine(&p, &st.sample_files).to_string();
                     entries.push(Entry {
                         id_base: g.name.clone(),
@@ -980,7 +1107,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
         let steam_app_id = extract_steam_app_id(&p)
             .or_else(|| find_known_steam_app_id(db, &id_base))
             .or_else(|| find_known_steam_app_id(db, &friendly_name(&p)));
-        let launcher = detect_launcher_with_cache(&p, &friendly_name(&p), playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
+        let launcher = detect_launcher_full(&p, &friendly_name(&p), steam_app_id, playnite_db.as_deref(), Some(&epic_cloud_folders), Some(&steam_index), Some(&epic_installed)).to_string();
         let engine = detect_engine(&p, &st.sample_files).to_string();
         entries.push(Entry {
             name: friendly_name(&p),
@@ -1013,7 +1140,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                 extract_steam_app_id(&c.path)
                     .or_else(|| find_known_steam_app_id(db, &c.name))
             };
-            let launcher = detect_launcher_with_cache(&c.path, &c.name, playnite_db.as_deref(), Some(&epic_cloud_folders)).to_string();
+            let launcher = detect_launcher_full(&c.path, &c.name, steam_app_id, playnite_db.as_deref(), Some(&epic_cloud_folders), Some(&steam_index), Some(&epic_installed)).to_string();
             entries.push(Entry {
                 id_base: c.name.clone(),
                 name: c.name,
@@ -1443,5 +1570,26 @@ mod tests {
         // Lotus Lantern / ChenXiang must NEVER be detected
         let lotus: Vec<_> = games.iter().filter(|g| g.name.to_lowercase().contains("lotus lantern") || g.save_path.to_lowercase().contains("chenxiang")).collect();
         assert!(lotus.is_empty(), "Lotus Lantern ou ChenXiang ne doit jamais être détecté");
+    }
+
+    #[test]
+    fn upgun_appid_et_detection_manifeste_steam() {
+        let db = PARSED_KNOWN_DB.get_or_init(|| serde_json::from_str(KNOWN_DB).unwrap_or_default());
+        assert_eq!(find_known_steam_app_id(db, "UpGun"), Some(1575870));
+
+        let mut steam_names = HashSet::new();
+        steam_names.insert("upgun".to_string());
+        let steam_ids = HashSet::new();
+        let steam_index = (steam_names, steam_ids);
+        let p: PathBuf = ["Users", "demo", "AppData", "Local", "UpGun", "Saved", "SaveGames"].iter().collect();
+        assert_eq!(
+            detect_launcher_full(&p, "UpGun", Some(1575870), None, None, Some(&steam_index), None),
+            "steam"
+        );
+        // Sans manifeste local ni chemin Steam, reste "other" (jamais déduit du seul steamAppId)
+        assert_eq!(
+            detect_launcher_full(&p, "UpGun", Some(1575870), None, None, None, None),
+            "other"
+        );
     }
 }

@@ -631,6 +631,8 @@ pub struct EncryptionAnalysis {
     pub aes_minus_iv_aligned: bool,
     pub printable_ratio: f64,
     pub outer_encoding: Option<String>,
+    pub head_hex: String,
+    pub head_ascii: String,
     pub embedded_signatures: Vec<String>,
     pub candidates: Vec<AutoCandidate>,
 }
@@ -1285,12 +1287,22 @@ pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
     let aes_block_aligned = !work.is_empty() && work.len() % 16 == 0;
     let aes_minus_iv_aligned = work.len() >= 32 && (work.len() - 16) % 16 == 0;
     let print_ratio = printable_ratio(&work);
+    let head_slice = &work[..work.len().min(64)];
+    let head_hex = head_slice
+        .iter()
+        .map(|b| format!("{b:02X}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let head_ascii: String = head_slice
+        .iter()
+        .map(|&b| if (32..=126).contains(&b) { b as char } else { '.' })
+        .collect();
 
     let mut embedded_signatures = Vec::new();
     let mut candidates = Vec::new();
 
-    // 1) Scan d'en-têtes imbriqués (offsets 1..=256) : typique d'Unreal Engine / Unity custom headers
-    let scan_limit = work.len().min(512);
+    // 1) Scan d'en-têtes imbriqués (offsets 1..=4096) : typique d'Unreal Engine / Unity / Koei custom headers
+    let scan_limit = work.len().min(4096);
     let magics: &[(&[u8], &str)] = &[
         (b"GVAS", "GVAS (Unreal Engine)"),
         (b"PlZ", "PlZ (Unreal/Palworld Zlib)"),
@@ -1298,7 +1310,10 @@ pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
         (b"\x1f\x8b\x08", "GZip"),
         (b"\x78\x9c", "Zlib"),
         (b"\x78\xda", "Zlib (Best)"),
+        (b"\x78\x01", "Zlib (Fast)"),
+        (b"\x78\x5e", "Zlib (Lvl 4)"),
         (b"\x00\x01\x00\x00\x00\xFF\xFF\xFF\xFF", ".NET BinaryFormatter (NRBF)"),
+        (b"PK\x03\x04", "ZIP / Ren'Py"),
         (b"SQLite format 3\0", "SQLite"),
     ];
 
@@ -1338,7 +1353,42 @@ pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
         }
     }
 
-    // 2) Bitwise NOT (^ 0xFF)
+    // 1b) Test raw Deflate aux offsets d'en-tête usuels (4, 8, 12, 16, 20, 24, 32)
+    if candidates.is_empty() {
+        for skip in [4usize, 8, 12, 16, 20, 24, 32] {
+            if skip >= work.len() {
+                break;
+            }
+            if let Ok(def) = read_limited_slice(DeflateDecoder::new(&work[skip..])) {
+                if !def.is_empty() && is_parsed_structured(&def).is_some() {
+                    let spec = DecryptSpec {
+                        algorithm: CipherAlgorithm::HeaderOnly,
+                        key: String::new(),
+                        key_encoding: KeyEncoding::Utf8,
+                        padding: PaddingMode::Pkcs7,
+                        iv_mode: IvMode::Prepended,
+                        iv_hex: String::new(),
+                        header_skip: skip,
+                        shift: 0,
+                        unwrap_outer_text: true,
+                    };
+                    if let Some(c) = check_candidate(
+                        &work[skip..],
+                        spec,
+                        &format!("deflate-hdr-{skip}"),
+                        &format!("En-tête +{skip}o + Deflate brut"),
+                        &format!("{skip} octets d'en-tête ignorés avant flux Deflate."),
+                        94,
+                    ) {
+                        candidates.push(c);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // 2) Bitwise NOT (^ 0xFF) & ByteShift (1..=255)
     if candidates.is_empty() && !work.is_empty() {
         let not_bytes: Vec<u8> = work.iter().map(|b| !b).collect();
         let spec = DecryptSpec {
@@ -1357,44 +1407,94 @@ pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
         }
     }
 
-    // 3) Cassage XOR 1 octet (teste les 255 clés sur les 16 premiers octets puis décode si prometteur)
-    if !work.is_empty() {
-        'xor1: for k in 1u8..=255 {
-            let head: Vec<u8> = work.iter().take(24).map(|b| b ^ k).collect();
+    if candidates.is_empty() && !work.is_empty() {
+        for s in 1u8..=255 {
+            let head: Vec<u8> = work.iter().take(24).map(|b| b.wrapping_sub(s)).collect();
             let plausible = head.starts_with(b"GVAS")
                 || head.starts_with(b"\x1f\x8b\x08")
                 || (head.len() >= 2 && head[0] == 0x78 && matches!(head[1], 0x9c | 0xda | 0x01))
-                || (head.len() >= 9 && head.starts_with(&[0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF]))
                 || head.starts_with(b"{\"")
-                || head.starts_with(b"{\r")
-                || head.starts_with(b"{\n")
                 || head.starts_with(b"[{")
                 || head.starts_with(b"Windows Registry");
             if !plausible {
                 continue;
             }
-            let full: Vec<u8> = work.iter().map(|b| b ^ k).collect();
+            let full: Vec<u8> = work.iter().map(|b| b.wrapping_sub(s)).collect();
             let spec = DecryptSpec {
-                algorithm: CipherAlgorithm::Xor,
-                key: format!("{k:02X}"),
-                key_encoding: KeyEncoding::Hex,
+                algorithm: CipherAlgorithm::ByteShift,
+                key: String::new(),
+                key_encoding: KeyEncoding::Utf8,
                 padding: PaddingMode::Pkcs7,
                 iv_mode: IvMode::Prepended,
                 iv_hex: String::new(),
                 header_skip: 0,
-                shift: 0,
+                shift: s,
                 unwrap_outer_text: true,
             };
             if let Some(c) = check_candidate(
                 &full,
                 spec,
-                &format!("xor1-{k:02x}"),
-                &format!("XOR 1 octet (0x{k:02X})"),
-                &format!("Clé XOR 0x{k:02X} trouvée par signature magique."),
-                98,
+                &format!("shift-{s}"),
+                &format!("Décalage d'octets (-{s})"),
+                &format!("Chaque octet décalé de {s}."),
+                93,
             ) {
                 candidates.push(c);
-                break 'xor1;
+                break;
+            }
+        }
+    }
+
+    // 3) Cassage XOR 1 octet (à offset 0 et après en-têtes 4/8/12/16 octets)
+    if !work.is_empty() {
+        'xor1_outer: for skip in [0usize, 4, 8, 12, 16] {
+            if skip >= work.len() {
+                break;
+            }
+            let slice = &work[skip..];
+            for k in 1u8..=255 {
+                let head: Vec<u8> = slice.iter().take(24).map(|b| b ^ k).collect();
+                let plausible = head.starts_with(b"GVAS")
+                    || head.starts_with(b"\x1f\x8b\x08")
+                    || (head.len() >= 2 && head[0] == 0x78 && matches!(head[1], 0x9c | 0xda | 0x01))
+                    || (head.len() >= 9 && head.starts_with(&[0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF]))
+                    || head.starts_with(b"{\"")
+                    || head.starts_with(b"{\r")
+                    || head.starts_with(b"{\n")
+                    || head.starts_with(b"[{")
+                    || head.starts_with(b"PK\x03\x04")
+                    || head.starts_with(b"Windows Registry");
+                if !plausible {
+                    continue;
+                }
+                let full: Vec<u8> = slice.iter().map(|b| b ^ k).collect();
+                let spec = DecryptSpec {
+                    algorithm: CipherAlgorithm::Xor,
+                    key: format!("{k:02X}"),
+                    key_encoding: KeyEncoding::Hex,
+                    padding: PaddingMode::Pkcs7,
+                    iv_mode: IvMode::Prepended,
+                    iv_hex: String::new(),
+                    header_skip: skip,
+                    shift: 0,
+                    unwrap_outer_text: true,
+                };
+                let title = if skip == 0 {
+                    format!("XOR 1 octet (0x{k:02X})")
+                } else {
+                    format!("En-tête +{skip}o + XOR (0x{k:02X})")
+                };
+                if let Some(c) = check_candidate(
+                    &full,
+                    spec,
+                    &format!("xor1-{skip}-{k:02x}"),
+                    &title,
+                    &format!("Clé XOR 0x{k:02X} trouvée par signature magique."),
+                    98,
+                ) {
+                    candidates.push(c);
+                    break 'xor1_outer;
+                }
             }
         }
     }
@@ -1414,7 +1514,6 @@ pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
             let raw_key: Vec<u8> = work.iter().zip(crib.iter()).map(|(a, b)| a ^ b).collect();
             for key_len in 2..=raw_key.len().min(24) {
                 let candidate_key = &raw_key[..key_len];
-                // Vérifie que la clé se répète sur le reste du crib
                 if !raw_key.iter().enumerate().all(|(i, &b)| b == candidate_key[i % key_len]) {
                     continue;
                 }
@@ -1491,9 +1590,83 @@ pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
         aes_minus_iv_aligned,
         printable_ratio: print_ratio,
         outer_encoding,
+        head_hex,
+        head_ascii,
         embedded_signatures,
         candidates,
     })
+}
+
+/// Attaque par texte clair connu (crib) : le joueur indique un mot présent dans la sauvegarde
+/// (nom du personnage, `"player"`, `"gold"`, `"GVAS"`) et on cherche une clé XOR répétitive de 1 à 24 octets.
+pub fn crack_xor_with_crib(path: &str, crib: &str, header_skip: usize) -> Result<Vec<AutoCandidate>> {
+    let crib_bytes = crib.as_bytes();
+    if crib_bytes.len() < 4 {
+        return msg("Entrez au moins 4 caractères de texte connu pour déduire la clé XOR.");
+    }
+    let p = editor::checked(path)?;
+    let raw = std::fs::read(&p)?;
+    let (_, after_codec) = codec::unwrap(&raw)?;
+    let (work, _) = strip_outer_text(&after_codec, true);
+    if header_skip >= work.len() {
+        return msg("Le décalage d'en-tête dépasse la taille du fichier.");
+    }
+    let slice = &work[header_skip..];
+    if slice.len() < crib_bytes.len() {
+        return Ok(vec![]);
+    }
+
+    let mut found = Vec::new();
+    let max_offset = slice.len().saturating_sub(crib_bytes.len()).min(2048);
+    'search: for pos in 0..=max_offset {
+        let local_key: Vec<u8> = slice[pos..pos + crib_bytes.len()]
+            .iter()
+            .zip(crib_bytes.iter())
+            .map(|(a, b)| a ^ b)
+            .collect();
+
+        for key_len in 1..=local_key.len().min(24) {
+            // Reconstruit la clé alignée à l'indice 0 du flux
+            let mut key = vec![0u8; key_len];
+            let mut valid = true;
+            for (i, &kb) in local_key.iter().enumerate() {
+                let slot = (pos + i) % key_len;
+                if i >= key_len && key[slot] != kb {
+                    valid = false;
+                    break;
+                }
+                key[slot] = kb;
+            }
+            if !valid || key.iter().all(|&b| b == 0) {
+                continue;
+            }
+            let dec: Vec<u8> = slice.iter().enumerate().map(|(i, &b)| b ^ key[i % key_len]).collect();
+            let key_hex = encode_hex(&key);
+            let spec = DecryptSpec {
+                algorithm: CipherAlgorithm::Xor,
+                key: key_hex.clone(),
+                key_encoding: KeyEncoding::Hex,
+                padding: PaddingMode::Pkcs7,
+                iv_mode: IvMode::Prepended,
+                iv_hex: String::new(),
+                header_skip,
+                shift: 0,
+                unwrap_outer_text: true,
+            };
+            if let Some(c) = check_candidate(
+                &dec,
+                spec,
+                &format!("crib-{key_hex}"),
+                &format!("XOR {key_len}o via « {crib} » (0x{key_hex})"),
+                &format!("Clé retrouvée à l'offset 0x{pos:X}."),
+                97,
+            ) {
+                found.push(c);
+                break 'search;
+            }
+        }
+    }
+    Ok(found)
 }
 
 #[cfg(test)]

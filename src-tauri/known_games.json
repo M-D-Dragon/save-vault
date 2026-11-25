@@ -379113,9 +379113,9 @@
     "paths": [
       "{LocalAppData}/UpGun/Saved/SaveGames",
       "{LocalAppData}/UpGun",
-      "{Steam}/userdata/*/1575840/remote"
+      "{Steam}/userdata/*/1575870/remote"
     ],
-    "steamAppId": 1575840
+    "steamAppId": 1575870
   },
   {
     "name": "Uphill Skiing",

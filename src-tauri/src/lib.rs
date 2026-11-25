@@ -258,26 +258,38 @@ async fn open_save_folder(path: String) -> Result<()> {
     blocking(move || {
         let p = PathBuf::from(&path);
         if !p.exists() {
-            return error::msg("Le dossier de sauvegarde est introuvable.");
+            return error::msg("Le dossier ou fichier de sauvegarde est introuvable.");
         }
         #[cfg(target_os = "windows")]
         {
-            std::process::Command::new("explorer")
-                .arg(&p)
-                .spawn()
-                .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir l'explorateur : {e}")))?;
+            if p.is_file() {
+                std::process::Command::new("explorer")
+                    .arg(format!("/select,{}", p.display()))
+                    .spawn()
+                    .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir l'explorateur : {e}")))?;
+            } else {
+                std::process::Command::new("explorer")
+                    .arg(&p)
+                    .spawn()
+                    .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir l'explorateur : {e}")))?;
+            }
         }
         #[cfg(target_os = "macos")]
         {
-            std::process::Command::new("open")
-                .arg(&p)
-                .spawn()
+            let mut cmd = std::process::Command::new("open");
+            if p.is_file() {
+                cmd.arg("-R").arg(&p);
+            } else {
+                cmd.arg(&p);
+            }
+            cmd.spawn()
                 .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le dossier : {e}")))?;
         }
         #[cfg(target_os = "linux")]
         {
+            let target = if p.is_file() { p.parent().unwrap_or(&p) } else { &p };
             std::process::Command::new("xdg-open")
-                .arg(&p)
+                .arg(target)
                 .spawn()
                 .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le dossier : {e}")))?;
         }
@@ -319,6 +331,11 @@ async fn encode_save_code(layers: Vec<String>, content: String) -> Result<String
 #[tauri::command]
 async fn analyze_save_encryption(path: String) -> Result<crypto::EncryptionAnalysis> {
     blocking(move || crypto::analyze_file(&path)).await
+}
+
+#[tauri::command]
+async fn crack_xor_with_crib(path: String, crib: String, header_skip: usize) -> Result<Vec<crypto::AutoCandidate>> {
+    blocking(move || crypto::crack_xor_with_crib(&path, &crib, header_skip)).await
 }
 
 #[tauri::command]
@@ -408,6 +425,7 @@ pub fn run() {
             edit_save_code,
             encode_save_code,
             analyze_save_encryption,
+            crack_xor_with_crib,
             decrypt_save_preview,
             write_decrypted_save_file,
             write_raw_decrypted_save_file
