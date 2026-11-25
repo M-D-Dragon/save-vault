@@ -76,7 +76,7 @@ export interface Field {
   value: unknown;
 }
 export interface SaveDocument {
-  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg";
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs";
   /**
    * Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary, palworld…
    * Une étiquette peut porter un détail après « : » (`palworld:31`, `base64:url,nopad`) : il doit
@@ -203,6 +203,7 @@ export type MediaSource = "steam" | "nvidia" | "xbox" | "custom";
 export interface MediaItem {
   id: string;
   path: string;
+  thumbnailPath?: string;
   fileName: string;
   kind: MediaKind;
   ext: string;
@@ -231,7 +232,19 @@ export interface MediaLibrary {
   totalPhotos: number;
   totalVideos: number;
   totalSizeBytes: number;
+  duplicatesSkipped: number;
   groups: GameMediaGroup[];
+}
+
+export interface ChecksumReport {
+  sizeBytes: number;
+  crc32: string;
+  adler32: string;
+  md5: string;
+  sha1: string;
+  sha256: string;
+  isFromsoftBnd4: boolean;
+  fromsoftSlots: number;
 }
 
 export interface SaveMatchSuggestion {
@@ -466,7 +479,21 @@ const demo: Record<string, unknown> = {
         ],
       },
     ],
+    duplicatesSkipped: 0,
   },
+  file_checksums: {
+    sizeBytes: 4096,
+    crc32: "8A4F21C0",
+    adler32: "1E2D09A1",
+    md5: "d41d8cd98f00b204e9800998ecf8427e",
+    sha1: "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    isFromsoftBnd4: false,
+    fromsoftSlots: 0,
+  },
+  repair_fromsoft_checksums: 1,
+  get_running_processes: [],
+  is_portable_mode: false,
   inspect_external_save: {
     sourcePath: "C:/Users/demo/Downloads/EldenRing_NGPlus.zip",
     sourceKind: "zip",
@@ -501,8 +528,18 @@ export function mediaUrl(filePath: string): string {
 // --- Commandes ---
 export const scanGames = (extraPaths: string[]) => call<DetectedGame[]>("scan_games", { extraPaths });
 export const getBackupsDir = () => call<string>("get_backups_dir");
-export const createBackup = (game: DetectedGame, label: string, maxBackups: number) =>
-  call<BackupInfo>("create_backup", { gameId: game.id, savePath: game.savePath, label, maxBackups });
+export const createBackup = (game: DetectedGame, label: string, maxBackups: number, cloudMirrorDir?: string) =>
+  call<BackupInfo>("create_backup", {
+    gameId: game.id,
+    savePath: game.savePath,
+    label,
+    maxBackups,
+    cloudMirrorDir: cloudMirrorDir ?? null,
+  });
+export const fileChecksums = (path: string) => call<ChecksumReport>("file_checksums", { path });
+export const repairFromsoftChecksums = (path: string) => call<number>("repair_fromsoft_checksums", { path });
+export const getRunningProcesses = () => call<string[]>("get_running_processes");
+export const isPortableMode = () => call<boolean>("is_portable_mode");
 export const listBackups = (gameId: string) => call<BackupInfo[]>("list_backups", { gameId });
 export const listAllBackups = () => call<BackupInfo[]>("list_all_backups");
 export const deleteBackup = (gameId: string, backupId: string) =>

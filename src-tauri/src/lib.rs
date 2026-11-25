@@ -12,6 +12,7 @@ pub mod reg;
 pub mod renpy;
 pub mod sol;
 pub mod wgs;
+pub mod xml;
 
 use backup::BackupInfo;
 use binary::{BinaryEdit, NumKind, ScanResult};
@@ -23,12 +24,21 @@ use tauri::Manager;
 
 const DEFAULT_MAX_BACKUPS: usize = 20;
 
+fn portable_data_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?.join("SaveVaultData");
+    dir.is_dir().then_some(dir)
+}
+
 fn backups_root(app: &tauri::AppHandle) -> Result<PathBuf> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| AppError::Msg(e.to_string()))?
-        .join("backups");
+    let base = if let Some(p) = portable_data_dir() {
+        p
+    } else {
+        app.path()
+            .app_data_dir()
+            .map_err(|e| AppError::Msg(e.to_string()))?
+    };
+    let dir = base.join("backups");
     std::fs::create_dir_all(&dir)?;
     Ok(dir)
 }
@@ -68,18 +78,43 @@ async fn create_backup(
     save_path: String,
     label: Option<String>,
     max_backups: Option<usize>,
+    cloud_mirror_dir: Option<String>,
 ) -> Result<BackupInfo> {
     let root = backups_root(&app)?;
     blocking(move || {
-        backup::create_backup(
+        let info = backup::create_backup(
             &root,
             &game_id,
             PathBuf::from(save_path).as_path(),
             label.as_deref().unwrap_or("manuel"),
             max_backups.unwrap_or(DEFAULT_MAX_BACKUPS),
-        )
+        )?;
+        if let Some(mirror) = cloud_mirror_dir.filter(|s| !s.trim().is_empty()) {
+            let _ = backup::mirror_backup_to_cloud(PathBuf::from(&info.path).as_path(), &game_id, PathBuf::from(mirror).as_path());
+        }
+        Ok(info)
     })
     .await
+}
+
+#[tauri::command]
+async fn file_checksums(path: String) -> Result<binary::ChecksumReport> {
+    blocking(move || binary::file_checksums(&path)).await
+}
+
+#[tauri::command]
+async fn repair_fromsoft_checksums(path: String) -> Result<usize> {
+    blocking(move || binary::repair_fromsoft_checksums(&path)).await
+}
+
+#[tauri::command]
+async fn get_running_processes() -> Result<Vec<String>> {
+    blocking(|| Ok(games::running_game_hints())).await
+}
+
+#[tauri::command]
+async fn is_portable_mode() -> Result<bool> {
+    Ok(portable_data_dir().is_some())
 }
 
 #[tauri::command]
@@ -490,6 +525,10 @@ pub fn run() {
             scan_games,
             get_backups_dir,
             create_backup,
+            file_checksums,
+            repair_fromsoft_checksums,
+            get_running_processes,
+            is_portable_mode,
             list_backups,
             list_all_backups,
             toggle_pin_backup,

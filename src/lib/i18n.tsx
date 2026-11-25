@@ -755,6 +755,37 @@ const fr = {
   "smartImport.installBtn": "Installer la sauvegarde",
   "smartImport.done": "Sauvegarde installée",
   "smartImport.doneDesc": "Installée pour {name} (avec backup préalable si existante).",
+
+  "media.tabGames": "Par jeu",
+  "media.tabAlbums": "Albums",
+  "media.tabFavorites": "Favoris",
+  "media.tabAllMedia": "Tout parcourir",
+  "media.itemsLabel": "médias",
+  "media.newAlbumBtn": "Nouvel album",
+  "media.albumNamePh": "Nom de l'album (ex. Boss Fights, Paysages)…",
+  "media.albumCreated": "Album créé !",
+  "media.renameAlbum": "Renommer l'album",
+  "media.addToAlbum": "Ajouter à un album",
+  "media.favorite": "Ajouter aux favoris",
+  "media.unfavorite": "Retirer des favoris",
+  "media.emptyFavorites": "Aucune capture favorite pour l'instant. Cliquez sur ★ sur une image ou vidéo.",
+  "media.emptyAlbumsTitle": "Aucun album personnalisé",
+  "media.emptyAlbumsDesc": "Créez des albums thématiques pour regrouper vos meilleurs moments indépendamment des jeux.",
+  "media.searchFile": "Chercher une capture, vidéo ou jeu…",
+  "media.duplicatesSkipped": "{count} doublon(s) SHA-256 ignoré(s)",
+  "media.closestBackup": "Backup proche : {date}",
+
+  "card.running": "En cours",
+  "card.customCover": "Jaquette perso",
+  "card.clearCover": "Rétablir la jaquette auto",
+  "card.addTag": "Étiquette",
+
+  "editor.bnd4Repaired": "{count} emplacement(s) MD5 FromSoftware recalculé(s).",
+  "editor.repairBnd4Btn": "Recalculer MD5 BND4",
+
+  "settings.cloudMirrorTitle": "Miroir Cloud local",
+  "settings.cloudMirrorDesc": "Copie automatiquement chaque nouveau backup vers un dossier synchronisé (OneDrive, NAS, disque externe…).",
+  "settings.portableActive": "Mode portable actif (SaveVaultData)",
 };
 
 type Key = keyof typeof fr;
@@ -1498,6 +1529,37 @@ const en: Dict = {
   "smartImport.installBtn": "Install save",
   "smartImport.done": "Save installed",
   "smartImport.doneDesc": "Installed for {name} (previous save backed up if it existed).",
+
+  "media.tabGames": "By game",
+  "media.tabAlbums": "Albums",
+  "media.tabFavorites": "Favorites",
+  "media.tabAllMedia": "Browse all",
+  "media.itemsLabel": "items",
+  "media.newAlbumBtn": "New album",
+  "media.albumNamePh": "Album name (e.g. Boss Fights, Landscapes)…",
+  "media.albumCreated": "Album created!",
+  "media.renameAlbum": "Rename album",
+  "media.addToAlbum": "Add to album",
+  "media.favorite": "Add to favorites",
+  "media.unfavorite": "Remove from favorites",
+  "media.emptyFavorites": "No favorite captures yet. Click ★ on any screenshot or video.",
+  "media.emptyAlbumsTitle": "No custom albums yet",
+  "media.emptyAlbumsDesc": "Create custom albums to group your favorite moments across any game.",
+  "media.searchFile": "Search screenshot, video or game…",
+  "media.duplicatesSkipped": "{count} SHA-256 duplicate(s) skipped",
+  "media.closestBackup": "Nearest backup: {date}",
+
+  "card.running": "Running",
+  "card.customCover": "Custom cover",
+  "card.clearCover": "Restore auto cover",
+  "card.addTag": "Tag",
+
+  "editor.bnd4Repaired": "{count} FromSoftware MD5 slot(s) recalculated.",
+  "editor.repairBnd4Btn": "Recalculate BND4 MD5",
+
+  "settings.cloudMirrorTitle": "Local Cloud Mirror",
+  "settings.cloudMirrorDesc": "Automatically copies every new backup into a synced folder (OneDrive, NAS, external drive…).",
+  "settings.portableActive": "Portable mode active (SaveVaultData)",
 };
 
 const es: Dict = {
@@ -2238,6 +2300,37 @@ const es: Dict = {
   "smartImport.installBtn": "Instalar partida",
   "smartImport.done": "Partida instalada",
   "smartImport.doneDesc": "Instalada para {name} (con copia de seguridad previa si existía).",
+
+  "media.tabGames": "Por juego",
+  "media.tabAlbums": "Álbumes",
+  "media.tabFavorites": "Favoritos",
+  "media.tabAllMedia": "Ver todo",
+  "media.itemsLabel": "elementos",
+  "media.newAlbumBtn": "Nuevo álbum",
+  "media.albumNamePh": "Nombre del álbum (ej. Jefes, Paisajes)…",
+  "media.albumCreated": "¡Álbum creado!",
+  "media.renameAlbum": "Renombrar álbum",
+  "media.addToAlbum": "Añadir a un álbum",
+  "media.favorite": "Añadir a favoritos",
+  "media.unfavorite": "Quitar de favoritos",
+  "media.emptyFavorites": "Aún no hay capturas favoritas. Haga clic en ★ en cualquier imagen o vídeo.",
+  "media.emptyAlbumsTitle": "No hay álbumes personalizados",
+  "media.emptyAlbumsDesc": "Cree álbumes temáticos para agrupar sus mejores momentos sin importar el juego.",
+  "media.searchFile": "Buscar captura, vídeo o juego…",
+  "media.duplicatesSkipped": "{count} duplicado(s) SHA-256 omitido(s)",
+  "media.closestBackup": "Copia cercana: {date}",
+
+  "card.running": "En ejecución",
+  "card.customCover": "Portada personalizada",
+  "card.clearCover": "Restaurar portada auto",
+  "card.addTag": "Etiqueta",
+
+  "editor.bnd4Repaired": "{count} ranura(s) MD5 FromSoftware recalculada(s).",
+  "editor.repairBnd4Btn": "Recalcular MD5 BND4",
+
+  "settings.cloudMirrorTitle": "Espejo Cloud local",
+  "settings.cloudMirrorDesc": "Copia automáticamente cada nueva copia de seguridad en una carpeta sincronizada (OneDrive, NAS…).",
+  "settings.portableActive": "Modo portátil activo (SaveVaultData)",
 };
 
 const DICTS: Record<Lang, Dict> = { fr, en, es };

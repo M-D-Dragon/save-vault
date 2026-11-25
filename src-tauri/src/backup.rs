@@ -202,6 +202,28 @@ pub fn create_backup(
     info_from_path(game_id, &final_path)
 }
 
+/// Copie atomiquement un backup vers un dossier miroir local (OneDrive, NAS, disque externe, etc.).
+pub fn mirror_backup_to_cloud(backup_zip: &Path, game_id: &str, mirror_dir: &Path) -> Result<()> {
+    if !backup_zip.is_file() {
+        return Ok(());
+    }
+    let clean_id: String = game_id
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .collect();
+    if clean_id.is_empty() {
+        return msg("Identifiant de jeu invalide pour le miroir.");
+    }
+    let dest_dir = mirror_dir.join("SaveVault").join(clean_id);
+    fs::create_dir_all(&dest_dir)?;
+    let Some(name) = backup_zip.file_name() else { return Ok(()) };
+    let dest_file = dest_dir.join(name);
+    let part_file = dest_dir.join(format!("{}.part", name.to_string_lossy()));
+    fs::copy(backup_zip, &part_file)?;
+    fs::rename(&part_file, &dest_file)?;
+    Ok(())
+}
+
 pub fn list_backups(root: &Path, game_id: &str) -> Result<Vec<BackupInfo>> {
     let dir = game_dir(root, game_id)?;
     let Ok(rd) = fs::read_dir(&dir) else { return Ok(vec![]) };

@@ -1,8 +1,8 @@
 import { useEffect, useState, memo } from "react";
 import { motion } from "framer-motion";
-import { Copy, Cpu, Download, ExternalLink, FolderOpen, Gamepad2, History, PencilLine, ShieldPlus, Star, Trash2 } from "lucide-react";
+import { Copy, Cpu, Download, ExternalLink, FolderOpen, Gamepad2, History, ImagePlus, PencilLine, ShieldPlus, Star, Tag, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { openSaveFolder, type DetectedGame, type GameSource } from "@/lib/api";
+import { mediaUrl, openSaveFolder, pickPath, type DetectedGame, type GameSource } from "@/lib/api";
 import { errMsg, hashString } from "@/lib/utils";
 import { formatBytes, timeAgo, useI18n, type TKey } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
@@ -16,30 +16,33 @@ const SOURCE_KEY: Record<GameSource, TKey> = {
   custom: "card.source.custom",
 };
 
-/** Couverture : jaquette officielle Steam (capsule 16:9 ou header) avec repli sur le dégradé + monogramme. */
+/** Couverture : jaquette personnalisée locale ou jaquette officielle Steam avec repli sur le dégradé + monogramme. */
 export function Cover({
   name,
   steamAppId,
   engine,
+  customCoverPath,
   className = "",
   showGradient = false,
 }: {
   name: string;
   steamAppId?: number | null;
   engine?: string;
+  customCoverPath?: string | null;
   className?: string;
   showGradient?: boolean;
 }) {
   const { resolved } = useTheme();
   const light = resolved === "light";
   const { coverUrl, fallbackUrl } = useSteamCoverUrls(name, steamAppId, engine);
-  const [src, setSrc] = useState<string | null>(coverUrl);
+  const customSrc = customCoverPath ? mediaUrl(customCoverPath) : null;
+  const [src, setSrc] = useState<string | null>(customSrc ?? coverUrl);
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    setSrc(coverUrl);
+    setSrc(customSrc ?? coverUrl);
     setImgFailed(false);
-  }, [coverUrl]);
+  }, [customSrc, coverUrl]);
 
   const handleImgError = () => {
     if (src === coverUrl && fallbackUrl && coverUrl !== fallbackUrl) {
@@ -123,13 +126,27 @@ export const GameCard = memo(function GameCard({
   onHistory,
   onDelete,
 }: Props) {
-  const { settings, toggleFavoriteGame } = useApp();
+  const { settings, runningHints, toggleFavoriteGame, toggleGameTag, setCustomCover } = useApp();
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
+  const [tagMenuOpen, setTagMenuOpen] = useState(false);
   const missing = !!game.missing; // sauvegarde supprimée : il ne reste que les backups
   const isFav = (settings.favoriteGameIds ?? []).includes(game.id);
+  const customCover = settings.customCovers?.[game.id] ?? null;
+  const tags = settings.gameTags?.[game.id] ?? [];
+  const normGame = game.name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const isRunning =
+    !missing &&
+    normGame.length >= 4 &&
+    runningHints.some((proc) => proc === normGame || proc.includes(normGame));
   const folderName =
     game.savePath.split(/[\\/]/).filter(Boolean).pop() || t("card.openFolder");
+
+  const pickCustomCover = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const p = await pickPath("file");
+    if (p) setCustomCover(game.id, p);
+  };
 
   const openFolder = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -167,6 +184,7 @@ export const GameCard = memo(function GameCard({
               name={game.name}
               steamAppId={game.steamAppId}
               engine={game.engine}
+              customCoverPath={customCover}
               className={`h-full w-full ${missing ? "opacity-60 grayscale" : ""}`}
             />
           </div>
@@ -193,6 +211,11 @@ export const GameCard = memo(function GameCard({
                 <Cpu size={10} className="shrink-0" />
                 <span>{t(`engine.${game.engine}` as TKey)}</span>
               </span>
+              {isRunning && (
+                <span className="rounded-full bg-emerald-500/15 text-emerald-500 px-2 py-0.5 text-[10px] font-semibold border border-emerald-500/25">
+                  ● {t("card.running")}
+                </span>
+              )}
               {missing && (
                 <span className="rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[10px] font-medium border border-amber-500/20">
                   {t("card.missing")}
@@ -292,6 +315,7 @@ export const GameCard = memo(function GameCard({
           name={game.name}
           steamAppId={game.steamAppId}
           engine={game.engine}
+          customCoverPath={customCover}
           className={`h-full w-full ${missing ? "opacity-60 grayscale" : ""}`}
         />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-void/60 to-transparent" />
@@ -302,16 +326,40 @@ export const GameCard = memo(function GameCard({
         >
           {missing ? t("card.missing") : t(SOURCE_KEY[game.source])}
         </span>
-        <button
-          type="button"
-          onClick={openFolder}
-          className="absolute right-3 top-3 flex max-w-[170px] items-center gap-1.5 rounded-full border border-ink/10 bg-surface-2/85 px-2.5 py-1 text-[11px] font-medium text-fg shadow-sm transition-all hover:bg-surface hover:text-accent-soft focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
-          title={t("card.openFolderTitle", { path: game.savePath })}
-          aria-label={t("card.openFolder")}
-        >
-          <FolderOpen size={13} className="shrink-0 text-accent-soft" />
-          <span className="truncate">{folderName}</span>
-        </button>
+        <div className="absolute right-3 top-3 flex items-center gap-1.5">
+          {customCover ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCustomCover(game.id, null);
+              }}
+              className="rounded-full border border-ink/10 bg-surface-2/85 p-1 text-fg-muted opacity-0 group-hover:opacity-100 hover:text-rose-500 transition-all"
+              title={t("card.clearCover")}
+            >
+              <X size={12} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => void pickCustomCover(e)}
+              className="rounded-full border border-ink/10 bg-surface-2/85 p-1 text-fg-muted opacity-0 group-hover:opacity-100 hover:text-accent transition-all"
+              title={t("card.customCover")}
+            >
+              <ImagePlus size={12} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openFolder}
+            className="flex max-w-[150px] items-center gap-1.5 rounded-full border border-ink/10 bg-surface-2/85 px-2.5 py-1 text-[11px] font-medium text-fg shadow-sm transition-all hover:bg-surface hover:text-accent-soft focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            title={t("card.openFolderTitle", { path: game.savePath })}
+            aria-label={t("card.openFolder")}
+          >
+            <FolderOpen size={13} className="shrink-0 text-accent-soft" />
+            <span className="truncate">{folderName}</span>
+          </button>
+        </div>
       </div>
 
       {/* Contenu et contrôles proprement séparés de la jaquette */}
@@ -346,6 +394,49 @@ export const GameCard = memo(function GameCard({
               <Cpu size={11} className="shrink-0" />
               <span>{t(`engine.${game.engine}` as TKey)}</span>
             </span>
+            {isRunning && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-500">
+                ● {t("card.running")}
+              </span>
+            )}
+            {tags.map((tg) => (
+              <button
+                key={tg}
+                type="button"
+                onClick={() => toggleGameTag(game.id, tg)}
+                className="inline-flex items-center gap-1 rounded-md border border-ink/15 bg-surface px-1.5 py-0.5 text-[10px] font-medium text-fg-soft hover:border-rose-500/40"
+                title={t("common.delete")}
+              >
+                {tg} ×
+              </button>
+            ))}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setTagMenuOpen((v) => !v)}
+                className="inline-flex items-center gap-0.5 rounded-md border border-dashed border-ink/15 px-1.5 py-0.5 text-[10px] text-fg-faint hover:text-fg"
+                title={t("card.addTag")}
+              >
+                <Tag size={10} /> +
+              </button>
+              {tagMenuOpen && (
+                <div className="absolute left-0 top-6 z-20 flex gap-1 rounded-xl border border-ink/15 bg-surface/95 p-1 shadow-xl backdrop-blur-md">
+                  {["100%", "NG+", "Moddé"].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => {
+                        toggleGameTag(game.id, preset);
+                        setTagMenuOpen(false);
+                      }}
+                      className="rounded-lg px-2 py-0.5 text-[10px] font-medium hover:bg-accent/20"
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
           <p className="mt-2 text-xs text-fg-muted">
             {missing

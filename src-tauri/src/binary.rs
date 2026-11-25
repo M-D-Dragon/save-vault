@@ -207,3 +207,98 @@ pub fn diff_with_backup(
         diffs,
     })
 }
+
+fn crc32_ieee(bytes: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for &b in bytes {
+        crc ^= b as u32;
+        for _ in 0..8 {
+            let mask = (crc & 1).wrapping_neg();
+            crc = (crc >> 1) ^ (0xEDB8_8320 & mask);
+        }
+    }
+    !crc
+}
+
+fn adler32(bytes: &[u8]) -> u32 {
+    let mut a = 1u32;
+    let mut b = 0u32;
+    for &byte in bytes {
+        a = (a + byte as u32) % 65521;
+        b = (b + a) % 65521;
+    }
+    (b << 16) | a
+}
+
+fn hex_lower(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChecksumReport {
+    pub size_bytes: usize,
+    pub crc32: String,
+    pub adler32: String,
+    pub md5: String,
+    pub sha1: String,
+    pub sha256: String,
+    pub is_fromsoft_bnd4: bool,
+    pub fromsoft_slots: usize,
+}
+
+/// Calcule CRC32, Adler32, MD5, SHA-1 et SHA-256 d'un fichier de sauvegarde (après déballage codec).
+pub fn file_checksums(path: &str) -> Result<ChecksumReport> {
+    let l = editor::load(path)?;
+    let data = &l.inner;
+    let is_bnd4 = data.starts_with(b"BND4") && data.len() >= 0x40;
+    let fromsoft_slots = if is_bnd4 {
+        u32::from_le_bytes([data[12], data[13], data[14], data[15]]) as usize
+    } else {
+        0
+    };
+    Ok(ChecksumReport {
+        size_bytes: data.len(),
+        crc32: format!("{:08X}", crc32_ieee(data)),
+        adler32: format!("{:08X}", adler32(data)),
+        md5: hex_lower(&crate::crypto::md5(data)),
+        sha1: hex_lower(&crate::crypto::sha1(data)),
+        sha256: hex_lower(&crate::crypto::sha256(data)),
+        is_fromsoft_bnd4: is_bnd4,
+        fromsoft_slots,
+    })
+}
+
+/// Recalcule les sommes MD5 des emplacements d'une archive FromSoftware `BND4` (`.sl2` / `.sl3`).
+/// Vérifie la signature `BND4` et conserve les sauvegardes intactes en cas de format inattendu.
+pub fn repair_fromsoft_checksums(path: &str) -> Result<usize> {
+    let l = editor::load(path)?;
+    let mut data = l.inner;
+    if !data.starts_with(b"BND4") || data.len() < 0x40 {
+        return msg("Ce fichier n'est pas un conteneur FromSoftware BND4 (.sl2/.sl3) valide.");
+    }
+    let count = u32::from_le_bytes([data[12], data[13], data[14], data[15]]) as usize;
+    let entry_size = u32::from_le_bytes([data[24], data[25], data[26], data[27]]) as usize;
+    if count == 0 || count > 128 || entry_size < 0x20 || 0x40 + count * entry_size > data.len() {
+        return msg("En-tête BND4 incompatible pour le recalcul automatique.");
+    }
+
+    let mut updated = 0usize;
+    for i in 0..count {
+        let off = 0x40 + i * entry_size;
+        let size = u64::from_le_bytes(data[off + 8..off + 16].try_into().unwrap()) as usize;
+        let data_off = u32::from_le_bytes(data[off + 16..off + 20].try_into().unwrap()) as usize;
+        if size <= 16 || data_off.saturating_add(size) > data.len() {
+            continue;
+        }
+        let digest = crate::crypto::md5(&data[data_off + 16..data_off + size]);
+        if data[data_off..data_off + 16] != digest {
+            data[data_off..data_off + 16].copy_from_slice(&digest);
+            updated += 1;
+        }
+    }
+
+    let out = codec::wrap(&l.layers, data)?;
+    editor::commit(&l.path, None, &out)?;
+    Ok(updated)
+}

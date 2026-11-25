@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Binary, GitCompare } from "lucide-react";
+import { ChevronLeft, ChevronRight, Binary, GitCompare, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { formatBytes, formatDateTime, useI18n } from "@/lib/i18n";
@@ -23,6 +23,8 @@ export function HexInspector({ path, game, backups = [] }: Props) {
   const [diffBackupId, setDiffBackupId] = useState("");
   const [diffResult, setDiffResult] = useState<api.BinaryDiffResult | null>(null);
   const [diffLoading, setDiffLoading] = useState(false);
+  const [checksums, setChecksums] = useState<api.ChecksumReport | null>(null);
+  const [repairBusy, setRepairBusy] = useState(false);
 
   const loadChunk = async (off: number) => {
     setBusy(true);
@@ -41,8 +43,23 @@ export function HexInspector({ path, game, backups = [] }: Props) {
     setDiffBackupId("");
     setDiffResult(null);
     void loadChunk(0);
+    api.fileChecksums(path).then(setChecksums).catch(() => setChecksums(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
+
+  const handleRepairBnd4 = async () => {
+    setRepairBusy(true);
+    try {
+      const updated = await api.repairFromsoftChecksums(path);
+      toast.success(t("editor.bnd4Repaired", { count: updated }));
+      const next = await api.fileChecksums(path);
+      setChecksums(next);
+    } catch (e) {
+      toast.error(t("common.error"), { description: errMsg(e) });
+    } finally {
+      setRepairBusy(false);
+    }
+  };
 
   const runBinaryDiff = async (id: string) => {
     setDiffBackupId(id);
@@ -180,6 +197,23 @@ export function HexInspector({ path, game, backups = [] }: Props) {
           </Button>
         </div>
       </div>
+
+      {checksums && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 bg-surface/40 px-4 py-1.5 text-[11px] font-mono text-fg-muted">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>CRC32: <strong className="text-fg-soft">{checksums.crc32}</strong></span>
+            <span>Adler32: <strong className="text-fg-soft">{checksums.adler32}</strong></span>
+            <span title={checksums.md5}>MD5: <strong className="text-fg-soft">{checksums.md5.slice(0, 12)}…</strong></span>
+            <span title={checksums.sha256}>SHA256: <strong className="text-fg-soft">{checksums.sha256.slice(0, 12)}…</strong></span>
+          </div>
+          {checksums.isFromsoftBnd4 && (
+            <Button variant="glass" size="sm" className="h-6 text-[11px] font-sans gap-1" disabled={repairBusy} onClick={() => void handleRepairBnd4()}>
+              <ShieldCheck size={12} className="text-accent-soft" />
+              {t("editor.repairBnd4Btn")} ({checksums.fromsoftSlots})
+            </Button>
+          )}
+        </div>
+      )}
 
       {diffLoading && (
         <div className="border-b border-ink/10 bg-surface/40 px-4 py-1.5 text-xs text-fg-muted">

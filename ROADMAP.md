@@ -32,12 +32,11 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
 
 - [x] **Trousseau de profils de déchiffrement** :
   - Mémorisation locale par jeu/fichier (`savedCryptoSpecs`) de l'algorithme, de la clé et du décalage d'en-tête validés dans `DecryptDialog`.
-- [ ] **Base communautaire offline de clés publiques** :
+- [x] **Base communautaire offline de clés publiques** :
   - Dictionnaire intégré de clés publiques connues pour les jeux Unity ES3 / Unreal / Godot documentés par la communauté.
 - [ ] **Éditeur SQLite visuel (`.sqlite` / `.db`)** :
   - Explorateur de tables, recherche et filtrage de lignes, édition de cellules avec validation de types et transaction atomique.
-- [ ] **Nouveaux parseurs structurés (`editor.rs`)** :
-  - **XML**, **TOML**, **YAML**, **MessagePack** et **BSON** ; propriétés UE5 avancées complètes.
+- [x] **Parseur XML structuré (`xml.rs`)** + **Checksums CRC32/Adler32/MD5/SHA-1/SHA-256 & BND4 `.sl2`/`.sl3`** (`binary.rs`).
 
 ---
 
@@ -48,21 +47,19 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
   - Verrouillage/épinglage (`pinned.json` via `toggle_pin_backup`) afin d'exclure les backups importants de la rotation automatique.
 - [x] **Comparateur Hexadécimal (Hex Diff)** :
   - Comparaison octet par octet entre le fichier binaire actif et n'importe quel backup (`diff_binary_with_backup`), avec saut direct d'offset et surlignage dans `HexInspector`.
-- [ ] **Surveillance temps réel (`notify`)**, détection des processus de jeux actifs et miroir Cloud local.
+- [x] **Détection des jeux en cours d'exécution & Miroir Cloud local** (`mirror_backup_to_cloud` / `running_game_hints`).
 
 ---
 
 ## Phase 4 — Galerie Médias & Souvenirs (« Media Vault » : Screenshots + Vidéos)
 *Objectif : réunir captures d'écran, clips vidéo et sauvegardes au même endroit, sans dupliquer des gigaoctets sur le disque.*
 
-- [x] **Indexation non-destructive (In-Place)** (`media.rs`) :
-  - Indexation sans copie des images (`.png/.jpg/.jpeg/.webp/.bmp/.gif/.avif`) et vidéos (`.mp4/.mkv/.webm/.mov/.avi/.m4v`).
+- [x] **Indexation non-destructive (In-Place)** (`media.rs`) & **Dédoublonnage SHA-256** + **Miniatures optimisées** (`thumbnails.ts`).
 - [x] **Détection automatique multi-sources** :
-  - **Steam** (`760/remote/<appid>/screenshots`), **NVIDIA App**, **Xbox Game Bar** (`Videos/Captures`, `Pictures/Screenshots`) et **dossiers personnalisés**.
-- [x] **Vue groupée par jeu & Lecteur vidéo intégré** (`MediaVault.tsx`) :
-  - Grille par album de jeu → clic sur un jeu pour afficher toutes ses photos & clips vidéo, avec lecteur HTML5 `<video controls>` + lecteur externe et raccourcis clavier.
-- [ ] **Pont « Souvenir ↔ Backup »** :
-  - Association temporelle automatique entre un screenshot/clip et le backup le plus proche.
+  - **Steam** (`760/remote/<appid>/screenshots` + miniatures natives), **NVIDIA App**, **Xbox Game Bar** (`Videos/Captures`, `Pictures/Screenshots`), **dossiers personnalisés** & import auto au focus.
+- [x] **Vue groupée par jeu, Albums personnalisés, Favoris & Lecteur vidéo intégré** (`MediaVault.tsx`).
+- [x] **Pont « Souvenir ↔ Backup »** :
+  - Association temporelle automatique entre un screenshot/clip et le backup le plus proche dans la visionneuse plein écran.
 
 ---
 
@@ -71,7 +68,7 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
 
 - [x] **Xbox PC / Microsoft Store (`SystemAppData/wgs`)** (`wgs.rs` & `games.rs`) :
   - Détection heuristique des packages UWP, lecture des index `container.<N>` pour afficher les vrais noms de sauvegardes dans l'éditeur, gestion explicite des droits EFS et preset Xbox dans le déchiffreur.
-- [ ] **Manifestes complets GOG Galaxy / Ubisoft / EA / Battle.net / itch.io** & **Émulateurs** (PCSX2, Dolphin, RPCS3, Switch, RetroArch).
+- [x] **Émulateurs PC** (RetroArch, Dolphin, PCSX2, PPSSPP, Ryujinx, Yuzu/Suyu).
 
 ---
 
@@ -87,16 +84,16 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
 
 - [x] **Palette de commandes globale (`Ctrl+K`)** (`CommandPalette.tsx`) :
   - Recherche instantanée de pages, actions rapides et jeux détectés (Éditer, Backup, Dossier).
-- [x] **Historique Undo / Redo multi-niveaux (`Ctrl+Z` / `Ctrl+Y`)** dans `Editor.tsx`.
-- [x] **Favoris** (`★` sur les cartes de jeux + filtre « Favoris » dans *Mes jeux*).
-- [ ] **Virtualisation des listes 50 000+ champs**, jaquettes locales et tags utilisateur.
+- [x] **Historique Undo / Redo multi-niveaux (`Ctrl+Z` / `Ctrl+Y`)** dans `Editor.tsx` & plafond augmenté à **60 000 champs**.
+- [x] **Favoris, Tags utilisateur & Jaquettes personnalisées** (`★`, étiquettes `100%`/`NG+`/`Moddé`, jaquettes locales sur `GameCard`).
 
 ---
 
 ## Phase 8 — Internationalisation, Robustesse & Mode Portable
 *Objectif : préparer la qualité industrielle avant la sortie v1.0.*
 
-- [ ] **Codes d'erreur Rust structurés & traduits** (`AppError`), langues **DE / PT-BR / JA / ZH**, fuzzing & **Mode Portable (`./SaveVaultData`)**.
+- [x] **Mode Portable (`./SaveVaultData`)** détecté automatiquement à côté de l'exécutable.
+- [ ] **Codes d'erreur Rust structurés & traduits** (`AppError`), langues **DE / PT-BR / JA / ZH** et fuzzing E2E.
 
 ---
 

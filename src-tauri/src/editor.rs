@@ -15,7 +15,7 @@ use std::{fs, time::UNIX_EPOCH};
 use walkdir::WalkDir;
 
 pub const MAX_BYTES: u64 = 64 * 1024 * 1024;
-const MAX_FIELDS: usize = 30_000;
+const MAX_FIELDS: usize = 60_000;
 const MAX_DIFFS: usize = 2000;
 
 #[derive(Serialize)]
@@ -318,6 +318,7 @@ pub enum Parsed {
     MultiNrbf(Vec<MultiNrbfBlob>),
     Renpy(crate::renpy::RenpySave),
     Reg(crate::reg::RegDoc),
+    Xml(String),
     Binary,
 }
 
@@ -381,6 +382,9 @@ pub fn parse(inner: &[u8]) -> Parsed {
             if let Ok(v) = serde_json::from_str::<Value>(t) {
                 return Parsed::Json(v);
             }
+        }
+        if crate::xml::is_xml(inner) {
+            return Parsed::Xml(text.to_string());
         }
         if let Ok(ini) = Ini::load_from_str_opt(text, ini_opts()) {
             if ini.iter().any(|(_, props)| props.iter().next().is_some()) {
@@ -630,6 +634,13 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 truncated = true;
             }
         }
+        Parsed::Xml(text) => {
+            fields = crate::xml::fields_from_xml(text);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
         Parsed::Binary => {}
     }
     (fields, truncated)
@@ -644,6 +655,7 @@ fn format_name(parsed: &Parsed) -> &'static str {
         Parsed::Sol(_) => "sol",
         Parsed::Renpy(_) => "renpy",
         Parsed::Reg(_) => "reg",
+        Parsed::Xml(_) => "xml",
         Parsed::Binary => "binary",
     }
 }
@@ -949,6 +961,7 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
         }
         Parsed::Renpy(save) => crate::renpy::apply_renpy_changes(&save, changes)?,
         Parsed::Reg(mut doc) => crate::reg::apply_changes(&mut doc, changes)?.into_bytes(),
+        Parsed::Xml(text) => crate::xml::patch_xml(&text, changes)?.into_bytes(),
         Parsed::Binary => {
             return msg("Ce fichier est binaire : utilisez le scanner de valeurs.");
         }

@@ -1249,6 +1249,40 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
         }
     }
 
+    // 4. Émulateurs PC courants (RetroArch, Dolphin, PCSX2, PPSSPP, RPCS3, Ryujinx, yuzu)
+    let emu_candidates: Vec<(&str, Option<PathBuf>)> = vec![
+        ("RetroArch Saves", dirs::config_dir().map(|d| d.join("RetroArch").join("saves"))),
+        ("RetroArch Saves", dirs::home_dir().map(|h| h.join("RetroArch").join("saves"))),
+        ("Dolphin (GameCube / Wii)", dirs::document_dir().map(|d| d.join("Dolphin Emulator").join("GC"))),
+        ("Dolphin (Wii)", dirs::document_dir().map(|d| d.join("Dolphin Emulator").join("Wii"))),
+        ("PCSX2 (PlayStation 2)", dirs::document_dir().map(|d| d.join("PCSX2").join("memcards"))),
+        ("PPSSPP (PSP)", dirs::document_dir().map(|d| d.join("PPSSPP").join("PSP").join("SAVEDATA"))),
+        ("Ryujinx (Switch)", dirs::config_dir().map(|d| d.join("Ryujinx").join("bis").join("user").join("save"))),
+        ("Yuzu / Suyu (Switch)", dirs::config_dir().map(|d| d.join("yuzu").join("nand").join("user").join("save"))),
+    ];
+    for (emu_name, path_opt) in emu_candidates {
+        let Some(p) = path_opt else { continue };
+        if !p.is_dir() || overlaps(&claimed, &p) {
+            continue;
+        }
+        let st = stats(&p);
+        if st.files == 0 {
+            continue;
+        }
+        claimed.push(p.clone());
+        entries.push(Entry {
+            id_base: format!("{emu_name}-emu"),
+            name: emu_name.to_string(),
+            label: Some("Émulateur"),
+            path: p,
+            source: "heuristic",
+            st,
+            steam_app_id: None,
+            launcher: "other".into(),
+            engine: "custom".into(),
+        });
+    }
+
     // Noms affichés : deux jeux de même nom → le second reçoit l'emplacement entre parenthèses.
     let mut seen_names: HashMap<String, usize> = HashMap::new();
     for e in &entries {
@@ -1308,6 +1342,44 @@ pub fn known_games_snapshot() -> Vec<KnownGameRef> {
             steam_app_id: k.steam_app_id,
         })
         .collect()
+}
+
+/// Retourne les noms normalisés des processus actifs pour détecter les jeux ouverts.
+pub fn running_game_hints() -> Vec<String> {
+    let mut out = Vec::new();
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        if let Ok(res) = std::process::Command::new("tasklist")
+            .args(["/FO", "CSV", "/NH"])
+            .creation_flags(0x0800_0000)
+            .output()
+        {
+            let text = String::from_utf8_lossy(&res.stdout);
+            for line in text.lines() {
+                let first = line.split(',').next().unwrap_or("").trim_matches('"');
+                let stem = first.strip_suffix(".exe").or_else(|| first.strip_suffix(".EXE")).unwrap_or(first);
+                let n = norm_key(stem);
+                if n.len() >= 4 && !out.contains(&n) {
+                    out.push(n);
+                }
+            }
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        if let Ok(rd) = fs::read_dir("/proc") {
+            for e in rd.filter_map(|e| e.ok()) {
+                if let Ok(comm) = fs::read_to_string(e.path().join("comm")) {
+                    let n = norm_key(&comm);
+                    if n.len() >= 4 && !out.contains(&n) {
+                        out.push(n);
+                    }
+                }
+            }
+        }
+    }
+    out
 }
 
 /// Scanne les emplacements standards + les dossiers ajoutés par l'utilisateur.

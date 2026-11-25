@@ -24,6 +24,8 @@ const MAX_MEDIA_FILES: usize = 10_000;
 pub struct MediaItem {
     pub id: String,
     pub path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub thumbnail_path: Option<String>,
     pub file_name: String,
     pub kind: String, // "image" | "video"
     pub ext: String,
@@ -61,6 +63,7 @@ pub struct MediaLibrary {
     pub total_photos: usize,
     pub total_videos: usize,
     pub total_size_bytes: u64,
+    pub duplicates_skipped: usize,
     pub groups: Vec<GameMediaGroup>,
 }
 
@@ -153,14 +156,78 @@ impl<'a> GameMatcher<'a> {
     }
 }
 
+struct DedupTracker {
+    seen_paths: HashSet<String>,
+    pending_by_size: HashMap<u64, PathBuf>,
+    hashes_by_size: HashMap<u64, Vec<[u8; 32]>>,
+    duplicates_skipped: usize,
+}
+
+impl DedupTracker {
+    fn new() -> Self {
+        Self {
+            seen_paths: HashSet::new(),
+            pending_by_size: HashMap::new(),
+            hashes_by_size: HashMap::new(),
+            duplicates_skipped: 0,
+        }
+    }
+
+    fn sha256_file(path: &Path) -> Option<[u8; 32]> {
+        let bytes = fs::read(path).ok()?;
+        Some(crate::crypto::sha256(&bytes))
+    }
+
+    fn accept(&mut self, path: &Path, size_bytes: u64) -> bool {
+        let dedup = path.to_string_lossy().to_lowercase();
+        if !self.seen_paths.insert(dedup) {
+            return false;
+        }
+        // Dédoublonnage par contenu SHA-256 dès que deux fichiers ont la même taille (<= 128 Mo)
+        if size_bytes == 0 || size_bytes > 128 * 1024 * 1024 {
+            return true;
+        }
+        if let Some(existing_hashes) = self.hashes_by_size.get_mut(&size_bytes) {
+            let Some(h) = Self::sha256_file(path) else {
+                return true;
+            };
+            if existing_hashes.contains(&h) {
+                self.duplicates_skipped += 1;
+                return false;
+            }
+            existing_hashes.push(h);
+            return true;
+        }
+        if let Some(first_path) = self.pending_by_size.remove(&size_bytes) {
+            let Some(h1) = Self::sha256_file(&first_path) else {
+                return true;
+            };
+            let Some(h2) = Self::sha256_file(path) else {
+                self.hashes_by_size.insert(size_bytes, vec![h1]);
+                return true;
+            };
+            if h1 == h2 {
+                self.hashes_by_size.insert(size_bytes, vec![h1]);
+                self.duplicates_skipped += 1;
+                return false;
+            }
+            self.hashes_by_size.insert(size_bytes, vec![h1, h2]);
+            return true;
+        }
+        self.pending_by_size.insert(size_bytes, path.to_path_buf());
+        true
+    }
+}
+
 fn push_item(
     path: &Path,
+    thumbnail_path: Option<String>,
     source: &str,
     game_id: Option<String>,
     game_name: String,
     steam_app_id: Option<u32>,
     engine: Option<String>,
-    seen: &mut HashSet<String>,
+    tracker: &mut DedupTracker,
     groups: &mut BTreeMap<String, GameMediaGroup>,
     total_count: &mut usize,
 ) {
@@ -175,18 +242,17 @@ fn push_item(
         return;
     }
 
-    let path_str = path.to_string_lossy().into_owned();
-    let dedup = path_str.to_lowercase();
-    if !seen.insert(dedup) {
+    let size_bytes = md.len();
+    if !tracker.accept(path, size_bytes) {
         return;
     }
 
+    let path_str = path.to_string_lossy().into_owned();
     let file_name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| path_str.clone());
     let modified = modified_secs(&md);
-    let size_bytes = md.len();
 
     let group_key = game_id
         .clone()
@@ -195,6 +261,7 @@ fn push_item(
     let item = MediaItem {
         id: hash_path(&path_str),
         path: path_str.clone(),
+        thumbnail_path: thumbnail_path.clone(),
         file_name,
         kind: kind.to_string(),
         ext,
@@ -222,7 +289,7 @@ fn push_item(
     if kind == "image" {
         entry.photo_count += 1;
         if entry.preview_image.is_none() || modified > entry.latest_modified {
-            entry.preview_image = Some(path_str);
+            entry.preview_image = Some(thumbnail_path.unwrap_or(path_str));
         }
     } else {
         entry.video_count += 1;
@@ -248,7 +315,7 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
     let steam_names_by_id = games::load_steam_appid_names();
     let matcher = GameMatcher::new(games, steam_names_by_id);
 
-    let mut seen = HashSet::new();
+    let mut tracker = DedupTracker::new();
     let mut groups: BTreeMap<String, GameMediaGroup> = BTreeMap::new();
     let mut total_count = 0usize;
 
@@ -269,6 +336,7 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
                     if !shots_dir.is_dir() {
                         continue;
                     }
+                    let thumbs_dir = shots_dir.join("thumbnails");
                     let matched_game = matcher.by_app_id.get(&appid).copied().or_else(|| {
                         matcher
                             .steam_names_by_id
@@ -288,14 +356,19 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
                     let Ok(files) = fs::read_dir(&shots_dir) else { continue };
                     for f in files.filter_map(|e| e.ok()) {
                         if f.file_type().map(|t| t.is_file()).unwrap_or(false) {
+                            let thumb_path = thumbs_dir
+                                .join(f.file_name())
+                                .is_file()
+                                .then(|| thumbs_dir.join(f.file_name()).to_string_lossy().into_owned());
                             push_item(
                                 &f.path(),
+                                thumb_path,
                                 "steam",
                                 game_id.clone(),
                                 game_name.clone(),
                                 Some(appid),
                                 engine.clone(),
-                                &mut seen,
+                                &mut tracker,
                                 &mut groups,
                                 &mut total_count,
                             );
@@ -333,12 +406,13 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
             {
                 push_item(
                     e.path(),
+                    None,
                     "nvidia",
                     game_id.clone(),
                     game_name.clone(),
                     steam_app_id,
                     engine.clone(),
-                    &mut seen,
+                    &mut tracker,
                     &mut groups,
                     &mut total_count,
                 );
@@ -377,12 +451,13 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
 
             push_item(
                 e.path(),
+                None,
                 "xbox",
                 game_id,
                 game_name,
                 steam_app_id,
                 engine,
-                &mut seen,
+                &mut tracker,
                 &mut groups,
                 &mut total_count,
             );
@@ -434,12 +509,13 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
 
             push_item(
                 e.path(),
+                None,
                 "custom",
                 game_id,
                 game_name,
                 steam_app_id,
                 engine,
-                &mut seen,
+                &mut tracker,
                 &mut groups,
                 &mut total_count,
             );
@@ -484,12 +560,13 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
 
                 push_item(
                     e.path(),
+                    None,
                     "custom",
                     game_id,
                     game_name,
                     steam_app_id,
                     engine,
-                    &mut seen,
+                    &mut tracker,
                     &mut groups,
                     &mut total_count,
                 );
@@ -511,6 +588,7 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
         total_photos,
         total_videos,
         total_size_bytes,
+        duplicates_skipped: tracker.duplicates_skipped,
         groups: out_groups,
     })
 }
@@ -525,7 +603,8 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let game_dir = dir.join("Elden Ring");
         fs::create_dir_all(&game_dir).unwrap();
-        fs::write(game_dir.join("boss.png"), b"pngdata").unwrap();
+        fs::write(game_dir.join("boss.png"), b"pngdata-unique").unwrap();
+        fs::write(game_dir.join("boss_copy.png"), b"pngdata-unique").unwrap(); // doublon exact SHA-256
         fs::write(game_dir.join("clip.mp4"), b"mp4data").unwrap();
         fs::write(dir.join("desktop_note.png"), b"desktop").unwrap();
 
@@ -546,8 +625,9 @@ mod tests {
 
         let games_only = scan_media(&games, &[dir.to_string_lossy().into_owned()], false).unwrap();
         let er = games_only.groups.iter().find(|g| g.game_id.as_deref() == Some("elden-ring")).unwrap();
-        assert_eq!(er.photo_count, 1);
+        assert_eq!(er.photo_count, 1, "le doublon SHA-256 doit être ignoré");
         assert_eq!(er.video_count, 1);
+        assert!(games_only.duplicates_skipped >= 1);
 
         let all_media = scan_media(&games, &[dir.to_string_lossy().into_owned()], true).unwrap();
         assert!(all_media.total_photos >= games_only.total_photos);

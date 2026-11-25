@@ -58,12 +58,14 @@ export default function SettingsPage() {
   const [dir, setDir] = useState("");
   const [backupsCount, setBackupsCount] = useState<number | null>(null);
   const [backupsSize, setBackupsSize] = useState<number>(0);
+  const [portableMode, setPortableMode] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [globalBackupOpen, setGlobalBackupOpen] = useState(false);
   const [globalImportOpen, setGlobalImportOpen] = useState(false);
 
   useEffect(() => {
     api.getBackupsDir().then(setDir).catch(() => setDir(""));
+    api.isPortableMode().then(setPortableMode).catch(() => setPortableMode(false));
     api
       .listAllBackups()
       .then((list) => {
@@ -278,6 +280,38 @@ export default function SettingsPage() {
                 {t("globalImport.btn")}
               </Button>
             </div>
+
+            <div className="border-t border-ink/10 pt-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium">{t("settings.cloudMirrorTitle")}</p>
+                  <p className="text-xs text-fg-muted">{t("settings.cloudMirrorDesc")}</p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="glass"
+                    size="sm"
+                    onClick={async () => {
+                      const p = await api.pickPath("folder");
+                      if (p) updateSettings({ cloudMirrorDir: p });
+                    }}
+                  >
+                    <FolderPlus size={14} className="text-accent-soft" />
+                    {t("smartImport.browse")}
+                  </Button>
+                  {settings.cloudMirrorDir && (
+                    <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-rose-500" onClick={() => updateSettings({ cloudMirrorDir: "" })} aria-label={t("common.delete")}>
+                      <Trash2 size={14} />
+                    </Button>
+                  )}
+                </div>
+              </div>
+              {settings.cloudMirrorDir && (
+                <p className="truncate rounded-xl border border-ink/10 bg-well px-3 py-1.5 font-mono text-xs text-fg-soft" title={settings.cloudMirrorDir}>
+                  {settings.cloudMirrorDir}
+                </p>
+              )}
+            </div>
           </section>
 
           {/* 3. Détection des jeux & Jaquettes */}
@@ -393,8 +427,15 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-ink/10 pt-4">
-              <span className="text-xs text-fg-faint">SaveVault v0.1.0 · Ctrl+S</span>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-fg-faint">
+                <span>SaveVault v0.1.0 · Ctrl+S</span>
+                {portableMode && (
+                  <span className="rounded-full border border-accent/35 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent-soft">
+                    {t("settings.portableActive")}
+                  </span>
+                )}
+              </div>
               <Button variant={confirmReset ? "danger" : "glass"} size="sm" onClick={handleResetAll}>
                 <RotateCcw size={13} />
                 {confirmReset ? t("settings.resetConfirm") : t("settings.resetBtn")}

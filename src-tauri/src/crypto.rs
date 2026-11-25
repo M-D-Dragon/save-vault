@@ -23,7 +23,7 @@ const MAX_OUT: u64 = 100 * 1024 * 1024;
 //  Primitives cryptographiques (SHA-1, SHA-256, MD5, HMAC, PBKDF2, AES, RC4)
 // ============================================================================
 
-fn sha1(data: &[u8]) -> [u8; 20] {
+pub(crate) fn sha1(data: &[u8]) -> [u8; 20] {
     let mut h: [u32; 5] = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0];
     let bit_len = (data.len() as u64) * 8;
     let mut msg_buf = data.to_vec();
@@ -121,7 +121,7 @@ fn pbkdf2_hmac_sha1(password: &[u8], salt: &[u8], iterations: u32, dk_len: usize
     dk
 }
 
-fn sha256(data: &[u8]) -> [u8; 32] {
+pub(crate) fn sha256(data: &[u8]) -> [u8; 32] {
     const K: [u32; 64] = [
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
         0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -186,7 +186,7 @@ fn sha256(data: &[u8]) -> [u8; 32] {
     out
 }
 
-fn md5(data: &[u8]) -> [u8; 16] {
+pub(crate) fn md5(data: &[u8]) -> [u8; 16] {
     const S: [u32; 64] = [
         7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
         5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
@@ -2174,10 +2174,33 @@ pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
         }
     }
 
-    // 5) Dictionnaire rapide de mots de passe par défaut Unity ES3 / Unreal (si taille compatible AES)
+    // 5) Base communautaire offline de mots de passe / clés par défaut Unity ES3, Unreal & Indés
     if candidates.is_empty() && aes_minus_iv_aligned {
         const COMMON_ES3_KEYS: &[&str] = &[
-            "password", "1234", "123456", "secret", "key", "SaveGame", "EasySave", "es3", "save", "default",
+            "password",
+            "1234",
+            "123456",
+            "secret",
+            "key",
+            "SaveGame",
+            "EasySave",
+            "EasySave3",
+            "es3",
+            "save",
+            "default",
+            "Palworld",
+            "VampireSurvivors",
+            "Brotato",
+            "HollowKnight",
+            "SlimeRancher",
+            "Subnautica",
+            "Hades",
+            "Terraria",
+            "UnitySave",
+            "SaveFile",
+            "GameSave",
+            "t3st",
+            "0000000000000000",
         ];
         for &pw in COMMON_ES3_KEYS {
             let spec = DecryptSpec {
