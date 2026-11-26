@@ -69,7 +69,7 @@ function isRpgMakerSave(fields: api.Field[]): boolean {
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
 const LAYER_LABEL: Record<string, string> = {
-  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", base64: "Base64", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
+  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", deflate: "Deflate", url: "URL", base64: "Base64", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
   utf16le: "UTF-16", utf16le_nobom: "UTF-16", utf16be: "UTF-16 BE", utf8bom: "UTF-8 BOM", palworld: "PlZ", palworld_oodle: "PlM (Oodle)",
 };
 type Tab = "quick" | "rpgmaker" | "inspector" | "sqlite" | "fields" | "raw" | "changes" | "scanner" | "hex";
@@ -557,6 +557,8 @@ export default function Editor() {
     if (doc.format === "sol") return t("editor.engine.sol");
     if (doc.format === "renpy") return t("editor.engine.renpy");
     if (doc.format === "reg") return t("editor.engine.reg");
+    if (doc.format === "dat1") return t("editor.engine.dat1");
+    if (doc.format === "msgpack") return t("editor.engine.msgpack");
     if (layerNames.includes("unity_binary")) return t("editor.engine.unityBinary");
     if (layerNames.includes("unity_pipes")) return "Unity Pipes";
     if (layerNames.includes("lzstring")) return t("editor.engine.rpgmaker");

@@ -416,6 +416,8 @@ export const zh: Dict = {
   "editor.engine.json": "JSON",
   "editor.engine.ini": "配置文件 (INI)",
   "editor.engine.reg": "Windows 注册表 (.reg)",
+  "editor.engine.dat1": "Insomniac DAT1 (Spider-Man)",
+  "editor.engine.msgpack": "MessagePack",
   "editor.engine.binary": "二进制",
 
   "launcher.steam": "Steam",

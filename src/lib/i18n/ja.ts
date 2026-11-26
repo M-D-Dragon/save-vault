@@ -416,6 +416,8 @@ export const ja: Dict = {
   "editor.engine.json": "JSON",
   "editor.engine.ini": "設定 (INI)",
   "editor.engine.reg": "Windows レジストリ (.reg)",
+  "editor.engine.dat1": "Insomniac DAT1 (Spider-Man)",
+  "editor.engine.msgpack": "MessagePack",
   "editor.engine.binary": "バイナリ",
 
   "launcher.steam": "Steam",

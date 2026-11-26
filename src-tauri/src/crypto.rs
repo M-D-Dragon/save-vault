@@ -2242,6 +2242,8 @@ fn is_parsed_structured(inner: &[u8]) -> Option<(&'static str, usize)> {
                 "sol" => "sol",
                 "renpy" => "renpy",
                 "reg" => "reg",
+                "dat1" => "dat1",
+                "msgpack" => "msgpack",
                 _ => "structured",
             };
             Some((fmt, doc.fields.len()))

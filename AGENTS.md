@@ -46,7 +46,9 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/src/codec.rs` | Couches gzip / zlib / base64 / LZString, retirées et remises à l'identique |
 | `src-tauri/src/crypto.rs` | Déchiffrement & cryptanalyse (AES-128/192/256 ECB/CBC/CTR/CFB, Unity ES3 PBKDF2, Unreal AES/Header, XOR, RC4) |
 | `src-tauri/src/editor.rs` | Lecture/écriture JSON, INI, binaire, GVAS, NRBF, SOL ; comparaison avec un backup ; décodage/encodage de codes |
+| `src-tauri/src/dat1.rs` | Analyseur et éditeur sur place Insomniac Games `1TAD` / `DAT1` (*Spider-Man*, *Miles Morales*, *Ratchet & Clank*) |
 | `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine UE4/UE5 (GVAS / .sav, Palworld) |
+| `src-tauri/src/msgpack.rs` | Analyseur et encodeur MessagePack (`.msgpack` / jeux indie et moteurs web/JSON binaires) |
 | `src-tauri/src/nrbf.rs` | Analyseur et modificateur de sauvegardes .NET BinaryFormatter (Unity, Yes Your Grace) |
 | `src-tauri/src/renpy.rs` | Analyseur et modificateur de sauvegardes Ren'Py (.save zip / pickle Python PVM) |
 | `src-tauri/src/sol.rs` | Analyseur et modificateur Flash Local SharedObject (.sol / AMF) |

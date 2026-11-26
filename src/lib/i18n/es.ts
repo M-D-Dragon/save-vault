@@ -422,6 +422,8 @@ export const es: Dict = {
   "editor.engine.json": "JSON",
   "editor.engine.ini": "Configuración (INI)",
   "editor.engine.reg": "Registro de Windows / Unity (.reg)",
+  "editor.engine.dat1": "Insomniac DAT1 (Spider-Man)",
+  "editor.engine.msgpack": "MessagePack",
   "editor.engine.binary": "Binario",
 
   // Launchers

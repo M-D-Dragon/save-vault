@@ -416,6 +416,8 @@ export const ar: Dict = {
   "editor.engine.json": "JSON",
   "editor.engine.ini": "إعدادات (INI)",
   "editor.engine.reg": "سجل ويندوز (.reg)",
+  "editor.engine.dat1": "Insomniac DAT1 (Spider-Man)",
+  "editor.engine.msgpack": "MessagePack",
   "editor.engine.binary": "ثنائي",
 
   "launcher.steam": "Steam",

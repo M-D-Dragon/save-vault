@@ -420,6 +420,8 @@ export const fr = {
   "editor.engine.json": "JSON",
   "editor.engine.ini": "Configuration (INI)",
   "editor.engine.reg": "Registre Windows / Unity (.reg)",
+  "editor.engine.dat1": "Insomniac DAT1 (Spider-Man)",
+  "editor.engine.msgpack": "MessagePack",
   "editor.engine.binary": "Binaire",
 
   // Launchers

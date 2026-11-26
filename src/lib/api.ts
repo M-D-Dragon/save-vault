@@ -76,7 +76,7 @@ export interface Field {
   value: unknown;
 }
 export interface SaveDocument {
-  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite";
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite" | "dat1" | "msgpack";
   /**
    * Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary, palworld…
    * Une étiquette peut porter un détail après « : » (`palworld:31`, `base64:url,nopad`) : il doit

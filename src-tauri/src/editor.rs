@@ -243,6 +243,7 @@ pub fn sniff(head: &[u8]) -> bool {
         || crate::gvas::is_gvas(head)
         || crate::sol::is_sol(head)
         || crate::sqlite::is_sqlite(head)
+        || head.starts_with(b"1TAD")
         || head.starts_with(&[0x28, 0xB5, 0x2F, 0xFD])
         || (head.len() >= 12 && &head[8..11] == b"PlZ")
         || head.starts_with(&[0x1f, 0x8b])
@@ -346,6 +347,8 @@ pub enum Parsed {
     Renpy(crate::renpy::RenpySave),
     Reg(crate::reg::RegDoc),
     Xml(String),
+    Dat1(crate::dat1::Dat1Doc),
+    MsgPack(Value),
     Sqlite,
     Binary,
 }
@@ -366,6 +369,12 @@ fn ini_opts() -> ParseOption {
 pub fn parse(inner: &[u8]) -> Parsed {
     if crate::sqlite::is_sqlite(inner) {
         return Parsed::Sqlite;
+    }
+    // Insomniac DAT1 / 1TAD (Spider-Man Remastered, Miles Morales, Ratchet & Clank)
+    if crate::dat1::is_dat1(inner) {
+        if let Some(doc) = crate::dat1::parse_dat1(inner) {
+            return Parsed::Dat1(doc);
+        }
     }
     // .NET BinaryFormatter (NRBF - Unity / Yes, Your Grace)
     if crate::nrbf::is_nrbf(inner) {
@@ -421,6 +430,11 @@ pub fn parse(inner: &[u8]) -> Parsed {
             if ini.iter().any(|(_, props)| props.iter().next().is_some()) {
                 return Parsed::Ini(ini);
             }
+        }
+    }
+    if crate::msgpack::is_msgpack(inner) {
+        if let Some(v) = crate::msgpack::parse_msgpack(inner) {
+            return Parsed::MsgPack(v);
         }
     }
     Parsed::Binary
@@ -672,6 +686,17 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 truncated = true;
             }
         }
+        Parsed::Dat1(doc) => {
+            fields = crate::dat1::dat1_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
+        Parsed::MsgPack(v) => {
+            let mut path = Vec::new();
+            flatten(v, &mut path, &mut fields, &mut truncated);
+        }
         Parsed::Sqlite | Parsed::Binary => {}
     }
     (fields, truncated)
@@ -687,6 +712,8 @@ fn format_name(parsed: &Parsed) -> &'static str {
         Parsed::Renpy(_) => "renpy",
         Parsed::Reg(_) => "reg",
         Parsed::Xml(_) => "xml",
+        Parsed::Dat1(_) => "dat1",
+        Parsed::MsgPack(_) => "msgpack",
         Parsed::Sqlite => "sqlite",
         Parsed::Binary => "binary",
     }
@@ -994,6 +1021,11 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
         Parsed::Renpy(save) => crate::renpy::apply_renpy_changes(&save, changes)?,
         Parsed::Reg(mut doc) => crate::reg::apply_changes(&mut doc, changes)?.into_bytes(),
         Parsed::Xml(text) => crate::xml::patch_xml(&text, changes)?.into_bytes(),
+        Parsed::Dat1(mut doc) => crate::dat1::apply_changes(&mut doc, changes)?,
+        Parsed::MsgPack(mut v) => {
+            apply_json(&mut v, changes)?;
+            crate::msgpack::encode_msgpack(&v)?
+        }
         Parsed::Sqlite => {
             return msg("Ce fichier est une base SQLite : utilisez l'éditeur SQLite visuel.");
         }

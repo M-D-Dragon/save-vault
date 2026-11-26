@@ -416,6 +416,8 @@ export const ptBR: Dict = {
   "editor.engine.json": "JSON",
   "editor.engine.ini": "Configuração (INI)",
   "editor.engine.reg": "Registro Windows (.reg)",
+  "editor.engine.dat1": "Insomniac DAT1 (Spider-Man)",
+  "editor.engine.msgpack": "MessagePack",
   "editor.engine.binary": "Binário",
 
   "launcher.steam": "Steam",

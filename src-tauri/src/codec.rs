@@ -13,8 +13,8 @@ use base64::{
     Engine,
 };
 use flate2::{
-    read::{GzDecoder, ZlibDecoder},
-    write::{GzEncoder, ZlibEncoder},
+    read::{DeflateDecoder, GzDecoder, ZlibDecoder},
+    write::{DeflateEncoder, GzEncoder, ZlibEncoder},
     Compression,
 };
 use std::io::{Read, Write};
@@ -46,8 +46,10 @@ pub enum Layer {
     Zlib(u8),
     /// Zstandard (`28 B5 2F FD`, très utilisé par UE5 et jeux récents).
     Zstd,
+    Deflate,
     Base64(B64Style),
     LzBase64,
+    UrlEncoded,
     UnityBinary,
     /// Préfixe « || » + Base64 (variante Unity PlayerPrefs / Yes, Your Grace)
     UnityPipes,
@@ -70,6 +72,7 @@ impl Layer {
             Layer::Zlib(h) if h == 0x9c => "zlib".into(),
             Layer::Zlib(h) => format!("zlib:{h:02x}"),
             Layer::Zstd => "zstd".into(),
+            Layer::Deflate => "deflate".into(),
             Layer::Base64(st) if st == B64Style::default() => "base64".into(),
             Layer::Base64(st) => {
                 let mut f = Vec::new();
@@ -91,6 +94,7 @@ impl Layer {
                 format!("base64:{}", f.join(","))
             }
             Layer::LzBase64 => "lzstring".into(),
+            Layer::UrlEncoded => "url".into(),
             Layer::UnityBinary => "unity_binary".into(),
             Layer::UnityPipes => "unity_pipes".into(),
             Layer::Utf16Le { bom: true } => "utf16le".into(),
@@ -108,6 +112,8 @@ impl Layer {
             "gzip" => Some(Layer::Gzip),
             "zlib" => Some(Layer::Zlib(u8::from_str_radix(arg, 16).unwrap_or(0x9c))),
             "zstd" => Some(Layer::Zstd),
+            "deflate" => Some(Layer::Deflate),
+            "url" => Some(Layer::UrlEncoded),
             "base64" => {
                 let mut st = B64Style::default();
                 for f in arg.split(',').filter(|f| !f.is_empty()) {
@@ -225,8 +231,14 @@ fn plausible(dec: &[u8]) -> bool {
     {
         return true;
     }
-    // .NET BinaryFormatter, GVAS, Ruby Marshal, pickle, SQLite, Palworld
-    if crate::nrbf::is_nrbf(dec) || has(b"GVAS") || has(&[0x04, 0x08]) || has(b"SQLite format 3\0") {
+    // .NET BinaryFormatter, GVAS, Insomniac DAT1, MessagePack, Ruby Marshal, pickle, SQLite, Palworld
+    if crate::nrbf::is_nrbf(dec)
+        || has(b"GVAS")
+        || crate::dat1::is_dat1(dec)
+        || crate::msgpack::is_msgpack(dec)
+        || has(&[0x04, 0x08])
+        || has(b"SQLite format 3\0")
+    {
         return true;
     }
     if dec.len() >= 2 && dec[0] == 0x80 && (2..=5).contains(&dec[1]) {
@@ -241,6 +253,55 @@ fn plausible(dec: &[u8]) -> bool {
         let t = s.trim_start();
         t.starts_with('{') || t.starts_with('[') || t.starts_with('<')
     })
+}
+
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+/// Décode du texte percent-encodé (%XX). Exige au moins 2 séquences valides et aucune invalide
+/// pour éviter de décoder du texte ordinaire contenant « % ».
+fn url_decode_bytes(text: &str) -> Option<Vec<u8>> {
+    let raw = text.as_bytes();
+    let mut out = Vec::with_capacity(raw.len());
+    let mut i = 0;
+    let mut pct_count = 0usize;
+    while i < raw.len() {
+        if raw[i] == b'%' {
+            if i + 2 >= raw.len() {
+                return None;
+            }
+            let hi = hex_val(raw[i + 1])?;
+            let lo = hex_val(raw[i + 2])?;
+            out.push((hi << 4) | lo);
+            pct_count += 1;
+            i += 3;
+        } else {
+            out.push(raw[i]);
+            i += 1;
+        }
+    }
+    (pct_count >= 2).then_some(out)
+}
+
+fn url_encode_bytes(raw: &[u8]) -> Vec<u8> {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut out = Vec::with_capacity(raw.len() * 2);
+    for &b in raw {
+        if matches!(b, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~') {
+            out.push(b);
+        } else {
+            out.push(b'%');
+            out.push(HEX[(b >> 4) as usize]);
+            out.push(HEX[(b & 0x0F) as usize]);
+        }
+    }
+    out
 }
 
 // ---------- LZString ----------
@@ -403,42 +464,68 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
                 continue;
             }
         }
-        let Some(text) = text_of(&cur) else { break };
-        let t = text.trim();
-        if t.starts_with('{') || t.starts_with('[') || t.starts_with('<') {
-            break; // déjà du JSON / XML lisible
-        }
+        if let Some(text) = text_of(&cur) {
+            let t = text.trim();
+            if t.starts_with('{') || t.starts_with('[') || t.starts_with('<') {
+                break; // déjà du JSON / XML lisible
+            }
 
-        // Unity : préfixe « Binary » ou « || » suivi de Base64 (ex. Yes, Your Grace)
-        let unity = t.strip_prefix("Binary").map(|r| (Layer::UnityBinary, r)).or_else(|| t.strip_prefix("||").map(|r| (Layer::UnityPipes, r)));
-        if let Some((layer, rest)) = unity {
-            let rest = rest.trim();
-            if is_b64_text(rest.as_bytes()) {
-                if let Some((dec, _)) = b64_decode(rest) {
-                    if plausible(&dec) {
-                        layers.push(layer);
+            if t.contains('%') {
+                if let Some(dec) = url_decode_bytes(t) {
+                    if dec != cur && plausible(&dec) {
+                        layers.push(Layer::UrlEncoded);
                         cur = dec;
                         continue;
                     }
                 }
             }
-        }
 
-        if is_b64_text(t.as_bytes()) {
-            if let Some((dec, style)) = b64_decode(text) {
-                if plausible(&dec) {
-                    layers.push(Layer::Base64(style));
-                    cur = dec;
-                    continue;
+            // Unity : préfixe « Binary » ou « || » suivi de Base64 (ex. Yes, Your Grace)
+            let unity = t.strip_prefix("Binary").map(|r| (Layer::UnityBinary, r)).or_else(|| t.strip_prefix("||").map(|r| (Layer::UnityPipes, r)));
+            if let Some((layer, rest)) = unity {
+                let rest = rest.trim();
+                if is_b64_text(rest.as_bytes()) {
+                    if let Some((dec, _)) = b64_decode(rest) {
+                        if plausible(&dec) {
+                            layers.push(layer);
+                            cur = dec;
+                            continue;
+                        }
+                    }
                 }
             }
-            if let Some(s) = lz_decode(t) {
-                let st = s.trim_start();
-                if st.starts_with('{') || st.starts_with('[') {
-                    layers.push(Layer::LzBase64);
-                    cur = s.into_bytes();
-                    continue;
+
+            if is_b64_text(t.as_bytes()) {
+                if let Some((dec, style)) = b64_decode(text) {
+                    if plausible(&dec) {
+                        layers.push(Layer::Base64(style));
+                        cur = dec;
+                        continue;
+                    }
                 }
+                if let Some(s) = lz_decode(t) {
+                    let st = s.trim_start();
+                    if st.starts_with('{') || st.starts_with('[') {
+                        layers.push(Layer::LzBase64);
+                        cur = s.into_bytes();
+                        continue;
+                    }
+                }
+            }
+        }
+        // Deflate brut (sans en-tête zlib/gzip) : uniquement si tout le flux est consommé et le résultat est structuré.
+        if cur.len() >= 8 && !plausible(&cur) {
+            let mut limited = DeflateDecoder::new(&cur[..]).take(MAX_OUT + 1);
+            let mut out = Vec::new();
+            if limited.read_to_end(&mut out).is_ok()
+                && (out.len() as u64) <= MAX_OUT
+                && limited.into_inner().total_in() == cur.len() as u64
+                && !out.is_empty()
+                && plausible(&out)
+            {
+                layers.push(Layer::Deflate);
+                cur = out;
+                continue;
             }
         }
         break;
@@ -457,6 +544,11 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             }
             Layer::Zlib(h) => zlib_bytes(&cur, zlib_compression(h))?,
             Layer::Zstd => zstd::stream::encode_all(&cur[..], 3)?,
+            Layer::Deflate => {
+                let mut enc = DeflateEncoder::new(Vec::new(), Compression::default());
+                enc.write_all(&cur)?;
+                enc.finish()?
+            }
             Layer::Base64(st) => b64_encode(&cur, st),
             Layer::UnityBinary => [b"Binary".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::UnityPipes => [b"||".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
@@ -464,6 +556,7 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
                 let s = String::from_utf8(cur).map_err(|_| AppError::Msg("Contenu LZString invalide.".into()))?;
                 lz_encode(&s).into_bytes()
             }
+            Layer::UrlEncoded => url_encode_bytes(&cur),
             Layer::Utf16Le { bom } => {
                 let s = String::from_utf8(cur).map_err(|_| AppError::Msg("Contenu UTF-16 invalide.".into()))?;
                 let mut res = if bom { vec![0xFF, 0xFE] } else { Vec::new() };
@@ -599,9 +692,12 @@ mod tests {
             Layer::Gzip,
             Layer::Zlib(0x9c),
             Layer::Zlib(0xda),
+            Layer::Zstd,
+            Layer::Deflate,
             Layer::Base64(B64Style::default()),
             Layer::Base64(B64Style { url_safe: true, pad: false, wrap: 76, crlf: true, trailing_newline: true }),
             Layer::LzBase64,
+            Layer::UrlEncoded,
             Layer::UnityBinary,
             Layer::UnityPipes,
             Layer::Utf16Le { bom: true },
@@ -674,6 +770,34 @@ mod tests {
         let rewrapped = wrap(&layers, inner).unwrap();
         let (layers2, inner2) = unwrap(&rewrapped).unwrap();
         assert_eq!(layers2, vec![Layer::Zstd]);
+        assert_eq!(inner2, payload);
+    }
+
+    #[test]
+    fn url_encoded_aller_retour() {
+        let payload = br#"{"gold":4200,"hero":"Spider-Man"}"#;
+        let encoded = b"%7B%22gold%22%3A4200%2C%22hero%22%3A%22Spider-Man%22%7D";
+        let (layers, inner) = unwrap(encoded).unwrap();
+        assert_eq!(layers, vec![Layer::UrlEncoded]);
+        assert_eq!(inner, payload);
+        let rewrapped = wrap(&layers, inner.clone()).unwrap();
+        let (layers2, inner2) = unwrap(&rewrapped).unwrap();
+        assert_eq!(layers2, vec![Layer::UrlEncoded]);
+        assert_eq!(inner2, payload);
+    }
+
+    #[test]
+    fn deflate_brut_aller_retour() {
+        let payload = br#"{"deflate":true,"xp":12500,"tokens":99,"suit":"Advanced"}"#;
+        let mut enc = DeflateEncoder::new(Vec::new(), Compression::default());
+        enc.write_all(payload).unwrap();
+        let compressed = enc.finish().unwrap();
+        let (layers, inner) = unwrap(&compressed).unwrap();
+        assert_eq!(layers, vec![Layer::Deflate]);
+        assert_eq!(inner, payload);
+        let rewrapped = wrap(&layers, inner).unwrap();
+        let (layers2, inner2) = unwrap(&rewrapped).unwrap();
+        assert_eq!(layers2, vec![Layer::Deflate]);
         assert_eq!(inner2, payload);
     }
 }
