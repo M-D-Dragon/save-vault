@@ -22,9 +22,10 @@ use walkdir::WalkDir;
 
 const KNOWN_DB: &str = include_str!("../known_games.json");
 
-/// Extensions qui prouvent, à elles seules, une sauvegarde de jeu.
+/// Extensions qui prouvent, à elles seule, une sauvegarde de jeu.
 const SAVE_EXT: &[&str] = &[
     "sav", "save", "sl2", "ess", "fos", "rsav", "sr", "savegame", "zsav", "rpgsave", "rmmzsave", "es3", "st", "set",
+    "eu4", "ck3", "hoi4", "v3", "lsv", "whs", "plr", "wld",
 ];
 /// Extensions plus ambiguës : acceptées seulement dans les dossiers 100 % jeux (Saved Games, LocalLow).
 const WEAK_EXT: &[&str] = &["dat", "profile", "cache"];
@@ -32,7 +33,8 @@ const WEAK_EXT: &[&str] = &["dat", "profile", "cache"];
 /// les fichiers d'une autre extension sont repérés par leur contenu (`editor::sniff`).
 pub const EDITABLE_EXT: &[&str] = &[
     "json", "ini", "cfg", "conf", "sav", "save", "dat", "bin", "bytes", "nrbf", "gd", "rpgsave", "rmmzsave", "es3", "nson",
-    "sol", "gz", "zlib", "b64", "base64", "lzstring", "msgpack", "fos", "ess", "plr", "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
+    "sol", "gz", "zlib", "b64", "base64", "lzstring", "msgpack", "fos", "ess", "plr", "wld", "eu4", "ck3", "hoi4", "v3", "lsv", "whs",
+    "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
     "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2", "st", "set", "cache",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
@@ -305,27 +307,180 @@ fn stats(path: &Path) -> Stats {
 
 /* ------------------ Détection Launcher & Moteur de jeu -------------------- */
 
-pub fn detect_engine(game_path: &Path, sample_files: &[PathBuf]) -> &'static str {
-    let lower_game_path = game_path.to_string_lossy().to_lowercase();
-
-    // 1. Détection par l'arborescence
-    if lower_game_path.contains("saved\\savegames")
-        || lower_game_path.contains("saved/savegames")
-        || lower_game_path.contains("windowsnoeditor")
+fn detect_engine_from_magic(buf: &[u8], ext: &str, fname: &str) -> Option<&'static str> {
+    if buf.starts_with(b"GVAS") && buf.len() >= 14 {
+        let save_ver = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]);
+        let major = u16::from_le_bytes([buf[12], buf[13]]);
+        return Some(if save_ver >= 3 || major >= 5 {
+            "unreal5"
+        } else if major == 4 {
+            "unreal4"
+        } else {
+            "unreal"
+        });
+    }
+    if buf.starts_with(b"GVAS") {
+        return Some("unreal");
+    }
+    if buf.starts_with(b"PlZ") || buf.starts_with(b"PlM") {
+        return Some("unreal5");
+    }
+    if buf.starts_with(b"1TAD") {
+        return Some("insomniac");
+    }
+    if buf.starts_with(b"BND4") {
+        return Some("fromsoftware");
+    }
+    if buf.starts_with(b"FO4_SAVEGAME")
+        || buf.starts_with(b"FO3SAVEGAME")
+        || buf.starts_with(b"TESV_SAVEGAME")
+        || buf.starts_with(b"FALLOUT SAVE FILE")
     {
-        return "unreal";
+        return Some("bethesda");
     }
-    if lower_game_path.contains("locallow") {
-        return "unity";
+    if buf.starts_with(b"SNFHFZLC") || buf.starts_with(b"NXZS") || buf.starts_with(b"CSAV") {
+        return Some("redengine");
     }
-    if lower_game_path.contains("godot") {
-        return "godot";
+    if buf.starts_with(b"LSPK") {
+        return Some("larian");
     }
-    if lower_game_path.contains("renpy") {
-        return "renpy";
+    if buf.starts_with(b"PSIN") {
+        return Some("rockstar");
     }
+    if buf.starts_with(b"#USR") || buf.starts_with(b"#SYS") || buf.starts_with(b"#MNG") {
+        return Some("koeitecmo");
+    }
+    if buf.starts_with(b"SGB1") {
+        return Some("monogame");
+    }
+    if buf.starts_with(b"RSZ") || buf.starts_with(b"CFGM") {
+        return Some("capcom");
+    }
+    if buf.starts_with(b"EU4bin")
+        || buf.starts_with(b"EU4txt")
+        || buf.starts_with(b"CK3bin")
+        || buf.starts_with(b"CK3txt")
+        || buf.starts_with(b"HOI4bin")
+        || buf.starts_with(b"HOI4txt")
+        || buf.starts_with(b"SAV0")
+    {
+        return Some("clausewitz");
+    }
+    if buf.starts_with(b"JSAV") || buf.starts_with(b"VALVE") {
+        return Some("source");
+    }
+    if buf.starts_with(&[0, 1, 0, 0, 0]) || buf.starts_with(b"Binary") {
+        return Some("unity");
+    }
+    if buf.starts_with(&[0, 0xbf]) {
+        return Some("sol");
+    }
+    if buf.starts_with(b"GDPC") {
+        return Some("godot");
+    }
+    if buf.starts_with(&[0x50, 0x4b, 0x03, 0x04]) && ext == "save" {
+        return Some("renpy");
+    }
+    if buf.starts_with(&[0x1f, 0x8b]) && fname == "level.dat" {
+        return Some("minecraft");
+    }
+    if crate::nbt::is_nbt(buf) {
+        return Some("minecraft");
+    }
+    None
+}
 
-    // 2. Détection par les extensions et fichiers clés
+fn detect_engine_from_path(lower: &str) -> Option<&'static str> {
+    if lower.contains("windowsnoeditor") {
+        return Some("unreal4");
+    }
+    if lower.contains("saved\\savegames") || lower.contains("saved/savegames") {
+        return Some("unreal");
+    }
+    if lower.contains("godot") {
+        return Some("godot");
+    }
+    if lower.contains("renpy") {
+        return Some("renpy");
+    }
+    if lower.contains(".minecraft") {
+        return Some("minecraft");
+    }
+    if lower.contains("paradox interactive") {
+        return Some("clausewitz");
+    }
+    if [
+        "ubisoft", "uplay", "assassin", "far cry", "watch dogs", "tom clancy",
+        "the division", "ghost recon", "prince of persia", "anno ",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
+    {
+        return Some("ubisoft");
+    }
+    if [
+        "capcom", "resident evil", "biohazard", "monster hunter", "devil may cry",
+        "street fighter", "dragon's dogma", "mega man", "megaman", "ace attorney",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
+    {
+        return Some("capcom");
+    }
+    if ["rockstar", "grand theft auto", "gtav", "gta v", "red dead", "max payne"]
+        .iter()
+        .any(|k| lower.contains(k))
+    {
+        return Some("rockstar");
+    }
+    if [
+        "electronic arts", "ea games", "bioware", "battlefield", "dragon age",
+        "mass effect", "need for speed", "dead space", "the sims", "star wars jedi",
+    ]
+    .iter()
+    .any(|k| lower.contains(k))
+    {
+        return Some("frostbite");
+    }
+    if lower.contains("witcher") || lower.contains("cyberpunk") || lower.contains("cd projekt") {
+        return Some("redengine");
+    }
+    if lower.contains("spider-man") || lower.contains("ratchet") || lower.contains("insomniac") {
+        return Some("insomniac");
+    }
+    if ["koeitecmo", "fairy tail", "atelier", "nioh", "wo long", "dynasty warriors", "attack on titan"]
+        .iter()
+        .any(|k| lower.contains(k))
+    {
+        return Some("koeitecmo");
+    }
+    if lower.contains("larian") || lower.contains("baldur") || lower.contains("divinity") {
+        return Some("larian");
+    }
+    if lower.contains("kingdom come") || lower.contains("crysis") || lower.contains("hunt_showdown") || lower.contains("crytek") {
+        return Some("cryengine");
+    }
+    if lower.contains("doom") || lower.contains("wolfenstein") || lower.contains("id software") {
+        return Some("idtech");
+    }
+    if lower.contains("death stranding") || lower.contains("horizon zero dawn") || lower.contains("horizon forbidden") || lower.contains("decima") {
+        return Some("decima");
+    }
+    if lower.contains("undertale") || lower.contains("deltarune") || lower.contains("gamemaker") {
+        return Some("gamemaker");
+    }
+    if lower.contains("stardew") || lower.contains("celeste") || lower.contains("terraria") || lower.contains("hades") {
+        return Some("monogame");
+    }
+    if lower.contains("locallow") {
+        return Some("unity");
+    }
+    None
+}
+
+pub fn detect_engine(game_path: &Path, sample_files: &[PathBuf]) -> &'static str {
+    let mut unreal_ini_hint = false;
+
     for file_path in sample_files {
         let ext = file_path
             .extension()
@@ -334,13 +489,16 @@ pub fn detect_engine(game_path: &Path, sample_files: &[PathBuf]) -> &'static str
             .unwrap_or_default();
 
         match ext.as_str() {
-            "es3" => return "unity",
+            "es3" | "reg" => return "unity",
             "rpgsave" | "rmmzsave" | "rxdata" | "rvdata" | "rvdata2" => return "rpgmaker",
             "tres" | "tscn" | "pck" => return "godot",
-            "sl2" | "sl3" => return "fromsoftware",
+            "sl2" | "sl3" | "co2" => return "fromsoftware",
             "ess" | "fos" => return "bethesda",
             "sol" => return "sol",
-            "reg" => return "unity",
+            "eu4" | "ck3" | "hoi4" | "v3" => return "clausewitz",
+            "lsv" => return "larian",
+            "whs" => return "cryengine",
+            "plr" | "wld" => return "monogame",
             _ => {}
         }
 
@@ -350,43 +508,36 @@ pub fn detect_engine(game_path: &Path, sample_files: &[PathBuf]) -> &'static str
             .unwrap_or_default();
 
         if fname == "engine.ini" || fname == "gameusersettings.ini" {
-            return "unreal";
+            unreal_ini_hint = true;
+        } else if fname == "level.dat" {
+            return "minecraft";
+        } else if fname == "undertale.ini" || fname == "file0" {
+            return "gamemaker";
+        } else if fname == "savedata1000" || fname.starts_with("data00") {
+            return "capcom";
+        } else if fname.starts_with("sgta") || fname.starts_with("srdr") {
+            return "rockstar";
         }
 
-        // 3. Détection par signature magique du fichier
-        if ext == "sav" || ext == "dat" || ext == "save" || ext == "bin" {
+        if matches!(ext.as_str(), "sav" | "dat" | "save" | "bin" | "slot" | "data" | "") {
             if let Ok(mut f) = fs::File::open(file_path) {
-                let mut buf = [0u8; 16];
+                let mut buf = [0u8; 24];
                 if let Ok(n) = f.read(&mut buf) {
-                    if n >= 4 && &buf[..4] == b"GVAS" {
-                        return "unreal";
-                    }
-                    if n >= 3 && (&buf[..3] == b"PlZ" || &buf[..3] == b"PlM") {
-                        return "unreal";
-                    }
-                    if n >= 4 && &buf[..4] == b"JSAV" {
-                        return "source";
-                    }
-                    if n >= 5 && &buf[..5] == [0, 1, 0, 0, 0] {
-                        return "unity";
-                    }
-                    if n >= 6 && &buf[..6] == b"Binary" {
-                        return "unity";
-                    }
-                    if n >= 2 && &buf[..2] == [0, 0xbf] {
-                        return "sol";
-                    }
-                    if n >= 4 && &buf[..4] == b"GDPC" {
-                        return "godot";
-                    }
-                    if n >= 4 && &buf[..4] == [0x50, 0x4b, 0x03, 0x04] && ext == "save" {
-                        return "renpy";
+                    if let Some(hit) = detect_engine_from_magic(&buf[..n], &ext, &fname) {
+                        return hit;
                     }
                 }
             }
         }
     }
 
+    let lower_game_path = game_path.to_string_lossy().to_lowercase();
+    if let Some(hit) = detect_engine_from_path(&lower_game_path) {
+        return hit;
+    }
+    if unreal_ini_hint {
+        return "unreal";
+    }
     "custom"
 }
 
@@ -1597,6 +1748,36 @@ mod tests {
 
         let sample_beth = vec![PathBuf::from("quicksave.ess")];
         assert_eq!(detect_engine(Path::new("dummy"), &sample_beth), "bethesda");
+
+        let sample_pdx = vec![PathBuf::from("ironman.eu4")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_pdx), "clausewitz");
+
+        let sample_bg3 = vec![PathBuf::from("AutoSave.lsv")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_bg3), "larian");
+
+        let sample_kcd = vec![PathBuf::from("save1.whs")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_kcd), "cryengine");
+
+        let sample_terraria = vec![PathBuf::from("Player1.plr")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_terraria), "monogame");
+
+        let sample_mc = vec![PathBuf::from("level.dat")];
+        assert_eq!(detect_engine(Path::new("dummy"), &sample_mc), "minecraft");
+
+        let ue4_path: PathBuf = ["AppData", "Local", "Game", "Saved", "Config", "WindowsNoEditor"].iter().collect();
+        assert_eq!(detect_engine(&ue4_path, &[]), "unreal4");
+        assert_eq!(detect_engine(Path::new("Documents/Ubisoft Game Launcher/savegames"), &[]), "ubisoft");
+        assert_eq!(detect_engine(Path::new("Documents/My Games/Capcom/Resident Evil 4"), &[]), "capcom");
+        assert_eq!(detect_engine(Path::new("Documents/Rockstar Games/GTAV"), &[]), "rockstar");
+        assert_eq!(detect_engine(Path::new("Documents/Electronic Arts/Mass Effect"), &[]), "frostbite");
+        assert_eq!(detect_engine(Path::new("Documents/The Witcher 3/gamesaves"), &[]), "redengine");
+        assert_eq!(detect_engine(Path::new("Documents/Marvel's Spider-Man Remastered"), &[]), "insomniac");
+        assert_eq!(detect_engine(Path::new("Documents/KoeiTecmo/FAIRY TAIL 2"), &[]), "koeitecmo");
+
+        let ue5_hdr = [b"GVAS".as_slice(), &3u32.to_le_bytes(), &522u32.to_le_bytes(), &5u16.to_le_bytes()].concat();
+        assert_eq!(detect_engine_from_magic(&ue5_hdr, "sav", "slot0.sav"), Some("unreal5"));
+        let ue4_hdr = [b"GVAS".as_slice(), &2u32.to_le_bytes(), &518u32.to_le_bytes(), &4u16.to_le_bytes()].concat();
+        assert_eq!(detect_engine_from_magic(&ue4_hdr, "sav", "slot0.sav"), Some("unreal4"));
     }
 
     #[test]
