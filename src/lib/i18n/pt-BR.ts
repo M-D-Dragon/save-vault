@@ -781,4 +781,11 @@ export const ptBR: Dict = {
   "err.UNSAFE_PATH": "Pasta protegida do sistema ou usuário: operação recusada.",
   "err.GAME_OPEN": "Pasta bloqueada (o jogo provavelmente ainda está aberto).",
   "err.NOT_FOUND": "Pasta de save não encontrada.",
+  "decrypt.autoAllBtn": "Testar Todas (Auto)",
+  "decrypt.autoAllRunning": "Testando todas as cifras…",
+  "decrypt.bestMatch": "Melhor Resultado",
+  "decrypt.useBestBtn": "Descriptografar Melhor",
+  "decrypt.noCandidateAfterAll": "Nenhuma descriptografia automática válida encontrada. Informe a chave do jogo ou use o scanner.",
+  "editor.quick.all": "Todos",
+  "editor.quick.allDesc": "Todas as variáveis principais detectadas neste save",
 };

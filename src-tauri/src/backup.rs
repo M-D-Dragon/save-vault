@@ -584,6 +584,13 @@ fn extract_zip(zip_path: &Path, dest: &Path, folder_name: &str) -> Result<()> {
     // Sauvegarde téléchargée emballée dans un dossier du même nom que la cible → on l'aplatit.
     let strip = tops.len() == 1 && !root_file && tops.contains(&folder_name.to_lowercase());
 
+    const MAX_ARCHIVE_ENTRIES: usize = 20_000;
+    const MAX_EXTRACT_BYTES: u64 = 8 * 1024 * 1024 * 1024; // 8 Gio max contre les zip bombs
+    if archive.len() > MAX_ARCHIVE_ENTRIES {
+        return msg("L'archive contient trop de fichiers (limite de sécurité dépassée).");
+    }
+    let mut extracted_total: u64 = 0;
+
     for i in 0..archive.len() {
         let mut f = archive.by_index(i)?;
         let Some(rel) = f.enclosed_name() else { continue };
@@ -598,8 +605,14 @@ fn extract_zip(zip_path: &Path, dest: &Path, folder_name: &str) -> Result<()> {
             if let Some(parent) = out.parent() {
                 fs::create_dir_all(parent)?;
             }
+            let remaining = MAX_EXTRACT_BYTES.saturating_sub(extracted_total);
+            let mut limited = std::io::Read::take(&mut f, remaining.saturating_add(1));
             let mut w = std::io::BufWriter::new(fs::File::create(&out)?);
-            io::copy(&mut f, &mut w)?;
+            let copied = io::copy(&mut limited, &mut w)?;
+            extracted_total = extracted_total.saturating_add(copied);
+            if extracted_total > MAX_EXTRACT_BYTES {
+                return msg("L'archive dépasse la taille maximale autorisée à l'extraction (8 Gio).");
+            }
         }
     }
     Ok(())

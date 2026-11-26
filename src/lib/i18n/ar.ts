@@ -781,4 +781,11 @@ export const ar: Dict = {
   "err.UNSAFE_PATH": "مجلد نظام أو مجلد شخصي محمي: رُفضت العملية للأمان.",
   "err.GAME_OPEN": "المجلد مقفل (اللعبة ما زالت مفتوحة على الأرجح).",
   "err.NOT_FOUND": "مجلد الحفظ غير موجود.",
+  "decrypt.autoAllBtn": "تجربة كل الخوارزميات (تلقائي)",
+  "decrypt.autoAllRunning": "جارٍ تجربة كل الخوارزميات…",
+  "decrypt.bestMatch": "أفضل نتيجة",
+  "decrypt.useBestBtn": "فك تشفير الأفضل",
+  "decrypt.noCandidateAfterAll": "لم يتم العثور على فك تشفير تلقائي ناجح. أدخل مفتاح اللعبة أو استخدم ماسح القيم.",
+  "editor.quick.all": "كل المكتشفة",
+  "editor.quick.allDesc": "جميع المتغيرات الأساسية المكتشفة في هذا الحفظ",
 };

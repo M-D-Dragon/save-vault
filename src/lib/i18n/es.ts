@@ -792,4 +792,11 @@ export const es: Dict = {
   "err.UNSAFE_PATH": "Carpeta del sistema o personal protegida: operación rechazada por seguridad.",
   "err.GAME_OPEN": "La carpeta está bloqueada (probablemente el juego sigue abierto).",
   "err.NOT_FOUND": "Carpeta de guardado no encontrada.",
+  "decrypt.autoAllBtn": "Probar todo (Auto)",
+  "decrypt.autoAllRunning": "Probando todos los cifrados…",
+  "decrypt.bestMatch": "Mejor resultado",
+  "decrypt.useBestBtn": "Descifrar el mejor",
+  "decrypt.noCandidateAfterAll": "No se encontró descifrado automático válido. Introduce la clave del juego o usa el escáner.",
+  "editor.quick.all": "Todos",
+  "editor.quick.allDesc": "Todas las variables clave detectadas en esta partida",
 };

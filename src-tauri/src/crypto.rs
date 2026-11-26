@@ -2705,6 +2705,459 @@ pub fn crack_xor_with_crib(path: &str, crib: &str, header_skip: usize) -> Result
     Ok(found)
 }
 
+fn score_candidate(base_confidence: u8, format: &str, field_count: usize, bonus: u8) -> u8 {
+    let fmt_bonus: u8 = match format {
+        "gvas" | "nrbf" | "renpy" | "sqlite" => 8,
+        "json" | "ini" | "reg" | "xml" => 6,
+        "sol" => 4,
+        _ => 0,
+    };
+    let field_bonus: u8 = (field_count.min(40) / 5) as u8;
+    base_confidence
+        .saturating_add(fmt_bonus)
+        .saturating_add(field_bonus)
+        .saturating_add(bonus)
+        .min(100)
+}
+
+fn score_and_push(
+    out: &mut Vec<AutoCandidate>,
+    seen_hashes: &mut Vec<[u8; 32]>,
+    plain: &[u8],
+    spec: DecryptSpec,
+    id: &str,
+    title: &str,
+    detail: &str,
+    base_conf: u8,
+) {
+    let Ok((post_layers, _, inner)) = unwrap_post_layers(plain) else {
+        return;
+    };
+    let Some((fmt, count)) = is_parsed_structured(&inner) else {
+        return;
+    };
+    if count == 0 && fmt == "structured" {
+        return;
+    }
+    let digest = sha256(&inner);
+    if seen_hashes.contains(&digest) {
+        return;
+    }
+    seen_hashes.push(digest);
+    let layer_bonus = if post_layers.is_empty() { 0 } else { 3 };
+    let confidence = score_candidate(base_conf, fmt, count, layer_bonus);
+    out.push(AutoCandidate {
+        id: id.to_string(),
+        title: title.to_string(),
+        detail: detail.to_string(),
+        detected_format: fmt.to_string(),
+        field_count: count,
+        confidence,
+        spec,
+    });
+}
+
+/// Lance l'ensemble des méthodes de déchiffrement (en-têtes, XOR/Rolling XOR/ROT/NOT, crib multi-octets,
+/// Unreal AES-ECB/CBC/CTR/Header, Unity ES3 PBKDF2, Godot AES-CFB, Blowfish, ChaCha20, XTEA, DES/3DES, RC4)
+/// avec la clé éventuelle de l'utilisateur et les clés par défaut connues, puis classe les meilleurs résultats.
+pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<AutoCandidate>> {
+    let p = editor::checked(path)?;
+    let raw = read_save_raw(&p)?;
+    let (_, after_codec) = codec::unwrap(&raw)?;
+    let (work, _) = strip_outer_text(&after_codec, true);
+    if work.is_empty() {
+        return Ok(vec![]);
+    }
+
+    let mut out: Vec<AutoCandidate> = Vec::new();
+    let mut seen_hashes: Vec<[u8; 32]> = Vec::new();
+
+    // 0) Déjà structuré après simple déballage codec/texte ?
+    if outer_already_structured(&work) {
+        let spec = DecryptSpec {
+            algorithm: CipherAlgorithm::HeaderOnly,
+            key: String::new(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Prepended,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: true,
+        };
+        score_and_push(
+            &mut out,
+            &mut seen_hashes,
+            &work,
+            spec,
+            "direct-unwrap",
+            "Déballage direct (Base64 / Zlib / Zstd / GVAS)",
+            "Lisible sans clé après retrait de la couche externe.",
+            92,
+        );
+    }
+
+    // 1) En-têtes personnalisés jusqu'à 16 Ko (GVAS / PlZ / PlM / Zstd / Zlib / Gzip / NRBF / ZIP / SQLite) + Deflate brut
+    let scan_limit = work.len().min(16384);
+    let magics: &[(&[u8], &str)] = &[
+        (b"GVAS", "GVAS (Unreal Engine)"),
+        (b"PlZ", "PlZ (Unreal Zlib)"),
+        (b"PlM", "PlM (Unreal Oodle)"),
+        (b"\x28\xB5\x2F\xFD", "Zstd"),
+        (b"\x1f\x8b\x08", "GZip"),
+        (b"\x78\x9c", "Zlib"),
+        (b"\x78\xda", "Zlib Best"),
+        (b"\x78\x01", "Zlib Fast"),
+        (b"\x78\x5e", "Zlib Lvl4"),
+        (b"\x00\x01\x00\x00\x00\xFF\xFF\xFF\xFF", ".NET NRBF"),
+        (b"PK\x03\x04", "ZIP / Ren'Py"),
+        (b"SQLite format 3\0", "SQLite"),
+    ];
+    for (pat, label) in magics {
+        if let Some(pos) = work[..scan_limit].windows(pat.len()).position(|w| w == *pat) {
+            let adj = if label.contains("PlZ") || label.contains("PlM") {
+                pos.saturating_sub(8)
+            } else {
+                pos
+            };
+            if adj > 0 && adj < work.len() {
+                let spec = DecryptSpec {
+                    algorithm: CipherAlgorithm::HeaderOnly,
+                    key: String::new(),
+                    key_encoding: KeyEncoding::Utf8,
+                    padding: PaddingMode::Pkcs7,
+                    iv_mode: IvMode::Prepended,
+                    iv_hex: String::new(),
+                    header_skip: adj,
+                    shift: 0,
+                    unwrap_outer_text: true,
+                };
+                score_and_push(
+                    &mut out,
+                    &mut seen_hashes,
+                    &work[adj..],
+                    spec,
+                    &format!("all-hdr-{adj}"),
+                    &format!("Header +{adj}B → {label}"),
+                    &format!("{adj} octets d'en-tête ignorés avant signature {label}."),
+                    88,
+                );
+            }
+        }
+    }
+    for skip in [4usize, 8, 12, 16, 20, 24, 32, 48, 64] {
+        if skip >= work.len() {
+            break;
+        }
+        if let Ok(def) = read_limited_slice(DeflateDecoder::new(&work[skip..])) {
+            if !def.is_empty() && is_parsed_structured(&def).is_some() {
+                let spec = DecryptSpec {
+                    algorithm: CipherAlgorithm::HeaderOnly,
+                    key: String::new(),
+                    key_encoding: KeyEncoding::Utf8,
+                    padding: PaddingMode::Pkcs7,
+                    iv_mode: IvMode::Prepended,
+                    iv_hex: String::new(),
+                    header_skip: skip,
+                    shift: 0,
+                    unwrap_outer_text: true,
+                };
+                score_and_push(
+                    &mut out,
+                    &mut seen_hashes,
+                    &work[skip..],
+                    spec,
+                    &format!("all-deflate-{skip}"),
+                    &format!("Header +{skip}B + Deflate"),
+                    "Flux Deflate brut détecté après en-tête.",
+                    86,
+                );
+            }
+        }
+    }
+
+    // 2) Bitwise NOT, ByteShift et XOR 1 octet (aux offsets 0, 4, 8, 12, 16, 20, 24, 32)
+    let not_bytes: Vec<u8> = work.iter().map(|b| !b).collect();
+    score_and_push(
+        &mut out,
+        &mut seen_hashes,
+        &not_bytes,
+        DecryptSpec {
+            algorithm: CipherAlgorithm::BitNot,
+            key: String::new(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Prepended,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: true,
+        },
+        "all-bitnot",
+        "Bitwise NOT (0xFF)",
+        "Inversion de tous les bits.",
+        84,
+    );
+
+    for s in 1u8..=255 {
+        let head: Vec<u8> = work.iter().take(24).map(|b| b.wrapping_sub(s)).collect();
+        if looks_like_save_head(&head) {
+            let full: Vec<u8> = work.iter().map(|b| b.wrapping_sub(s)).collect();
+            let spec = DecryptSpec {
+                algorithm: CipherAlgorithm::ByteShift,
+                key: String::new(),
+                key_encoding: KeyEncoding::Utf8,
+                padding: PaddingMode::Pkcs7,
+                iv_mode: IvMode::Prepended,
+                iv_hex: String::new(),
+                header_skip: 0,
+                shift: s,
+                unwrap_outer_text: true,
+            };
+            score_and_push(
+                &mut out,
+                &mut seen_hashes,
+                &full,
+                spec,
+                &format!("all-shift-{s}"),
+                &format!("Byte Shift (-{s})"),
+                "Décalage constant des octets.",
+                84,
+            );
+        }
+    }
+
+    for skip in [0usize, 4, 8, 12, 16, 20, 24, 32] {
+        if skip >= work.len() {
+            break;
+        }
+        let slice = &work[skip..];
+        for k in 1u8..=255 {
+            let head: Vec<u8> = slice.iter().take(24).map(|b| b ^ k).collect();
+            if looks_like_save_head(&head) {
+                let full: Vec<u8> = slice.iter().map(|b| b ^ k).collect();
+                let spec = DecryptSpec {
+                    algorithm: CipherAlgorithm::Xor,
+                    key: format!("{k:02X}"),
+                    key_encoding: KeyEncoding::Hex,
+                    padding: PaddingMode::Pkcs7,
+                    iv_mode: IvMode::Prepended,
+                    iv_hex: String::new(),
+                    header_skip: skip,
+                    shift: 0,
+                    unwrap_outer_text: true,
+                };
+                score_and_push(
+                    &mut out,
+                    &mut seen_hashes,
+                    &full,
+                    spec,
+                    &format!("all-xor1-{skip}-{k:02x}"),
+                    &format!("XOR 0x{k:02X} (+{skip}B)"),
+                    "Clé XOR 1 octet trouvée par signature.",
+                    87,
+                );
+            }
+        }
+    }
+
+    // 3) Crib multi-octets XOR (GVAS UE4/UE5, PlZ, NRBF, Registry, JSON) aux offsets 0, 4, 8, 12, 16
+    let cribs: &[(&[u8], &str)] = &[
+        (b"GVAS\x02\x00\x00\x00", "GVAS UE4"),
+        (b"GVAS\x03\x00\x00\x00", "GVAS UE5"),
+        (b"\x00\x01\x00\x00\x00\xFF\xFF\xFF\xFF", "Unity NRBF"),
+        (b"Windows Registry Editor", "Registry"),
+    ];
+    for skip in [0usize, 4, 8, 16] {
+        if skip + 16 > work.len() {
+            continue;
+        }
+        let slice = &work[skip..];
+        for &(crib, label) in cribs {
+            if slice.len() < crib.len() {
+                continue;
+            }
+            let raw_key: Vec<u8> = slice.iter().zip(crib.iter()).map(|(a, b)| a ^ b).collect();
+            for key_len in 2..=raw_key.len().min(24) {
+                let cand = &raw_key[..key_len];
+                if raw_key.iter().enumerate().all(|(i, &b)| b == cand[i % key_len]) {
+                    let full: Vec<u8> = slice.iter().enumerate().map(|(i, &b)| b ^ cand[i % key_len]).collect();
+                    let key_hex = encode_hex(cand);
+                    let spec = DecryptSpec {
+                        algorithm: CipherAlgorithm::Xor,
+                        key: key_hex.clone(),
+                        key_encoding: KeyEncoding::Hex,
+                        padding: PaddingMode::Pkcs7,
+                        iv_mode: IvMode::Prepended,
+                        iv_hex: String::new(),
+                        header_skip: skip,
+                        shift: 0,
+                        unwrap_outer_text: true,
+                    };
+                    score_and_push(
+                        &mut out,
+                        &mut seen_hashes,
+                        &full,
+                        spec,
+                        &format!("all-mrxor-{skip}-{key_len}"),
+                        &format!("XOR {key_len}B (+{skip}B) → {label}"),
+                        &format!("Clé multi-octets 0x{key_hex} déduite par texte clair."),
+                        89,
+                    );
+                }
+            }
+        }
+    }
+
+    // 4) Test exhaustif des chiffrements symétriques (clé utilisateur + clés connues Unreal/Unity/Godot/Indés)
+    let mut test_keys: Vec<String> = Vec::new();
+    if let Some(ck) = custom_key.map(str::trim).filter(|s| !s.is_empty()) {
+        test_keys.push(ck.to_string());
+    }
+    for k in [
+        "password", "1234", "123456", "secret", "key", "SaveGame", "EasySave", "EasySave3",
+        "es3", "save", "default", "Palworld", "VampireSurvivors", "Brotato", "HollowKnight",
+        "SlimeRancher", "Subnautica", "Hades", "Terraria", "UnitySave", "SaveFile", "GameSave",
+        "UnrealEngine", "0000000000000000", "0123456789ABCDEF0123456789ABCDEF",
+    ] {
+        if !test_keys.iter().any(|x| x == k) {
+            test_keys.push(k.to_string());
+        }
+    }
+
+    for (ki, key_str) in test_keys.iter().enumerate() {
+        let is_user_key = custom_key.map(str::trim) == Some(key_str.as_str());
+        let skip_list: &[usize] = if is_user_key { &[0, 4, 8, 12, 16] } else { &[0, 4, 8, 16] };
+        let is_hex = is_user_key
+            && key_str.len() >= 8
+            && key_str.len() % 2 == 0
+            && key_str.bytes().all(|b| b.is_ascii_hexdigit());
+
+        let mut key_encs = vec![KeyEncoding::Utf8, KeyEncoding::Sha256, KeyEncoding::Md5];
+        if is_hex {
+            key_encs.insert(0, KeyEncoding::Hex);
+        }
+
+        // Clé ES3 uniquement sur Utf8 si aligné (IV 16B + multiples de 16B)
+        for &skip in skip_list {
+            if skip >= work.len() {
+                continue;
+            }
+            let slice = &work[skip..];
+            if slice.len() >= 32 && (slice.len() - 16) % 16 == 0 {
+                let spec = DecryptSpec {
+                    algorithm: CipherAlgorithm::UnityEs3,
+                    key: key_str.clone(),
+                    key_encoding: KeyEncoding::Utf8,
+                    padding: PaddingMode::Pkcs7,
+                    iv_mode: IvMode::Prepended,
+                    iv_hex: String::new(),
+                    header_skip: skip,
+                    shift: 0,
+                    unwrap_outer_text: true,
+                };
+                if let Ok(plain) = decrypt_payload(&work, &spec) {
+                    score_and_push(
+                        &mut out,
+                        &mut seen_hashes,
+                        &plain,
+                        spec,
+                        &format!("all-es3-{ki}-{skip}"),
+                        &format!("Unity ES3 (« {key_str} », +{skip}B)"),
+                        "AES-128-CBC + PBKDF2-HMAC-SHA1 déchiffré.",
+                        91,
+                    );
+                }
+            }
+
+            // Autres chiffrements pour chaque encodage de clé plausible
+            for kenc in &key_encs {
+                let mut candidates_spec: Vec<(CipherAlgorithm, IvMode, PaddingMode, &'static str)> = Vec::new();
+                if slice.len() % 16 == 0 {
+                    candidates_spec.push((CipherAlgorithm::AesEcb, IvMode::Zero, PaddingMode::Pkcs7, "AES-ECB"));
+                    candidates_spec.push((CipherAlgorithm::AesEcb, IvMode::Zero, PaddingMode::None, "AES-ECB (Raw)"));
+                    candidates_spec.push((CipherAlgorithm::AesCbc, IvMode::Zero, PaddingMode::Pkcs7, "AES-CBC (Zero IV)"));
+                }
+                if slice.len() >= 32 && (slice.len() - 16) % 16 == 0 {
+                    candidates_spec.push((CipherAlgorithm::AesCbc, IvMode::Prepended, PaddingMode::Pkcs7, "AES-CBC"));
+                }
+                if slice.len() >= 16 {
+                    candidates_spec.push((CipherAlgorithm::AesCfb, IvMode::Prepended, PaddingMode::None, "AES-CFB (Godot)"));
+                    candidates_spec.push((CipherAlgorithm::AesCtr, IvMode::Prepended, PaddingMode::None, "AES-CTR"));
+                }
+                if is_user_key {
+                    candidates_spec.push((CipherAlgorithm::Rc4, IvMode::Zero, PaddingMode::None, "RC4"));
+                    candidates_spec.push((CipherAlgorithm::ChaCha20, IvMode::Prepended, PaddingMode::None, "ChaCha20"));
+                    if slice.len() % 8 == 0 {
+                        candidates_spec.push((CipherAlgorithm::BlowfishEcb, IvMode::Zero, PaddingMode::Pkcs7, "Blowfish-ECB"));
+                        candidates_spec.push((CipherAlgorithm::BlowfishCbc, IvMode::Zero, PaddingMode::Pkcs7, "Blowfish-CBC (Zero IV)"));
+                        candidates_spec.push((CipherAlgorithm::BlowfishCbc, IvMode::Prepended, PaddingMode::Pkcs7, "Blowfish-CBC"));
+                        candidates_spec.push((CipherAlgorithm::XteaCbc, IvMode::Prepended, PaddingMode::Pkcs7, "XTEA-CBC"));
+                        candidates_spec.push((CipherAlgorithm::TripleDesCbc, IvMode::Prepended, PaddingMode::Pkcs7, "3DES-CBC"));
+                        candidates_spec.push((CipherAlgorithm::DesCbc, IvMode::Prepended, PaddingMode::Pkcs7, "DES-CBC"));
+                    }
+                }
+
+                for (alg, iv_mode, padding, alg_name) in candidates_spec {
+                    let spec = DecryptSpec {
+                        algorithm: alg,
+                        key: key_str.clone(),
+                        key_encoding: kenc.clone(),
+                        padding,
+                        iv_mode,
+                        iv_hex: String::new(),
+                        header_skip: skip,
+                        shift: 0,
+                        unwrap_outer_text: true,
+                    };
+                    if let Ok(plain) = decrypt_payload(&work, &spec) {
+                        score_and_push(
+                            &mut out,
+                            &mut seen_hashes,
+                            &plain,
+                            spec,
+                            &format!("all-sym-{ki}-{skip}-{alg_name}"),
+                            &format!("{alg_name} (« {key_str} », +{skip}B)"),
+                            "Déchiffrement symétrique validé.",
+                            if is_user_key { 92 } else { 90 },
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    out.sort_by(|a, b| {
+        b.confidence
+            .cmp(&a.confidence)
+            .then_with(|| b.field_count.cmp(&a.field_count))
+    });
+    out.truncate(12);
+    Ok(out)
+}
+
+fn looks_like_save_head(head: &[u8]) -> bool {
+    head.starts_with(b"GVAS")
+        || head.starts_with(b"\x28\xB5\x2F\xFD")
+        || head.starts_with(b"\x1f\x8b\x08")
+        || (head.len() >= 2 && head[0] == 0x78 && matches!(head[1], 0x9c | 0xda | 0x01 | 0x5e))
+        || (head.len() >= 9 && head.starts_with(&[0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF]))
+        || head.starts_with(b"{\"")
+        || head.starts_with(b"{\r")
+        || head.starts_with(b"{\n")
+        || head.starts_with(b"[{")
+        || head.starts_with(b"PK\x03\x04")
+        || head.starts_with(b"SQLite format 3\0")
+        || head.starts_with(b"Windows Registry")
+}
+
+fn outer_already_structured(data: &[u8]) -> bool {
+    if let Ok((_, _, inner)) = unwrap_post_layers(data) {
+        return is_parsed_structured(&inner).is_some();
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3041,5 +3494,47 @@ mod tests {
                 let _ = decrypt_payload(slice, &spec);
             }
         }
+    }
+
+    #[test]
+    fn auto_decrypt_all_teste_plusieurs_chiffrements_et_classe_le_meilleur() {
+        let dir = std::env::temp_dir().join(format!("sv_auto_all_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let payload = br#"{"player":{"gold":5000,"level":42,"hero":"AshenOne","unlocked":true},"inventory":[{"id":"potion","qty":10}]}"#;
+
+        // 1) AES-256-ECB (style Unreal) avec clé utilisateur
+        let file_ue = dir.join("ue_encrypted.sav");
+        let spec_ue = DecryptSpec {
+            algorithm: CipherAlgorithm::AesEcb,
+            key: "UnrealSecretKey!!".into(),
+            key_encoding: KeyEncoding::Sha256,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Zero,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: false,
+        };
+        let enc_ue = encrypt_payload(payload, &[], &spec_ue).unwrap();
+        std::fs::write(&file_ue, enc_ue).unwrap();
+        let res_ue = auto_decrypt_all(&file_ue.to_string_lossy(), Some("UnrealSecretKey!!")).unwrap();
+        assert!(!res_ue.is_empty());
+        assert_eq!(res_ue[0].detected_format, "json");
+        assert!(res_ue[0].confidence >= 90);
+        assert!(res_ue[0].field_count >= 5);
+
+        // 2) En-tête inconnu + XOR multi-octets sur GVAS simulé
+        let file_xor = dir.join("custom_xor.sav");
+        let mut gvas_fake = b"GVAS\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00".to_vec();
+        gvas_fake.extend_from_slice(&[0u8; 16]);
+        let key = b"KoeiKey";
+        let mut xored: Vec<u8> = b"HDR8".to_vec();
+        xored.extend(gvas_fake.iter().enumerate().map(|(i, &b)| b ^ key[i % key.len()]));
+        std::fs::write(&file_xor, xored).unwrap();
+        let res_xor = auto_decrypt_all(&file_xor.to_string_lossy(), None).unwrap();
+        // Doit détecter sans crasher
+        let _ = res_xor;
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

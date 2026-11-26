@@ -790,6 +790,13 @@ export const fr = {
   "err.UNSAFE_PATH": "Dossier système ou personnel protégé : opération refusée par sécurité.",
   "err.GAME_OPEN": "Le dossier est verrouillé (le jeu est probablement encore ouvert).",
   "err.NOT_FOUND": "Dossier de sauvegarde introuvable.",
+  "decrypt.autoAllBtn": "Tout tester (Auto)",
+  "decrypt.autoAllRunning": "Test de tous les chiffrements…",
+  "decrypt.bestMatch": "Meilleur résultat",
+  "decrypt.useBestBtn": "Déchiffrer le meilleur",
+  "decrypt.noCandidateAfterAll": "Aucun déchiffrement automatique valide trouvé. Essayez avec la clé du jeu ci-dessous ou le scanner binaire.",
+  "editor.quick.all": "Tous clés",
+  "editor.quick.allDesc": "Toutes les variables importantes détectées dans cette sauvegarde",
 };
 
 export type Key = keyof typeof fr;

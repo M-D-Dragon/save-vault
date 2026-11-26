@@ -781,4 +781,11 @@ export const de: Dict = {
   "err.UNSAFE_PATH": "Geschützter System- oder Benutzerordner: Vorgang abgelehnt.",
   "err.GAME_OPEN": "Ordner gesperrt (Spiel läuft wahrscheinlich noch).",
   "err.NOT_FOUND": "Speicherordner nicht gefunden.",
+  "decrypt.autoAllBtn": "Alle testen (Auto)",
+  "decrypt.autoAllRunning": "Teste alle Verfahren…",
+  "decrypt.bestMatch": "Bester Treffer",
+  "decrypt.useBestBtn": "Besten entschlüsseln",
+  "decrypt.noCandidateAfterAll": "Keine gültige automatische Entschlüsselung gefunden. Schlüssel eingeben oder Scanner nutzen.",
+  "editor.quick.all": "Alle",
+  "editor.quick.allDesc": "Alle erkannten Hauptvariablen dieses Spielstands",
 };

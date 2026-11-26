@@ -60,13 +60,15 @@ const CONTAINERS: &[&str] = &[
 ];
 /// Dossiers système / applications / moteurs à ne jamais parcourir.
 const IGNORED: &[&str] = &[
-    "unity", "crashreports", "crashes", "crash reports", "temp", "tmp", "cache", "caches", "logs", "microsoft",
-    "nvidia", "nvidia corporation", "google", "mozilla", "adobe", "intel", "amd", "apple", "packages", "programs",
-    "npm", "node_modules", ".git", "discord", "slack", "spotify", "zoom", "onedrive", "jetbrains", "d3dscache",
-    "crashdumps", "windowspowershell", "powershell", "custom office templates", "outlook files",
-    "onenote notebooks", "sound recordings", "screenshots", "screenshot", "captures", "downloads", "desktop",
-    "pip", "python", "docker", "target", "dist", "build", "venv", "__pycache__", "unreal projects",
-    "isolatedstorage", "isolated storage", "user data", "chrome", "chromium", "chenxiang",
+    "unity", "crashreports", "crashes", "crash reports", "temp", "tmp", "cache", "cache2", "caches",
+    "gpucache", "code cache", "shadercache", "blob_storage", "crashpad", "ebwebview", "webview2", "dawncache",
+    "logs", "microsoft", "nvidia", "nvidia corporation", "google", "mozilla", "adobe", "intel", "amd", "apple",
+    "packages", "programs", "npm", "node_modules", ".git", "discord", "slack", "spotify", "zoom", "onedrive",
+    "jetbrains", "vscode", "cursor", "antigravity", "obs-studio", "telemetry", "d3dscache", "crashdumps",
+    "windowspowershell", "powershell", "custom office templates", "outlook files", "onenote notebooks",
+    "sound recordings", "screenshots", "screenshot", "captures", "downloads", "desktop", "pip", "python",
+    "docker", "target", "dist", "build", "venv", "__pycache__", "unreal projects", "isolatedstorage",
+    "isolated storage", "user data", "chrome", "chromium", "chenxiang",
 ];
 /// Éditeurs dont les sous-dossiers de Documents sont presque toujours des jeux (comparés sans espaces ni casse).
 const PUBLISHERS: &[&str] = &[
@@ -258,6 +260,7 @@ struct Stats {
     size: u64,
     modified: Option<u64>,
     editable: usize,
+    has_useful_content: bool,
     sample_files: Vec<PathBuf>,
 }
 
@@ -282,15 +285,16 @@ fn stats(path: &Path) -> Stats {
                 s.modified = Some(secs);
             }
         }
-        let ext = e
-            .path()
-            .extension()
-            .and_then(|x| x.to_str())
-            .map(|x| x.to_ascii_lowercase())
-            .unwrap_or_default();
-        let fname = e.file_name().to_string_lossy();
-        if EDITABLE_EXT.contains(&ext.as_str()) || (ext.is_empty() && crate::wgs::is_wgs_blob_name(&fname)) {
+        let fname = e.file_name().to_string_lossy().to_lowercase();
+        let (stem, ext) = split_name(&fname);
+        if EDITABLE_EXT.contains(&ext) || (ext.is_empty() && crate::wgs::is_wgs_blob_name(&fname)) {
             s.editable += 1;
+        }
+        if !s.has_useful_content {
+            let is_noise = NOT_SAVE_EXT.contains(&ext) && !is_save_or_stat_file(stem, ext);
+            if !is_noise && !CONFIG_EXT.contains(&ext) {
+                s.has_useful_content = true;
+            }
         }
         if s.sample_files.len() < 30 {
             s.sample_files.push(e.path().to_path_buf());
@@ -931,15 +935,23 @@ fn is_save_or_stat_file(stem: &str, ext: &str) -> bool {
 /// Ce dossier contient-il (directement) des fichiers de sauvegarde ?
 fn dir_has_evidence(dir: &Path, root: &Root) -> bool {
     let name = lower_name(dir);
+    let parent_name = dir.parent().map(lower_name).unwrap_or_default();
+    let is_unreal_savegames = name == "savegames" && parent_name == "saved";
     let Ok(rd) = fs::read_dir(dir) else { return false };
     let mut content = 0usize;
+    let mut has_child_dir = false;
     for e in rd.filter_map(|e| e.ok()).take(500) {
-        if !e.file_type().map(|t| t.is_file()).unwrap_or(false) {
+        let Ok(ft) = e.file_type() else { continue };
+        if ft.is_dir() {
+            has_child_dir = true;
+            continue;
+        }
+        if !ft.is_file() {
             continue;
         }
         let fname = e.file_name().to_string_lossy().to_lowercase();
         let (stem, ext) = split_name(&fname);
-        if SAVE_EXT.contains(&ext) || (root.weak_ok && WEAK_EXT.contains(&ext)) {
+        if SAVE_EXT.contains(&ext) || ((root.weak_ok || is_unreal_savegames) && WEAK_EXT.contains(&ext)) {
             return true;
         }
         let noise = NOT_SAVE_EXT.contains(&ext) && !is_save_or_stat_file(stem, ext);
@@ -949,6 +961,10 @@ fn dir_has_evidence(dir: &Path, root: &Root) -> bool {
         if !noise && !CONFIG_EXT.contains(&ext) {
             content += 1;
         }
+    }
+    // Dossier Unreal explicitement nommé Saved/SaveGames (même avec sous-dossiers de profil/SteamID ou fichiers sans extension)
+    if is_unreal_savegames && (content > 0 || (has_child_dir && has_content(dir, 3))) {
+        return true;
     }
     // Dossier nommé « SAVEDATA », « Saves »… ou ID de compte (Steam/Epic) contenant de vrais fichiers.
     content > 0 && (SAVE_DIR_NAMES.contains(&name.as_str()) || (!root.strict && is_account_id(&name)))
@@ -1111,7 +1127,7 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
                     continue;
                 }
                 let st = stats(&p);
-                if st.files > 0 && has_content(&p, 4) {
+                if st.files > 0 && st.has_useful_content {
                     claimed.push(p.clone());
                     for other_tpl in &g.paths {
                         for op in expand_all(other_tpl) {
@@ -1776,5 +1792,30 @@ mod tests {
             detect_launcher_full(&p, "UpGun", Some(1575870), None, None, None, None),
             "other"
         );
+    }
+
+    #[test]
+    fn unreal_saved_savegames_detecte_meme_avec_dat_ou_slot() {
+        let base = std::env::temp_dir().join(format!("sv_ue_detect_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let ue_saves = base.join("Local").join("MyUnrealGame").join("Saved").join("SaveGames");
+        let random_dat = base.join("Local").join("NotAGame").join("data.dat");
+        fs::create_dir_all(ue_saves.join("Slot1")).unwrap();
+        fs::write(ue_saves.join("Slot1").join("profile.dat"), b"unreal").unwrap();
+        fs::create_dir_all(random_dat.parent().unwrap()).unwrap();
+        fs::write(&random_dat, b"cache").unwrap();
+
+        let root = Root {
+            path: base.join("Local"),
+            label: "AppData Local",
+            max_depth: 4,
+            strict: true,
+            weak_ok: false,
+            publishers: false,
+        };
+        let found = detect_in_root(&root);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].name, "MyUnrealGame");
+        let _ = fs::remove_dir_all(&base);
     }
 }

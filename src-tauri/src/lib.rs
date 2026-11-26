@@ -321,15 +321,17 @@ async fn write_binary_values(path: String, edits: Vec<BinaryEdit>, dest: Option<
 #[tauri::command]
 async fn open_save_folder(path: String) -> Result<()> {
     blocking(move || {
-        let p = PathBuf::from(&path);
-        if !p.exists() {
-            return error::msg("Le dossier ou fichier de sauvegarde est introuvable.");
-        }
+        let p = PathBuf::from(&path)
+            .canonicalize()
+            .map_err(|_| AppError::Msg("Le dossier ou fichier de sauvegarde est introuvable.".into()))?;
         let dir = if p.is_file() {
             p.parent().map(|d| d.to_path_buf()).unwrap_or(p)
         } else {
             p
         };
+        if !dir.is_dir() || editor::is_system_path(&dir) {
+            return crate::error::coded("UNSAFE_PATH", "Ouverture refusée sur cet emplacement.");
+        }
         #[cfg(target_os = "windows")]
         {
             let clean = dir
@@ -359,6 +361,11 @@ async fn open_save_folder(path: String) -> Result<()> {
         Ok(())
     })
     .await
+}
+
+#[tauri::command]
+async fn auto_decrypt_all(path: String, custom_key: Option<String>) -> Result<Vec<crypto::AutoCandidate>> {
+    blocking(move || crypto::auto_decrypt_all(&path, custom_key.as_deref())).await
 }
 
 #[tauri::command]
@@ -469,14 +476,34 @@ async fn install_external_save(
 #[tauri::command]
 async fn open_media_external(path: String) -> Result<()> {
     blocking(move || {
-        let p = PathBuf::from(&path);
-        if !p.is_file() {
-            return error::msg("Fichier média introuvable.");
+        const MEDIA_EXT: &[&str] = &[
+            "png", "jpg", "jpeg", "gif", "bmp", "webp", "avif",
+            "mp4", "webm", "mkv", "avi", "mov", "m4v", "wmv",
+        ];
+        let p = PathBuf::from(&path)
+            .canonicalize()
+            .map_err(|_| AppError::Msg("Fichier média introuvable.".into()))?;
+        if !p.is_file() || editor::is_system_path(&p) {
+            return crate::error::coded("UNSAFE_PATH", "Fichier média refusé.");
+        }
+        let ext = p
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_lowercase())
+            .unwrap_or_default();
+        if !MEDIA_EXT.contains(&ext.as_str()) {
+            return crate::error::coded("UNSAFE_PATH", "Seuls les fichiers image et vidéo peuvent être ouverts.");
         }
         #[cfg(target_os = "windows")]
         {
-            std::process::Command::new("cmd")
-                .args(["/C", "start", "", &p.to_string_lossy()])
+            // Appelle directement explorer.exe sans cmd /C pour éviter toute interprétation shell du nom de fichier.
+            let clean = p
+                .to_string_lossy()
+                .replace('/', "\\")
+                .trim_start_matches(r"\\?\")
+                .to_string();
+            std::process::Command::new("explorer")
+                .arg(&clean)
                 .spawn()
                 .map_err(|e| AppError::Msg(format!("Impossible d'ouvrir le média : {e}")))?;
         }
@@ -586,6 +613,7 @@ pub fn run() {
             edit_save_code,
             encode_save_code,
             analyze_save_encryption,
+            auto_decrypt_all,
             crack_xor_with_crib,
             decrypt_save_preview,
             write_decrypted_save_file,

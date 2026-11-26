@@ -434,6 +434,7 @@ const demo: Record<string, unknown> = {
   write_decrypted_save_file: null,
   write_raw_decrypted_save_file: null,
   crack_xor_with_crib: [],
+  auto_decrypt_all: [],
   toggle_pin_backup: true,
   open_media_external: null,
   diff_binary_with_backup: {
@@ -702,6 +703,8 @@ export const restoreGlobalBackup = (archivePath: string, selectedGameIds: string
 
 export const analyzeSaveEncryption = (path: string) =>
   call<EncryptionAnalysis>("analyze_save_encryption", { path });
+export const autoDecryptAll = (path: string, customKey?: string) =>
+  call<AutoCandidate[]>("auto_decrypt_all", { path, customKey: customKey ?? null });
 export const crackXorWithCrib = (path: string, crib: string, headerSkip: number) =>
   call<AutoCandidate[]>("crack_xor_with_crib", { path, crib, headerSkip });
 export const decryptSavePreview = (path: string, spec: DecryptSpec) =>

@@ -781,4 +781,11 @@ export const ja: Dict = {
   "err.UNSAFE_PATH": "システムまたは保護フォルダのため安全上拒否されました。",
   "err.GAME_OPEN": "フォルダがロックされています（ゲーム実行中の可能性）。",
   "err.NOT_FOUND": "セーブフォルダが見つかりません。",
+  "decrypt.autoAllBtn": "全方式を一括試行 (Auto)",
+  "decrypt.autoAllRunning": "全暗号方式をテスト中…",
+  "decrypt.bestMatch": "最適候補",
+  "decrypt.useBestBtn": "最良結果で復号",
+  "decrypt.noCandidateAfterAll": "有効な自動復号が見つかりませんでした。キーを入力するか値スキャナーをお試しください。",
+  "editor.quick.all": "すべて",
+  "editor.quick.allDesc": "このセーブから検出されたすべての主要変数",
 };

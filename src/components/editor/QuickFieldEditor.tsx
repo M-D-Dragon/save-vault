@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Coins,
   GraduationCap,
   Swords,
   Package,
   Flag,
+  LayoutGrid,
   Sparkles,
   Zap,
   RotateCcw,
@@ -20,38 +21,53 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { NumberInput } from "@/components/editor/FieldRow";
 
-export type QuickCategory = "money" | "level" | "stats" | "items" | "flags";
+export type QuickCategory = "all" | "money" | "level" | "stats" | "items" | "flags";
+type BucketCategory = Exclude<QuickCategory, "all">;
 
-const MONEY_REGEX = /gold|money|cash|coin|credit|argent|gem|souls|caps|currency|fund|rupee|\bor\b|wealth|token|diamond/i;
-const LEVEL_REGEX = /level|lvl|niveau|exp\b|xp\b|skill|rank|ap\b|sp\b|grade|talent|mastery|chapter|chapitre|stage|world|monde|puzzle|room|checkpoint|stars|score|step|inversion/i;
-const STATS_REGEX = /\bhp\b|\bmp\b|\bsp\b|health|stamina|mana|attack|\batk\b|defense|\bdef\b|strength|\bstr\b|agility|\bagi\b|vitality|\bvit\b|dexterity|\bdex\b|intelligence|\bint\b|wisdom|luck|\bluk\b|vie|magie|force|speed|armor|shield|power/i;
-const ITEMS_REGEX = /item|inventory|inv|bag|material|resource|potion|qty|quantity|amount|weapon|equip|consumable|stock|slot/i;
-const FLAGS_REGEX = /switch|flag|unlock|achievement|clear|complete|discovered|enabled|active|interrupteur|debloque|unlocked|quest|mission|trophy|solved|beaten|finish|done|won|passed/i;
+const MONEY_REGEX =
+  /gold|money|cash|coin|credit|argent|gem|souls|caps|currency|fund|rupee|\bor\b|wealth|token|diamond|bucks|scrap|shard|orb|essence|crystal|mana_?stone|pearl|ticket|balance|bank|wallet|treasure|loot|bounty|metal|wood|stone|fuel|ore|energy|munny|gil|zenny|\bzen\b|beli|gald|rings|studs|bolts|chips|salvage|ether|relic|honor|renown|silver|copper|platinum|emerald|ruby/i;
+const LEVEL_REGEX =
+  /level|lvl|niveau|exp\b|xp\b|skill|rank|ap\b|sp\b|grade|talent|mastery|chapter|chapitre|stage|world|monde|puzzle|room|checkpoint|stars?|score|step|inversion|tier|wave|round|floor|zone|area|biome|episode|mission|act\b|difficulty|prestige|rebirth|ascension|proficiency|progress|percent|completion|play_?time|time_?played|duration|kills?|deaths?|wins?|streak|combo|best_?score|high_?score|record|reputation|fame/i;
+const STATS_REGEX =
+  /\bhp\b|\bmp\b|\bsp\b|health|stamina|mana|attack|\batk\b|defense|\bdef\b|strength|\bstr\b|agility|\bagi\b|vitality|\bvit\b|dexterity|\bdex\b|intelligence|\bint\b|wisdom|luck|\bluk\b|vie|magie|force|speed|spd|armor|armour|shield|power|max_?hp|cur_?hp|current_?hp|guard|poise|crit|critical|damage|dmg|dps|ammo|clip|mag|magazine|reload|cooldown|range|move_?speed|jump|weight|carry|hunger|thirst|sanity|oxygen|\bo2\b|battery|heat|regen|dodge|evasion|resistance|\bres\b|absorb|spirit|aura|endurance|charisma/i;
+const ITEMS_REGEX =
+  /item|inventory|inv\b|bag|material|resource|potion|qty|quantity|amount|weapon|equip|consumable|stock|slot|gun|rifle|pistol|helmet|accessory|card|deck|perk|ability|spell|rune|charm|artifact|badge|blueprint|recipe|craft|upgrade|mod|medkit|elixir|buff|loadout|skin|cosmetic|count|owned|collected|max_?count|capacity/i;
+const FLAGS_REGEX =
+  /switch|flag|unlock|achievement|clear|complete|discovered|enabled?|active|interrupteur|debloque|unlocked|quest|mission|trophy|solved|beaten|finish|done|won|passed|visited|obtained|acquired|tutorial|tut_|defeated|owned|equipped|shown|seen|claimed|purchased|bought|is_?[A-Z]|has_?[A-Z]|can_?[A-Z]|^b[A-Z]/;
+
+/** Normalise un identifiant Unreal/Unity (`bIsUnlocked`, `m_Gold`, `Player_HP`) pour augmenter le taux de correspondance. */
+function normalizePropName(raw: string): string {
+  let s = raw.replace(/^m_/, "");
+  if (/^b[A-Z]/.test(s)) s = s.slice(1);
+  return s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/_/g, " ");
+}
 
 const keyOf = (path: string[]) => JSON.stringify(path);
 
-export function classifyField(f: Field): QuickCategory | null {
-  const last = (f.path[f.path.length - 1] ?? "").toLowerCase();
-  const full = f.path.join(".").toLowerCase();
+export function classifyField(f: Field): BucketCategory | null {
+  const rawLast = f.path[f.path.length - 1] ?? "";
+  const normLast = normalizePropName(rawLast);
+  const normFull = f.path.map(normalizePropName).join(" ");
 
   if (f.kind === "boolean") {
-    if (FLAGS_REGEX.test(last) || FLAGS_REGEX.test(full)) return "flags";
+    if (STATS_REGEX.test(rawLast) && !FLAGS_REGEX.test(rawLast)) return "flags";
     return "flags";
   }
 
   if (f.kind === "string") {
-    const s = String(f.value).toLowerCase();
+    const s = String(f.value).trim().toLowerCase();
     if (s === "true" || s === "false") {
       return "flags";
     }
+    return null;
   }
 
   if (f.kind === "number") {
-    if (MONEY_REGEX.test(last) || MONEY_REGEX.test(full)) return "money";
-    if (LEVEL_REGEX.test(last) || LEVEL_REGEX.test(full)) return "level";
-    if (STATS_REGEX.test(last) || STATS_REGEX.test(full)) return "stats";
-    if (ITEMS_REGEX.test(last) || ITEMS_REGEX.test(full)) return "items";
-    if (FLAGS_REGEX.test(last) || FLAGS_REGEX.test(full)) return "flags";
+    if (MONEY_REGEX.test(rawLast) || MONEY_REGEX.test(normLast) || MONEY_REGEX.test(normFull)) return "money";
+    if (LEVEL_REGEX.test(rawLast) || LEVEL_REGEX.test(normLast) || LEVEL_REGEX.test(normFull)) return "level";
+    if (STATS_REGEX.test(rawLast) || STATS_REGEX.test(normLast) || STATS_REGEX.test(normFull)) return "stats";
+    if (ITEMS_REGEX.test(rawLast) || ITEMS_REGEX.test(normLast) || ITEMS_REGEX.test(normFull)) return "items";
+    if (FLAGS_REGEX.test(rawLast) || FLAGS_REGEX.test(normFull)) return "flags";
   }
 
   return null;
@@ -65,6 +81,14 @@ interface QuickFieldEditorProps {
   onSwitchToFields?: () => void;
 }
 
+function pickInitialCategory(map: Record<BucketCategory, Field[]>): QuickCategory {
+  const total = map.money.length + map.level.length + map.stats.length + map.items.length + map.flags.length;
+  if (total === 0) return "money";
+  // Si les champs sont peu nombreux ou que Money est vide (cas typique Unreal/Action), afficher "Tous" directement.
+  if (map.money.length === 0 || total <= 12) return "all";
+  return "money";
+}
+
 export function QuickFieldEditor({
   fields,
   edits,
@@ -73,11 +97,9 @@ export function QuickFieldEditor({
   onSwitchToFields,
 }: QuickFieldEditorProps) {
   const { t } = useI18n();
-  const [activeCategory, setActiveCategory] = useState<QuickCategory>("money");
-  const [categorySearch, setCategorySearch] = useState("");
 
   const categorized = useMemo(() => {
-    const map: Record<QuickCategory, Field[]> = {
+    const map: Record<BucketCategory, Field[]> = {
       money: [],
       level: [],
       stats: [],
@@ -95,7 +117,29 @@ export function QuickFieldEditor({
     return map;
   }, [fields]);
 
-  const totalQuickFields = Object.values(categorized).reduce((acc, curr) => acc + curr.length, 0);
+  const [activeCategory, setActiveCategory] = useState<QuickCategory>(() => pickInitialCategory(categorized));
+  const [categorySearch, setCategorySearch] = useState("");
+
+  useEffect(() => {
+    setActiveCategory((prev) => {
+      if (prev === "all") return "all";
+      if ((categorized[prev]?.length ?? 0) > 0) return prev;
+      return pickInitialCategory(categorized);
+    });
+  }, [categorized]);
+
+  const allQuickFields = useMemo(
+    () => [
+      ...categorized.money,
+      ...categorized.level,
+      ...categorized.stats,
+      ...categorized.items,
+      ...categorized.flags,
+    ],
+    [categorized],
+  );
+
+  const totalQuickFields = allQuickFields.length;
 
   if (totalQuickFields === 0) {
     return (
@@ -129,6 +173,15 @@ export function QuickFieldEditor({
     border: string;
     description: string;
   }[] = [
+    {
+      id: "all",
+      label: t("editor.quick.all"),
+      icon: LayoutGrid,
+      color: "text-accent-soft",
+      bg: "bg-accent/10",
+      border: "border-accent/30",
+      description: t("editor.quick.allDesc"),
+    },
     {
       id: "money",
       label: t("editor.quick.money"),
@@ -176,7 +229,7 @@ export function QuickFieldEditor({
     },
   ];
 
-  const currentCategoryFields = categorized[activeCategory] || [];
+  const currentCategoryFields = activeCategory === "all" ? allQuickFields : categorized[activeCategory] || [];
   const filteredCategoryFields = useMemo(() => {
     const q = categorySearch.trim().toLowerCase();
     if (!q) return currentCategoryFields;
@@ -243,14 +296,15 @@ export function QuickFieldEditor({
       </div>
 
       {/* Sélecteur de catégorie (Pills horizontaux) */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {categoriesConfig.map((c) => {
           const Icon = c.icon;
-          const count = categorized[c.id].length;
+          const bucketList = c.id === "all" ? allQuickFields : categorized[c.id];
+          const count = bucketList.length;
           const isActive = activeCategory === c.id;
 
           // Nombre de champs modifiés dans cette catégorie
-          const modifiedCount = categorized[c.id].filter((f) => {
+          const modifiedCount = bucketList.filter((f) => {
             const k = keyOf(f.path);
             return k in edits && edits[k] !== f.value;
           }).length;
@@ -263,7 +317,7 @@ export function QuickFieldEditor({
                 setCategorySearch("");
               }}
               className={cn(
-                "group relative flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition-all",
+                "group relative flex flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition-all cursor-pointer",
                 isActive
                   ? cn(c.border, c.bg, "shadow-sm ring-1 ring-accent/30")
                   : "border-ink/10 bg-well/40 hover:bg-well/80 hover:border-ink/20"
@@ -288,7 +342,7 @@ export function QuickFieldEditor({
                   {count}
                 </span>
               </div>
-              <span className="font-medium text-xs text-fg">{c.label}</span>
+              <span className="font-medium text-xs text-fg truncate w-full">{c.label}</span>
               {modifiedCount > 0 && (
                 <span className="text-[10px] font-semibold text-accent-soft">
                   {t("editor.quick.modifiedPill", { count: modifiedCount })}
@@ -546,7 +600,7 @@ export function QuickFieldEditor({
                         >
                           +
                         </button>
-                        {activeCategory === "money" && (
+                        {(activeCategory === "money" || classifyField(f) === "money") && (
                           <button
                             type="button"
                             onClick={() => onEdit(f.path, (Number(currentValue) || 0) + 10_000)}
@@ -556,7 +610,7 @@ export function QuickFieldEditor({
                             +10k
                           </button>
                         )}
-                        {activeCategory === "items" && (
+                        {(activeCategory === "items" || classifyField(f) === "items") && (
                           <button
                             type="button"
                             onClick={() => onEdit(f.path, 99)}

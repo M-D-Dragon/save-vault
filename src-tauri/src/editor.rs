@@ -117,7 +117,7 @@ pub fn allow_path(path: &str) -> Result<()> {
     Ok(())
 }
 
-fn is_system_path(p: &Path) -> bool {
+pub(crate) fn is_system_path(p: &Path) -> bool {
     let s = p.to_string_lossy().to_ascii_lowercase().replace('\\', "/");
     let s = s.trim_start_matches("//?/");
     // Dossiers de Windows / programmes / système Unix : jamais une sauvegarde de joueur.

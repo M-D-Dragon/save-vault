@@ -61,6 +61,8 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
   const [cribBusy, setCribBusy] = useState(false);
   const [cribCandidates, setCribCandidates] = useState<api.AutoCandidate[]>([]);
   const [profileName, setProfileName] = useState("");
+  const [autoAllBusy, setAutoAllBusy] = useState(false);
+  const [autoAllCandidates, setAutoAllCandidates] = useState<api.AutoCandidate[]>([]);
 
   const savedSpecs = Object.entries(settings.savedCryptoSpecs ?? {});
   const keychainKey = profileName.trim() || (gameId ? `${gameId}:${fileName}` : fileName);
@@ -69,6 +71,7 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
     setAnalyzing(true);
     setErrorText(null);
     setCribCandidates([]);
+    setAutoAllCandidates([]);
     try {
       const res = await api.analyzeSaveEncryption(path);
       setAnalysis(res);
@@ -79,6 +82,26 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
       setAnalyzing(false);
     }
   }, []);
+
+  const handleAutoDecryptAll = async () => {
+    if (!filePath) return;
+    setAutoAllBusy(true);
+    setErrorText(null);
+    try {
+      const found = await api.autoDecryptAll(filePath, spec.key.trim() || undefined);
+      setAutoAllCandidates(found);
+      if (found.length === 0) {
+        toast.info(t("decrypt.noCandidateAfterAll"));
+      } else {
+        setSpec(found[0].spec);
+        toast.success(t("decrypt.autoFound", { count: found.length }));
+      }
+    } catch (e) {
+      setErrorText(errMsg(e));
+    } finally {
+      setAutoAllBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (open && filePath) {
@@ -196,7 +219,14 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
   const needsPadding = ["aesEcb", "aesCbc", "xteaCbc", "desCbc", "tripleDesCbc", "blowfishEcb", "blowfishCbc"].includes(spec.algorithm);
 
   const entropyPct = analysis ? Math.min(100, Math.round((analysis.entropy / 8) * 100)) : 0;
-  const allCandidates = [...(analysis?.candidates ?? []), ...cribCandidates];
+  const mergedMap = new Map<string, api.AutoCandidate>();
+  for (const c of [...autoAllCandidates, ...(analysis?.candidates ?? []), ...cribCandidates]) {
+    const existing = mergedMap.get(c.id);
+    if (!existing || c.confidence > existing.confidence) mergedMap.set(c.id, c);
+  }
+  const allCandidates = [...mergedMap.values()].sort(
+    (a, b) => b.confidence - a.confidence || b.fieldCount - a.fieldCount,
+  );
   const isProprietaryStream =
     !!analysis && analysis.entropy >= 7.6 && !analysis.aesBlockAligned && !analysis.aesMinusIvAligned && allCandidates.length === 0;
 
@@ -217,10 +247,22 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
               <span>{t("decrypt.diagTitle")}</span>
             </div>
             {filePath && (
-              <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" disabled={analyzing} onClick={() => void runAnalysis(filePath)}>
-                <RefreshCw size={12} className={analyzing ? "animate-spin" : ""} />
-                {t("decrypt.reanalyze")}
-              </Button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="h-7 text-xs gap-1.5"
+                  disabled={autoAllBusy || analyzing}
+                  onClick={() => void handleAutoDecryptAll()}
+                >
+                  <Wand2 size={12} className={autoAllBusy ? "animate-spin" : ""} />
+                  {autoAllBusy ? t("decrypt.autoAllRunning") : t("decrypt.autoAllBtn")}
+                </Button>
+                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" disabled={analyzing || autoAllBusy} onClick={() => void runAnalysis(filePath)}>
+                  <RefreshCw size={12} className={analyzing ? "animate-spin" : ""} />
+                  {t("decrypt.reanalyze")}
+                </Button>
+              </div>
             )}
           </div>
 
@@ -291,18 +333,38 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
         {/* Auto-cracked candidates */}
         {allCandidates.length > 0 && (
           <div className="rounded-2xl border border-accent/35 bg-accent/10 p-3.5 space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-accent-soft">
-              <Wand2 size={14} />
-              <span>{t("decrypt.autoFound", { count: allCandidates.length })}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-accent-soft">
+              <span className="flex items-center gap-2">
+                <Wand2 size={14} />
+                <span>{t("decrypt.autoFound", { count: allCandidates.length })}</span>
+              </span>
+              <Button
+                variant="primary"
+                size="sm"
+                className="h-7 text-xs gap-1.5"
+                disabled={testing}
+                onClick={() => void handleUseCandidate(allCandidates[0])}
+              >
+                <Sparkles size={12} />
+                {t("decrypt.useBestBtn")} ({allCandidates[0].confidence}%)
+              </Button>
             </div>
             <div className="space-y-2">
-              {allCandidates.map((c) => (
+              {allCandidates.map((c, idx) => (
                 <div
                   key={c.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/25 bg-surface/80 px-3 py-2.5"
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-surface/80 px-3 py-2.5",
+                    idx === 0 ? "border-accent/50 ring-1 ring-accent/25" : "border-accent/25",
+                  )}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
+                      {idx === 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-bold text-emerald-500">
+                          ★ {t("decrypt.bestMatch")}
+                        </span>
+                      )}
                       <span className="text-sm font-semibold text-fg">{c.title}</span>
                       <span className="rounded-md bg-accent/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent-soft">
                         {c.detectedFormat}
@@ -313,7 +375,7 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
                     </div>
                     <p className="text-xs text-fg-muted mt-0.5">{c.detail}</p>
                   </div>
-                  <Button variant="primary" size="sm" disabled={testing} onClick={() => void handleUseCandidate(c)}>
+                  <Button variant={idx === 0 ? "primary" : "glass"} size="sm" disabled={testing} onClick={() => void handleUseCandidate(c)}>
                     <Unlock size={14} />
                     {t("decrypt.unlockAndEdit")}
                   </Button>

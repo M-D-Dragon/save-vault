@@ -781,4 +781,11 @@ export const zh: Dict = {
   "err.UNSAFE_PATH": "受保护的系统或个人目录：出于安全已拒绝操作。",
   "err.GAME_OPEN": "存档目录被锁定（游戏可能仍在运行）。",
   "err.NOT_FOUND": "未找到存档文件夹。",
+  "decrypt.autoAllBtn": "一键全算法破解 (Auto)",
+  "decrypt.autoAllRunning": "正在测试全部解密算法…",
+  "decrypt.bestMatch": "最佳匹配",
+  "decrypt.useBestBtn": "应用最佳方案解密",
+  "decrypt.noCandidateAfterAll": "未找到有效的自动解密方案，请在下方输入密钥或使用数值扫描器。",
+  "editor.quick.all": "全部关键项",
+  "editor.quick.allDesc": "此存档中识别到的全部核心玩法变量",
 };

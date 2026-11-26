@@ -792,4 +792,11 @@ export const en: Dict = {
   "err.UNSAFE_PATH": "Protected system or user folder: operation refused for safety.",
   "err.GAME_OPEN": "Save folder is locked (the game is probably still running).",
   "err.NOT_FOUND": "Save folder not found.",
+  "decrypt.autoAllBtn": "Try All Ciphers (Auto)",
+  "decrypt.autoAllRunning": "Testing all ciphers…",
+  "decrypt.bestMatch": "Best Match",
+  "decrypt.useBestBtn": "Decrypt Best",
+  "decrypt.noCandidateAfterAll": "No valid automatic decryption found. Try entering the game's key below or use the binary scanner.",
+  "editor.quick.all": "All Detected",
+  "editor.quick.allDesc": "All key gameplay variables detected across this save",
 };
