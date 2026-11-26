@@ -418,6 +418,10 @@ export const ja: Dict = {
   "editor.engine.reg": "Windows レジストリ (.reg)",
   "editor.engine.dat1": "Insomniac DAT1 (Spider-Man)",
   "editor.engine.msgpack": "MessagePack",
+  "editor.engine.bethesda": "Fallout / Bethesda (.fos / .ess)",
+  "editor.engine.bnd4": "FromSoftware BND4 (Elden Ring / Dark Souls)",
+  "editor.engine.nbt": "Minecraft (NBT)",
+  "editor.engine.redengine": "CD Projekt RED (Witcher 3 / Cyberpunk)",
   "editor.engine.binary": "バイナリ",
 
   "launcher.steam": "Steam",

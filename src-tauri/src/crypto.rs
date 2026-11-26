@@ -461,6 +461,173 @@ fn pkcs7_unpad(data: &[u8]) -> Result<Vec<u8>> {
     Ok(data[..data.len() - pad].to_vec())
 }
 
+// Clé et IV connus de Fallout Shelter (.sav = Base64(AES-256-CBC(JSON)))
+const FALLOUT_SHELTER_KEY: [u8; 32] = [
+    0xA7, 0xCA, 0x9F, 0x33, 0x66, 0xD8, 0x92, 0xC2,
+    0xF0, 0xBE, 0xF4, 0x17, 0x34, 0x1C, 0xA9, 0x71,
+    0xB6, 0x9A, 0xE9, 0xF7, 0xBA, 0xCC, 0xCF, 0xFC,
+    0xF4, 0x3C, 0x62, 0xD1, 0xD7, 0xD0, 0x21, 0xF9,
+];
+const FALLOUT_SHELTER_IV: [u8; 16] = *b"tu89geji340t89u2";
+
+/// Déchiffre un bloc binaire Fallout Shelter (AES-256-CBC + PKCS#7) si le résultat est un objet/tableau JSON valide.
+pub(crate) fn decrypt_fallout_shelter(cipher: &[u8]) -> Option<Vec<u8>> {
+    if cipher.len() < 16 || cipher.len() % 16 != 0 {
+        return None;
+    }
+    let ctx = Aes::new(&FALLOUT_SHELTER_KEY).ok()?;
+    let mut prev = FALLOUT_SHELTER_IV;
+    let mut plain = Vec::with_capacity(cipher.len());
+    for blk in cipher.chunks_exact(16) {
+        let mut block = [0u8; 16];
+        block.copy_from_slice(blk);
+        let dec = ctx.decrypt_block(&block);
+        for i in 0..16 {
+            plain.push(dec[i] ^ prev[i]);
+        }
+        prev = block;
+    }
+    let unpadded = pkcs7_unpad(&plain).ok()?;
+    let text = std::str::from_utf8(&unpadded).ok()?.trim_start();
+    if !(text.starts_with('{') || text.starts_with('[')) {
+        return None;
+    }
+    serde_json::from_str::<serde_json::Value>(text).ok()?;
+    Some(unpadded)
+}
+
+/// Chiffre un JSON Fallout Shelter en AES-256-CBC + PKCS#7.
+pub(crate) fn encrypt_fallout_shelter(plain: &[u8]) -> Result<Vec<u8>> {
+    let ctx = Aes::new(&FALLOUT_SHELTER_KEY)?;
+    let padded = pkcs7_pad(plain);
+    let mut prev = FALLOUT_SHELTER_IV;
+    let mut out = Vec::with_capacity(padded.len());
+    for blk in padded.chunks_exact(16) {
+        let mut xored = [0u8; 16];
+        for i in 0..16 {
+            xored[i] = blk[i] ^ prev[i];
+        }
+        let enc = ctx.encrypt_block(&xored);
+        out.extend_from_slice(&enc);
+        prev = enc;
+    }
+    Ok(out)
+}
+
+// Clé AES-256-ECB connue de Hollow Knight / Silksong (`user*.dat`)
+const HK_KEY: &[u8; 32] = b"UKu52ePUBwetZ9wNX88o54dnfKRu0T1l";
+const HK_NRBF_HEADER: [u8; 22] = [
+    0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF,
+    0xFF, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x06, 0x01, 0x00, 0x00, 0x00,
+];
+
+pub(crate) fn decrypt_hollow_knight_aes(cipher: &[u8]) -> Option<Vec<u8>> {
+    if cipher.len() < 16 || cipher.len() % 16 != 0 {
+        return None;
+    }
+    let ctx = Aes::new(HK_KEY).ok()?;
+    let mut plain = Vec::with_capacity(cipher.len());
+    for blk in cipher.chunks_exact(16) {
+        let mut block = [0u8; 16];
+        block.copy_from_slice(blk);
+        plain.extend_from_slice(&ctx.decrypt_block(&block));
+    }
+    let unpadded = pkcs7_unpad(&plain).ok()?;
+    let text = std::str::from_utf8(&unpadded).ok()?.trim_start();
+    if !(text.starts_with('{') || text.starts_with('[')) {
+        return None;
+    }
+    serde_json::from_str::<serde_json::Value>(text).ok()?;
+    Some(unpadded)
+}
+
+pub(crate) fn encrypt_hollow_knight_aes(plain: &[u8]) -> Result<Vec<u8>> {
+    let ctx = Aes::new(HK_KEY)?;
+    let padded = pkcs7_pad(plain);
+    let mut out = Vec::with_capacity(padded.len());
+    for blk in padded.chunks_exact(16) {
+        let mut block = [0u8; 16];
+        block.copy_from_slice(blk);
+        out.extend_from_slice(&ctx.encrypt_block(&block));
+    }
+    Ok(out)
+}
+
+/// Déballe un fichier Hollow Knight PC (`user1.dat` = en-tête C# BinaryFormatter + LEB128 + Base64 + AES-256-ECB).
+pub(crate) fn try_unwrap_hollow_knight(raw: &[u8]) -> Option<Vec<u8>> {
+    if raw.len() < HK_NRBF_HEADER.len() + 20 || !raw.starts_with(&HK_NRBF_HEADER) {
+        return None;
+    }
+    let mut pos = HK_NRBF_HEADER.len();
+    let mut slen = 0usize;
+    let mut shift = 0u32;
+    loop {
+        let b = *raw.get(pos)?;
+        pos += 1;
+        slen |= ((b & 0x7F) as usize) << shift;
+        if b & 0x80 == 0 {
+            break;
+        }
+        shift += 7;
+        if shift > 28 {
+            return None;
+        }
+    }
+    if slen == 0 || pos + slen + 1 > raw.len() || raw[pos + slen] != 0x0B {
+        return None;
+    }
+    let b64_str = std::str::from_utf8(&raw[pos..pos + slen]).ok()?.trim();
+    let cipher = STANDARD.decode(b64_str).ok()?;
+    decrypt_hollow_knight_aes(&cipher)
+}
+
+/// Ré-emballe un JSON Hollow Knight au format `user*.dat` d'origine.
+pub(crate) fn wrap_hollow_knight(plain: &[u8]) -> Result<Vec<u8>> {
+    let cipher = encrypt_hollow_knight_aes(plain)?;
+    let b64 = STANDARD.encode(&cipher);
+    let mut out = Vec::with_capacity(HK_NRBF_HEADER.len() + 6 + b64.len());
+    out.extend_from_slice(&HK_NRBF_HEADER);
+    let mut n = b64.len();
+    while n >= 0x80 {
+        out.push(((n & 0x7F) as u8) | 0x80);
+        n >>= 7;
+    }
+    out.push(n as u8);
+    out.extend_from_slice(b64.as_bytes());
+    out.push(0x0B);
+    Ok(out)
+}
+
+/// Clé/IV AES-128-CBC UTF-16LE de Terraria (`.plr`) : `"h3y_gUyZ"`.
+const TERRARIA_KEY_IV: [u8; 16] = [
+    b'h', 0, b'3', 0, b'y', 0, b'_', 0, b'g', 0, b'U', 0, b'y', 0, b'Z', 0,
+];
+
+pub(crate) fn decrypt_terraria_plr(cipher: &[u8]) -> Option<Vec<u8>> {
+    if cipher.len() < 32 || cipher.len() % 16 != 0 {
+        return None;
+    }
+    let ctx = Aes::new(&TERRARIA_KEY_IV).ok()?;
+    let mut prev = TERRARIA_KEY_IV;
+    let mut plain = Vec::with_capacity(cipher.len());
+    for blk in cipher.chunks_exact(16) {
+        let mut block = [0u8; 16];
+        block.copy_from_slice(blk);
+        let dec = ctx.decrypt_block(&block);
+        for i in 0..16 {
+            plain.push(dec[i] ^ prev[i]);
+        }
+        prev = block;
+    }
+    let unpadded = pkcs7_unpad(&plain).ok()?;
+    if unpadded.len() >= 12 && &unpadded[4..11] == b"relogic" {
+        Some(unpadded)
+    } else {
+        None
+    }
+}
+
 fn zero_pad(data: &[u8]) -> Vec<u8> {
     let rem = data.len() % 16;
     if rem == 0 && !data.is_empty() {
@@ -2244,6 +2411,10 @@ fn is_parsed_structured(inner: &[u8]) -> Option<(&'static str, usize)> {
                 "reg" => "reg",
                 "dat1" => "dat1",
                 "msgpack" => "msgpack",
+                "bethesda" => "bethesda",
+                "bnd4" => "bnd4",
+                "nbt" => "nbt",
+                "redengine" => "redengine",
                 _ => "structured",
             };
             Some((fmt, doc.fields.len()))
@@ -2799,10 +2970,42 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
         );
     }
 
+    // 0b) Clés statiques célèbres (Terraria .plr AES-128-CBC)
+    if let Some(plr_plain) = decrypt_terraria_plr(&work) {
+        let hex_key = "6800330079005F006700550079005A00";
+        let spec = DecryptSpec {
+            algorithm: CipherAlgorithm::AesCbc,
+            key: hex_key.into(),
+            key_encoding: KeyEncoding::Hex,
+            padding: PaddingMode::Pkcs7,
+            iv_mode: IvMode::Hex,
+            iv_hex: hex_key.into(),
+            header_skip: 0,
+            shift: 0,
+            unwrap_outer_text: true,
+        };
+        score_and_push(
+            &mut out,
+            &mut seen_hashes,
+            &plr_plain,
+            spec,
+            "terraria-plr",
+            "Terraria Player (.plr) — AES-128-CBC",
+            "En-tête Re-Logic détecté avec la clé connue h3y_gUyZ.",
+            95,
+        );
+    }
+
     // 1) En-têtes personnalisés jusqu'à 16 Ko (GVAS / PlZ / PlM / Zstd / Zlib / Gzip / NRBF / ZIP / SQLite) + Deflate brut
     let scan_limit = work.len().min(16384);
     let magics: &[(&[u8], &str)] = &[
         (b"GVAS", "GVAS (Unreal Engine)"),
+        (b"1TAD", "Insomniac DAT1 (Spider-Man)"),
+        (b"BND4", "BND4 (FromSoftware)"),
+        (b"FO4_SAVEGAME", "Creation Engine (Fallout 4)"),
+        (b"FO3SAVEGAME", "Gamebryo (Fallout 3 / NV)"),
+        (b"SNFHFZLC", "REDengine (The Witcher 3)"),
+        (b"CSAV", "REDengine (Cyberpunk 2077)"),
         (b"PlZ", "PlZ (Unreal Zlib)"),
         (b"PlM", "PlM (Unreal Oodle)"),
         (b"\x28\xB5\x2F\xFD", "Zstd"),

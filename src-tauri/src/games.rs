@@ -32,7 +32,7 @@ const WEAK_EXT: &[&str] = &["dat", "profile", "cache"];
 /// les fichiers d'une autre extension sont repérés par leur contenu (`editor::sniff`).
 pub const EDITABLE_EXT: &[&str] = &[
     "json", "ini", "cfg", "conf", "sav", "save", "dat", "bin", "bytes", "nrbf", "gd", "rpgsave", "rmmzsave", "es3", "nson",
-    "sol", "gz", "zlib", "b64", "base64", "lzstring", "msgpack", "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
+    "sol", "gz", "zlib", "b64", "base64", "lzstring", "msgpack", "fos", "ess", "plr", "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
     "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2", "st", "set", "cache",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).

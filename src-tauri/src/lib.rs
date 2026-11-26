@@ -1,5 +1,7 @@
 mod backup;
+pub mod bethesda;
 mod binary;
+pub mod bnd4;
 mod codec;
 pub mod crypto;
 pub mod dat1;
@@ -9,7 +11,9 @@ mod games;
 pub mod gvas;
 pub mod media;
 pub mod msgpack;
+pub mod nbt;
 pub mod nrbf;
+pub mod redengine;
 pub mod reg;
 pub mod renpy;
 pub mod sol;

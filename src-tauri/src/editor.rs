@@ -244,6 +244,15 @@ pub fn sniff(head: &[u8]) -> bool {
         || crate::sol::is_sol(head)
         || crate::sqlite::is_sqlite(head)
         || head.starts_with(b"1TAD")
+        || head.starts_with(b"FO4_SAVEGAME")
+        || head.starts_with(b"FO3SAVEGAME")
+        || head.starts_with(b"TESV_SAVEGAME")
+        || head.starts_with(b"FALLOUT SAVE FILE")
+        || head.starts_with(b"BND4")
+        || head.starts_with(b"SNFHFZLC")
+        || head.starts_with(b"NXZS")
+        || head.starts_with(b"CSAV")
+        || crate::nbt::is_nbt(head)
         || head.starts_with(&[0x28, 0xB5, 0x2F, 0xFD])
         || (head.len() >= 12 && &head[8..11] == b"PlZ")
         || head.starts_with(&[0x1f, 0x8b])
@@ -349,6 +358,10 @@ pub enum Parsed {
     Xml(String),
     Dat1(crate::dat1::Dat1Doc),
     MsgPack(Value),
+    Bethesda(crate::bethesda::BethesdaDoc),
+    Bnd4(crate::bnd4::Bnd4Doc),
+    Nbt(crate::nbt::NbtDoc),
+    RedEngine(crate::redengine::RedEngineDoc),
     Sqlite,
     Binary,
 }
@@ -369,6 +382,30 @@ fn ini_opts() -> ParseOption {
 pub fn parse(inner: &[u8]) -> Parsed {
     if crate::sqlite::is_sqlite(inner) {
         return Parsed::Sqlite;
+    }
+    // Fallout 1/2/3/NV/4 & Skyrim (.fos / .ess / SAVE.DAT)
+    if crate::bethesda::is_bethesda(inner) {
+        if let Some(doc) = crate::bethesda::parse_bethesda(inner) {
+            return Parsed::Bethesda(doc);
+        }
+    }
+    // FromSoftware BND4 (Elden Ring, Dark Souls, Sekiro, Armored Core 6)
+    if crate::bnd4::is_bnd4(inner) {
+        if let Some(doc) = crate::bnd4::parse_bnd4(inner) {
+            return Parsed::Bnd4(doc);
+        }
+    }
+    // CD Projekt REDengine (The Witcher 3, Cyberpunk 2077)
+    if crate::redengine::is_redengine(inner) {
+        if let Some(doc) = crate::redengine::parse_redengine(inner) {
+            return Parsed::RedEngine(doc);
+        }
+    }
+    // Minecraft / NBT (Named Binary Tag)
+    if crate::nbt::is_nbt(inner) {
+        if let Some(doc) = crate::nbt::parse_nbt(inner) {
+            return Parsed::Nbt(doc);
+        }
     }
     // Insomniac DAT1 / 1TAD (Spider-Man Remastered, Miles Morales, Ratchet & Clank)
     if crate::dat1::is_dat1(inner) {
@@ -697,6 +734,34 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
             let mut path = Vec::new();
             flatten(v, &mut path, &mut fields, &mut truncated);
         }
+        Parsed::Bethesda(doc) => {
+            fields = crate::bethesda::bethesda_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
+        Parsed::Bnd4(doc) => {
+            fields = crate::bnd4::bnd4_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
+        Parsed::RedEngine(doc) => {
+            fields = crate::redengine::redengine_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
+        Parsed::Nbt(doc) => {
+            fields = crate::nbt::nbt_to_fields(doc, MAX_FIELDS + 1);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
         Parsed::Sqlite | Parsed::Binary => {}
     }
     (fields, truncated)
@@ -714,6 +779,10 @@ fn format_name(parsed: &Parsed) -> &'static str {
         Parsed::Xml(_) => "xml",
         Parsed::Dat1(_) => "dat1",
         Parsed::MsgPack(_) => "msgpack",
+        Parsed::Bethesda(_) => "bethesda",
+        Parsed::Bnd4(_) => "bnd4",
+        Parsed::Nbt(_) => "nbt",
+        Parsed::RedEngine(_) => "redengine",
         Parsed::Sqlite => "sqlite",
         Parsed::Binary => "binary",
     }
@@ -1026,6 +1095,10 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
             apply_json(&mut v, changes)?;
             crate::msgpack::encode_msgpack(&v)?
         }
+        Parsed::Bethesda(mut doc) => crate::bethesda::apply_changes(&mut doc, changes)?,
+        Parsed::Bnd4(mut doc) => crate::bnd4::apply_changes(&mut doc, changes)?,
+        Parsed::RedEngine(mut doc) => crate::redengine::apply_changes(&mut doc, changes)?,
+        Parsed::Nbt(mut doc) => crate::nbt::apply_changes(&mut doc, changes)?,
         Parsed::Sqlite => {
             return msg("Ce fichier est une base SQLite : utilisez l'éditeur SQLite visuel.");
         }

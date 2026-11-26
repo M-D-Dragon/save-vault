@@ -48,6 +48,9 @@ pub enum Layer {
     Zstd,
     Deflate,
     Base64(B64Style),
+    FalloutShelter,
+    HollowKnight,
+    HollowKnightAes,
     LzBase64,
     UrlEncoded,
     UnityBinary,
@@ -93,6 +96,9 @@ impl Layer {
                 }
                 format!("base64:{}", f.join(","))
             }
+            Layer::FalloutShelter => "fallout_shelter".into(),
+            Layer::HollowKnight => "hollow_knight".into(),
+            Layer::HollowKnightAes => "hollow_knight_aes".into(),
             Layer::LzBase64 => "lzstring".into(),
             Layer::UrlEncoded => "url".into(),
             Layer::UnityBinary => "unity_binary".into(),
@@ -114,6 +120,9 @@ impl Layer {
             "zstd" => Some(Layer::Zstd),
             "deflate" => Some(Layer::Deflate),
             "url" => Some(Layer::UrlEncoded),
+            "fallout_shelter" => Some(Layer::FalloutShelter),
+            "hollow_knight" => Some(Layer::HollowKnight),
+            "hollow_knight_aes" => Some(Layer::HollowKnightAes),
             "base64" => {
                 let mut st = B64Style::default();
                 for f in arg.split(',').filter(|f| !f.is_empty()) {
@@ -231,10 +240,14 @@ fn plausible(dec: &[u8]) -> bool {
     {
         return true;
     }
-    // .NET BinaryFormatter, GVAS, Insomniac DAT1, MessagePack, Ruby Marshal, pickle, SQLite, Palworld
+    // .NET BinaryFormatter, GVAS, Insomniac DAT1, Bethesda, FromSoftware BND4, REDengine, Minecraft NBT, MessagePack, Ruby Marshal, pickle, SQLite
     if crate::nrbf::is_nrbf(dec)
         || has(b"GVAS")
         || crate::dat1::is_dat1(dec)
+        || crate::bethesda::is_bethesda(dec)
+        || crate::bnd4::is_bnd4(dec)
+        || crate::redengine::is_redengine(dec)
+        || crate::nbt::is_nbt(dec)
         || crate::msgpack::is_msgpack(dec)
         || has(&[0x04, 0x08])
         || has(b"SQLite format 3\0")
@@ -464,6 +477,11 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
                 continue;
             }
         }
+        if let Some(json_bytes) = crate::crypto::try_unwrap_hollow_knight(&cur) {
+            layers.push(Layer::HollowKnight);
+            cur = json_bytes;
+            continue;
+        }
         if let Some(text) = text_of(&cur) {
             let t = text.trim();
             if t.starts_with('{') || t.starts_with('[') || t.starts_with('<') {
@@ -500,6 +518,18 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
                     if plausible(&dec) {
                         layers.push(Layer::Base64(style));
                         cur = dec;
+                        continue;
+                    }
+                    if let Some(plain) = crate::crypto::decrypt_fallout_shelter(&dec) {
+                        layers.push(Layer::Base64(style));
+                        layers.push(Layer::FalloutShelter);
+                        cur = plain;
+                        continue;
+                    }
+                    if let Some(plain) = crate::crypto::decrypt_hollow_knight_aes(&dec) {
+                        layers.push(Layer::Base64(style));
+                        layers.push(Layer::HollowKnightAes);
+                        cur = plain;
                         continue;
                     }
                 }
@@ -550,6 +580,9 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
                 enc.finish()?
             }
             Layer::Base64(st) => b64_encode(&cur, st),
+            Layer::FalloutShelter => crate::crypto::encrypt_fallout_shelter(&cur)?,
+            Layer::HollowKnight => crate::crypto::wrap_hollow_knight(&cur)?,
+            Layer::HollowKnightAes => crate::crypto::encrypt_hollow_knight_aes(&cur)?,
             Layer::UnityBinary => [b"Binary".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::UnityPipes => [b"||".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::LzBase64 => {
@@ -696,6 +729,7 @@ mod tests {
             Layer::Deflate,
             Layer::Base64(B64Style::default()),
             Layer::Base64(B64Style { url_safe: true, pad: false, wrap: 76, crlf: true, trailing_newline: true }),
+            Layer::FalloutShelter,
             Layer::LzBase64,
             Layer::UrlEncoded,
             Layer::UnityBinary,
@@ -799,5 +833,30 @@ mod tests {
         let (layers2, inner2) = unwrap(&rewrapped).unwrap();
         assert_eq!(layers2, vec![Layer::Deflate]);
         assert_eq!(inner2, payload);
+    }
+
+    #[test]
+    fn fallout_shelter_aller_retour() {
+        let json_payload = br#"{"vault":{"VaultName":"Vault111","LunchBoxesCount":5,"Caps":99}}"#;
+        let enc = crate::crypto::encrypt_fallout_shelter(json_payload).unwrap();
+        let b64 = b64_encode(&enc, B64Style::default());
+        let (layers, inner) = unwrap(&b64).unwrap();
+        assert_eq!(layers, vec![Layer::Base64(B64Style::default()), Layer::FalloutShelter]);
+        assert_eq!(inner, json_payload);
+        let rewrapped = wrap(&layers, inner).unwrap();
+        assert_eq!(rewrapped, b64);
+    }
+
+    #[test]
+    fn hollow_knight_aller_retour() {
+        assert_eq!(Layer::parse_label(&Layer::HollowKnight.label()), Some(Layer::HollowKnight));
+        assert_eq!(Layer::parse_label(&Layer::HollowKnightAes.label()), Some(Layer::HollowKnightAes));
+        let json_payload = br#"{"playerData":{"geo":1250,"health":9,"maxHealth":9,"nailDamage":21}}"#;
+        let dat = crate::crypto::wrap_hollow_knight(json_payload).unwrap();
+        let (layers, inner) = unwrap(&dat).unwrap();
+        assert_eq!(layers, vec![Layer::HollowKnight]);
+        assert_eq!(inner, json_payload);
+        let rewrapped = wrap(&layers, inner).unwrap();
+        assert_eq!(rewrapped, dat);
     }
 }
