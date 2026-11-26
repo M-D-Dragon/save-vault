@@ -69,7 +69,7 @@ function isRpgMakerSave(fields: api.Field[]): boolean {
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
 const LAYER_LABEL: Record<string, string> = {
-  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", deflate: "Deflate", url: "URL", base64: "Base64", fallout_shelter: "Fallout Shelter (AES)", hollow_knight: "Hollow Knight", hollow_knight_aes: "Hollow Knight (AES)", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
+  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", deflate: "Deflate", url: "URL", base64: "Base64", fallout_shelter: "Fallout Shelter (AES)", hollow_knight: "Hollow Knight", hollow_knight_aes: "Hollow Knight (AES)", koei_aot2: "Koei AOT2 (LCG + sum16)", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
   utf16le: "UTF-16", utf16le_nobom: "UTF-16", utf16be: "UTF-16 BE", utf8bom: "UTF-8 BOM", palworld: "PlZ", palworld_oodle: "PlM (Oodle)",
 };
 type Tab = "quick" | "rpgmaker" | "inspector" | "sqlite" | "fields" | "raw" | "changes" | "scanner" | "hex";
@@ -997,10 +997,12 @@ export default function Editor() {
                   ))}
                 </div>
                 <span className="ml-auto flex items-center gap-2">
-                  {activeDecryptSpec && (
+                  {(activeDecryptSpec || layerNames.includes("koei_aot2")) && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-accent-soft">
                       <LockOpen size={11} />
-                      {t("decrypt.activeBadge", { algo: activeDecryptSpec.algorithm.toUpperCase() })}
+                      {t("decrypt.activeBadge", {
+                        algo: activeDecryptSpec ? activeDecryptSpec.algorithm.toUpperCase() : "KOEI AOT2 LCG",
+                      })}
                     </span>
                   )}
                   <span className="rounded-full border border-ink/10 bg-well px-2.5 py-1 text-[11px] font-medium text-fg-soft" title={t("editor.layersTitle")}>
@@ -1027,7 +1029,7 @@ export default function Editor() {
                 </span>
               </div>
 
-              {isBinary && !isPastedCode && !activeDecryptSpec && (
+              {isBinary && !isPastedCode && !activeDecryptSpec && !layerNames.includes("koei_aot2") && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent/25 bg-accent/10 px-4 py-2.5 text-xs text-fg">
                   <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     <KeyRound size={16} className="mt-0.5 shrink-0 text-accent-soft" />

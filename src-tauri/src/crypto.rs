@@ -628,6 +628,83 @@ pub(crate) fn decrypt_terraria_plr(cipher: &[u8]) -> Option<Vec<u8>> {
     }
 }
 
+const AOT2_LCG_A: u32 = 0x5B1A_7851;
+const AOT2_LCG_C: u32 = 0x0000_CE4E;
+
+fn aot2_sum16_le(data: &[u8]) -> u16 {
+    let mut sum = 0u16;
+    let mut chunks = data.chunks_exact(2);
+    for c in &mut chunks {
+        sum = sum.wrapping_add(u16::from_le_bytes([c[0], c[1]]));
+    }
+    if let Some(&rem) = chunks.remainder().first() {
+        sum = sum.wrapping_add(rem as u16);
+    }
+    sum
+}
+
+/// Déchiffre un fichier Attack on Titan 2 (`WIN0000.dat` : `[sum16][seed16]` + flux LCG 32 bits).
+pub(crate) fn try_unwrap_koei_aot2(raw: &[u8]) -> Option<(u16, Vec<u8>)> {
+    if raw.len() < 36 || raw.len() > MAX_OUT as usize || raw.len() % 2 != 0 {
+        return None;
+    }
+    let expected_sum = u16::from_le_bytes([raw[0], raw[1]]);
+    let seed = u16::from_le_bytes([raw[2], raw[3]]);
+    let payload = &raw[4..];
+
+    let mut state = seed as u32;
+    let mut out = vec![0u8; payload.len()];
+    let mut off = 0usize;
+    while off + 4 <= payload.len() {
+        state = state.wrapping_mul(AOT2_LCG_A).wrapping_add(AOT2_LCG_C);
+        let w = u32::from_le_bytes(payload[off..off + 4].try_into().ok()?) ^ state;
+        out[off..off + 4].copy_from_slice(&w.to_le_bytes());
+        off += 4;
+    }
+    if off < payload.len() {
+        state = state.wrapping_mul(AOT2_LCG_A).wrapping_add(AOT2_LCG_C);
+        let ks = state.to_le_bytes();
+        for (i, b) in payload[off..].iter().enumerate() {
+            out[off + i] = b ^ ks[i];
+        }
+    }
+
+    if aot2_sum16_le(&out) != expected_sum {
+        return None;
+    }
+    let ascii_ver = out.get(..3).map_or(false, |h| h.iter().all(|b| b.is_ascii_digit()));
+    let zero_heavy = out.iter().take(4096).filter(|&&b| b == 0).count() > out.len().min(4096) / 2;
+    if !(ascii_ver || zero_heavy) {
+        return None;
+    }
+    Some((seed, out))
+}
+
+/// Ré-emballage Koei Tecmo AOT2 : recalcule automatiquement `sum16` et rechiffre par flux LCG.
+pub(crate) fn wrap_koei_aot2(seed: u16, plain: &[u8]) -> Vec<u8> {
+    let sum = aot2_sum16_le(plain);
+    let mut out = Vec::with_capacity(4 + plain.len());
+    out.extend_from_slice(&sum.to_le_bytes());
+    out.extend_from_slice(&seed.to_le_bytes());
+
+    let mut state = seed as u32;
+    let mut off = 0usize;
+    while off + 4 <= plain.len() {
+        state = state.wrapping_mul(AOT2_LCG_A).wrapping_add(AOT2_LCG_C);
+        let w = u32::from_le_bytes([plain[off], plain[off + 1], plain[off + 2], plain[off + 3]]) ^ state;
+        out.extend_from_slice(&w.to_le_bytes());
+        off += 4;
+    }
+    if off < plain.len() {
+        state = state.wrapping_mul(AOT2_LCG_A).wrapping_add(AOT2_LCG_C);
+        let ks = state.to_le_bytes();
+        for (i, &b) in plain[off..].iter().enumerate() {
+            out.push(b ^ ks[i]);
+        }
+    }
+    out
+}
+
 fn zero_pad(data: &[u8]) -> Vec<u8> {
     let rem = data.len() % 16;
     if rem == 0 && !data.is_empty() {

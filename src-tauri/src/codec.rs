@@ -51,6 +51,7 @@ pub enum Layer {
     FalloutShelter,
     HollowKnight,
     HollowKnightAes,
+    KoeiAot2(u16),
     LzBase64,
     UrlEncoded,
     UnityBinary,
@@ -99,6 +100,7 @@ impl Layer {
             Layer::FalloutShelter => "fallout_shelter".into(),
             Layer::HollowKnight => "hollow_knight".into(),
             Layer::HollowKnightAes => "hollow_knight_aes".into(),
+            Layer::KoeiAot2(seed) => format!("koei_aot2:{seed:04x}"),
             Layer::LzBase64 => "lzstring".into(),
             Layer::UrlEncoded => "url".into(),
             Layer::UnityBinary => "unity_binary".into(),
@@ -123,6 +125,7 @@ impl Layer {
             "fallout_shelter" => Some(Layer::FalloutShelter),
             "hollow_knight" => Some(Layer::HollowKnight),
             "hollow_knight_aes" => Some(Layer::HollowKnightAes),
+            "koei_aot2" => u16::from_str_radix(arg, 16).ok().map(Layer::KoeiAot2),
             "base64" => {
                 let mut st = B64Style::default();
                 for f in arg.split(',').filter(|f| !f.is_empty()) {
@@ -482,6 +485,11 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
             cur = json_bytes;
             continue;
         }
+        if let Some((seed, dec)) = crate::crypto::try_unwrap_koei_aot2(&cur) {
+            layers.push(Layer::KoeiAot2(seed));
+            cur = dec;
+            continue;
+        }
         if let Some(text) = text_of(&cur) {
             let t = text.trim();
             if t.starts_with('{') || t.starts_with('[') || t.starts_with('<') {
@@ -583,6 +591,7 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             Layer::FalloutShelter => crate::crypto::encrypt_fallout_shelter(&cur)?,
             Layer::HollowKnight => crate::crypto::wrap_hollow_knight(&cur)?,
             Layer::HollowKnightAes => crate::crypto::encrypt_hollow_knight_aes(&cur)?,
+            Layer::KoeiAot2(seed) => crate::crypto::wrap_koei_aot2(seed, &cur),
             Layer::UnityBinary => [b"Binary".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::UnityPipes => [b"||".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::LzBase64 => {
@@ -858,5 +867,44 @@ mod tests {
         assert_eq!(inner, json_payload);
         let rewrapped = wrap(&layers, inner).unwrap();
         assert_eq!(rewrapped, dat);
+    }
+
+    #[test]
+    fn koei_aot2_aller_retour() {
+        let seed = 0x884Au16;
+        assert_eq!(Layer::parse_label(&Layer::KoeiAot2(seed).label()), Some(Layer::KoeiAot2(seed)));
+        let mut plain = vec![0u8; 64];
+        plain[..26].copy_from_slice(b"004 17 035 011 000 000 000");
+        let wrapped = crate::crypto::wrap_koei_aot2(seed, &plain);
+        let (layers, mut inner) = unwrap(&wrapped).unwrap();
+        assert_eq!(layers, vec![Layer::KoeiAot2(seed)]);
+        assert_eq!(inner, plain);
+
+        // Modification puis ré-emballage : sum16 recalculé automatiquement et toujours lisible
+        inner[40] = 0x7B;
+        let rewrapped = wrap(&layers, inner.clone()).unwrap();
+        let (layers2, inner2) = unwrap(&rewrapped).unwrap();
+        assert_eq!(layers2, vec![Layer::KoeiAot2(seed)]);
+        assert_eq!(inner2, inner);
+    }
+
+    #[test]
+    fn decrypt_real_aot2_save_if_exists() {
+        let Some(docs) = dirs::document_dir() else { return };
+        let aot2 = docs.join("KoeiTecmo").join("Attack on Titan2_AOT2").join("SAVEDATA");
+        if !aot2.is_dir() {
+            return;
+        }
+        for e in std::fs::read_dir(&aot2).unwrap().filter_map(|x| x.ok()) {
+            let p = e.path();
+            if p.is_file() && p.extension().and_then(|x| x.to_str()) == Some("dat") {
+                let raw = std::fs::read(&p).unwrap();
+                let (layers, inner) = unwrap(&raw).unwrap();
+                assert!(matches!(layers.first(), Some(Layer::KoeiAot2(_))), "AOT2 non déchiffré");
+                assert!(inner.starts_with(b"004 "));
+                assert_eq!(wrap(&layers, inner).unwrap(), raw);
+                break;
+            }
+        }
     }
 }
