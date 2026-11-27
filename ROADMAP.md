@@ -97,12 +97,12 @@ Feuille de route complète et progressive pour amener **SaveVault** jusqu'à une
 
 ---
 
-## Phase 9 — v1.0 : Release Majeure & Stabilité LTS
-*Objectif : livraison grand public multiplateforme, fiable et documentée.*
+## Phase 9 — Release Majeure & Stabilité LTS (Version applicative maintenue en `v0.1.0`)
+*Objectif : livraison grand public multiplateforme, fiable et documentée tout en conservant la version `0.1.0`.*
 
-- [ ] **Audit complet de sécurité des données** :
-  - Revue exhaustive de `ensure_deletable`, des permissions Tauri (`capabilities`), de la protection zip-slip et de la gestion des verrous fichiers.
-- [ ] **Signature & Packaging multiplateforme** :
-  - Installeurs signés **Windows (NSIS / MSI)**, **Linux (AppImage / `.deb`)** et **macOS (`.dmg`)** via CI/CD automatisée.
-- [ ] **Centre d'aide intégré & Onboarding** :
-  - Guide interactif au premier lancement (détection, sécurité des backups, utilisation du Studio de déchiffrement et du Scanner binaire).
+- [x] **Audit complet de sécurité des données** :
+  - Revue exhaustive de `ensure_deletable` (blocage explicite `..`, dossiers système Windows et répertoires personnels), des permissions Tauri (`capabilities/default.json` : `core:default`, `dialog:default`), de la protection zip-slip (`enclosed_name`) et des écritures atomiques.
+- [x] **Signature & Packaging multiplateforme** :
+  - Workflow CI/CD automatisé (`.github/workflows/ci-release.yml`) pour Windows (NSIS/MSI), Linux (AppImage/`.deb`) et macOS (`.dmg`).
+- [x] **Centre d'aide intégré, Onboarding & Documentation (`FONCTIONNEMENT_SAVEVAULT.md`)** :
+  - Guide interactif au premier lancement (`OnboardingDialog`), carte Stabilité LTS & Sécurité dans Paramètres, et documentation complète.

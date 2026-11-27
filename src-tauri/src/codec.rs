@@ -52,6 +52,7 @@ pub enum Layer {
     HollowKnight,
     HollowKnightAes,
     KoeiAot2(u16),
+    GuiguCache,
     LzBase64,
     UrlEncoded,
     UnityBinary,
@@ -101,6 +102,7 @@ impl Layer {
             Layer::HollowKnight => "hollow_knight".into(),
             Layer::HollowKnightAes => "hollow_knight_aes".into(),
             Layer::KoeiAot2(seed) => format!("koei_aot2:{seed:04x}"),
+            Layer::GuiguCache => "guigu_cache".into(),
             Layer::LzBase64 => "lzstring".into(),
             Layer::UrlEncoded => "url".into(),
             Layer::UnityBinary => "unity_binary".into(),
@@ -126,6 +128,7 @@ impl Layer {
             "hollow_knight" => Some(Layer::HollowKnight),
             "hollow_knight_aes" => Some(Layer::HollowKnightAes),
             "koei_aot2" => u16::from_str_radix(arg, 16).ok().map(Layer::KoeiAot2),
+            "guigu_cache" => Some(Layer::GuiguCache),
             "base64" => {
                 let mut st = B64Style::default();
                 for f in arg.split(',').filter(|f| !f.is_empty()) {
@@ -485,6 +488,11 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
             cur = json_bytes;
             continue;
         }
+        if let Some(dec) = crate::crypto::try_unwrap_guigu_cache(&cur) {
+            layers.push(Layer::GuiguCache);
+            cur = dec;
+            continue;
+        }
         if let Some((seed, dec)) = crate::crypto::try_unwrap_koei_aot2(&cur) {
             layers.push(Layer::KoeiAot2(seed));
             cur = dec;
@@ -592,6 +600,7 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             Layer::HollowKnight => crate::crypto::wrap_hollow_knight(&cur)?,
             Layer::HollowKnightAes => crate::crypto::encrypt_hollow_knight_aes(&cur)?,
             Layer::KoeiAot2(seed) => crate::crypto::wrap_koei_aot2(seed, &cur),
+            Layer::GuiguCache => crate::crypto::wrap_guigu_cache(&cur),
             Layer::UnityBinary => [b"Binary".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::UnityPipes => [b"||".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::LzBase64 => {
@@ -905,6 +914,45 @@ mod tests {
                 assert_eq!(wrap(&layers, inner).unwrap(), raw);
                 break;
             }
+        }
+    }
+
+    #[test]
+    fn guigu_cache_aller_retour() {
+        assert_eq!(Layer::parse_label(&Layer::GuiguCache.label()), Some(Layer::GuiguCache));
+        let json_payload = br#"{"worldDay":930,"name":"Test","allBuild":{}}"#;
+        let wrapped = wrap(&[Layer::GuiguCache, Layer::Gzip], json_payload.to_vec()).unwrap();
+        assert!(wrapped.starts_with(b"1b8bg-/%ePe]P[-/921CG"));
+
+        let (layers, mut inner) = unwrap(&wrapped).unwrap();
+        assert_eq!(layers, vec![Layer::GuiguCache, Layer::Gzip]);
+        assert_eq!(inner, json_payload);
+
+        inner = br#"{"worldDay":999,"name":"Edited","allBuild":{}}"#.to_vec();
+        let rewrapped = wrap(&layers, inner.clone()).unwrap();
+        let (layers2, inner2) = unwrap(&rewrapped).unwrap();
+        assert_eq!(layers2, vec![Layer::GuiguCache, Layer::Gzip]);
+        assert_eq!(inner2, inner);
+    }
+
+    #[test]
+    fn decrypt_real_guigu_cache_if_exists() {
+        let Some(local_low) = dirs::data_local_dir().and_then(|p| p.parent().map(|pp| pp.join("LocalLow"))) else {
+            return;
+        };
+        let cache_dir = local_low.join("guigugame").join("guigubahuang").join("Steam").join("CacheData");
+        if !cache_dir.is_dir() {
+            return;
+        }
+        let sample = cache_dir.join("DataGloble.cache");
+        if sample.is_file() {
+            let raw = std::fs::read(&sample).unwrap();
+            let (layers, inner) = unwrap(&raw).unwrap();
+            assert_eq!(layers, vec![Layer::GuiguCache, Layer::Gzip]);
+            assert!(inner.starts_with(b"{"));
+            let rewrapped = wrap(&layers, inner.clone()).unwrap();
+            let (_, roundtrip) = unwrap(&rewrapped).unwrap();
+            assert_eq!(roundtrip, inner);
         }
     }
 }

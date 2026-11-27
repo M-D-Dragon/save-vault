@@ -407,11 +407,20 @@ fn protected_dirs() -> Vec<PathBuf> {
     if let Some(d) = dirs::document_dir() {
         v.push(d.join("My Games"));
     }
+    if let Some(pd) = std::env::var_os("ProgramData") {
+        v.push(PathBuf::from(pd));
+    }
+    for sys in [r"C:\Windows", r"C:\Program Files", r"C:\Program Files (x86)"] {
+        v.push(PathBuf::from(sys));
+    }
     v
 }
 
 /// Refuse un chemin trop général (racine d'un disque, dossier personnel, Documents, AppData…).
 fn ensure_deletable(path: &Path) -> Result<()> {
+    if path.components().any(|c| matches!(c, Component::ParentDir)) {
+        return crate::error::coded("UNSAFE_PATH", "Traversée de répertoire (« .. ») refusée par sécurité.");
+    }
     let me = norm_parts(path);
     if me.len() < 2 {
         return crate::error::coded("UNSAFE_PATH", "Chemin trop général : suppression refusée.");
@@ -1704,6 +1713,9 @@ mod tests {
             assert!(ensure_deletable(&docs).is_err());
         }
         assert!(ensure_deletable(Path::new("/")).is_err());
+        assert!(ensure_deletable(&base.join("..").join("foo")).is_err(), "la traversée .. est refusée");
+        #[cfg(windows)]
+        assert!(ensure_deletable(Path::new(r"C:\Windows")).is_err(), "C:\\Windows est protégé");
         let save = make_save(&base);
         assert!(delete_save(&root, "../evil", &save, false, 20).is_err());
         assert!(save.exists(), "rien n'a été supprimé");

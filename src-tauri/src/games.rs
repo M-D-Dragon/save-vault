@@ -32,7 +32,7 @@ const WEAK_EXT: &[&str] = &["dat", "profile", "cache"];
 /// Extensions que l'éditeur sait lire/écrire. Le contenu décide du format réel (voir `editor::parse`) ;
 /// les fichiers d'une autre extension sont repérés par leur contenu (`editor::sniff`).
 pub const EDITABLE_EXT: &[&str] = &[
-    "json", "ini", "cfg", "conf", "sav", "save", "dat", "bin", "bytes", "nrbf", "gd", "rpgsave", "rmmzsave", "es3", "nson",
+    "json", "ini", "xml", "cfg", "conf", "sav", "save", "dat", "bin", "bytes", "nrbf", "gd", "rpgsave", "rmmzsave", "es3", "nson",
     "sol", "gz", "zlib", "b64", "base64", "lzstring", "msgpack", "fos", "ess", "plr", "wld", "eu4", "ck3", "hoi4", "v3", "lsv", "whs",
     "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
     "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2", "st", "set", "cache",

@@ -238,7 +238,11 @@ pub fn sniff(head: &[u8]) -> bool {
         return false;
     }
     let text = head.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(head);
-    let first = text.iter().find(|b| !b.is_ascii_whitespace()).copied();
+    let trimmed = text
+        .iter()
+        .position(|b| !b.is_ascii_whitespace())
+        .map_or(&[][..], |i| &text[i..]);
+    let first = trimmed.first().copied();
     crate::nrbf::is_nrbf(head)
         || crate::gvas::is_gvas(head)
         || crate::sol::is_sol(head)
@@ -252,6 +256,7 @@ pub fn sniff(head: &[u8]) -> bool {
         || head.starts_with(b"SNFHFZLC")
         || head.starts_with(b"NXZS")
         || head.starts_with(b"CSAV")
+        || head.starts_with(b"1b8bg-/%ePe]P[-/921CG")
         || crate::nbt::is_nbt(head)
         || head.starts_with(&[0x28, 0xB5, 0x2F, 0xFD])
         || (head.len() >= 12 && &head[8..11] == b"PlZ")
@@ -261,6 +266,7 @@ pub fn sniff(head: &[u8]) -> bool {
         || text.starts_with(b"Binary")
         || text.starts_with(b"||")
         || text.starts_with(b"Windows Registry Editor")
+        || trimmed.starts_with(b"<?xml")
         || matches!(first, Some(b'{') | Some(b'['))
 }
 
@@ -362,6 +368,7 @@ pub enum Parsed {
     Bnd4(crate::bnd4::Bnd4Doc),
     Nbt(crate::nbt::NbtDoc),
     RedEngine(crate::redengine::RedEngineDoc),
+    Aot2(crate::koei_aot2::Aot2Doc),
     Sqlite,
     Binary,
 }
@@ -411,6 +418,12 @@ pub fn parse(inner: &[u8]) -> Parsed {
     if crate::dat1::is_dat1(inner) {
         if let Some(doc) = crate::dat1::parse_dat1(inner) {
             return Parsed::Dat1(doc);
+        }
+    }
+    // Koei Tecmo Attack on Titan 2 (corps déchiffré par LCG + sum16)
+    if crate::koei_aot2::is_aot2(inner) {
+        if let Some(doc) = crate::koei_aot2::parse_aot2(inner) {
+            return Parsed::Aot2(doc);
         }
     }
     // .NET BinaryFormatter (NRBF - Unity / Yes, Your Grace)
@@ -762,6 +775,13 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 truncated = true;
             }
         }
+        Parsed::Aot2(doc) => {
+            fields = crate::koei_aot2::aot2_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
         Parsed::Sqlite | Parsed::Binary => {}
     }
     (fields, truncated)
@@ -783,6 +803,7 @@ fn format_name(parsed: &Parsed) -> &'static str {
         Parsed::Bnd4(_) => "bnd4",
         Parsed::Nbt(_) => "nbt",
         Parsed::RedEngine(_) => "redengine",
+        Parsed::Aot2(_) => "aot2",
         Parsed::Sqlite => "sqlite",
         Parsed::Binary => "binary",
     }
@@ -1099,6 +1120,7 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
         Parsed::Bnd4(mut doc) => crate::bnd4::apply_changes(&mut doc, changes)?,
         Parsed::RedEngine(mut doc) => crate::redengine::apply_changes(&mut doc, changes)?,
         Parsed::Nbt(mut doc) => crate::nbt::apply_changes(&mut doc, changes)?,
+        Parsed::Aot2(mut doc) => crate::koei_aot2::apply_changes(&mut doc, changes)?,
         Parsed::Sqlite => {
             return msg("Ce fichier est une base SQLite : utilisez l'éditeur SQLite visuel.");
         }
@@ -1748,6 +1770,25 @@ mod tests {
         let parsed = parse(&hdr);
         assert_eq!(format_name(&parsed), "sqlite");
         assert!(sniff(&hdr));
+    }
+
+    #[test]
+    fn aot2_real_save_parsed_if_exists() {
+        let Some(docs) = dirs::document_dir() else { return };
+        let fp = docs
+            .join("KoeiTecmo")
+            .join("Attack on Titan2_AOT2")
+            .join("SAVEDATA")
+            .join("Attack on Titan2_AOT2_PK_WIN0000.dat");
+        if !fp.is_file() {
+            return;
+        }
+        let raw = std::fs::read(&fp).unwrap();
+        let (layers, inner) = codec::unwrap(&raw).unwrap();
+        let doc = document(&layers, &inner);
+        assert_eq!(doc.format, "aot2");
+        assert!(!doc.fields.is_empty());
+        assert!(doc.fields.iter().any(|f| f.path.first().map(String::as_str) == Some("StatsBlock (0x114D60)")));
     }
 
     #[test]

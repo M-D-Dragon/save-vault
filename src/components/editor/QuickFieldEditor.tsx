@@ -25,9 +25,9 @@ export type QuickCategory = "all" | "money" | "level" | "stats" | "items" | "fla
 type BucketCategory = Exclude<QuickCategory, "all">;
 
 const MONEY_REGEX =
-  /gold|money|cash|coin|credit|argent|gem|souls|caps|currency|fund|rupee|\bor\b|wealth|token|diamond|bucks|scrap|shard|orb|essence|crystal|mana_?stone|pearl|ticket|balance|bank|wallet|treasure|loot|bounty|metal|wood|stone|fuel|ore|energy|munny|gil|zenny|\bzen\b|beli|gald|rings|studs|bolts|chips|salvage|ether|relic|honor|renown|silver|copper|platinum|emerald|ruby/i;
+  /gold|money|cash|coin|credit|argent|gem|souls|caps|currency|fund|income|salary|budget|wage|rupee|\bor\b|wealth|token|diamond|bucks|scrap|shard|orb|essence|crystal|mana_?stone|pearl|ticket|balance|bank|wallet|treasure|loot|bounty|metal|wood|stone|fuel|ore|energy|munny|gil|zenny|\bzen\b|beli|gald|rings|studs|bolts|chips|salvage|ether|relic|honor|renown|silver|copper|platinum|emerald|ruby/i;
 const LEVEL_REGEX =
-  /level|lvl|niveau|exp\b|xp\b|skill|rank|ap\b|sp\b|grade|talent|mastery|chapter|chapitre|stage|world|monde|puzzle|room|checkpoint|stars?|score|step|inversion|tier|wave|round|floor|zone|area|biome|episode|mission|act\b|difficulty|prestige|rebirth|ascension|proficiency|progress|percent|completion|play_?time|time_?played|duration|kills?|deaths?|wins?|streak|combo|best_?score|high_?score|record|reputation|fame/i;
+  /level|lvl|niveau|experience|exp\b|xp\b|skill|rank|ap\b|sp\b|grade|talent|mastery|chapter|chapitre|stage|world|monde|puzzle|room|checkpoint|stars?|score|step|inversion|tier|wave|round|floor|zone|area|biome|episode|mission|act\b|difficulty|prestige|rebirth|ascension|proficiency|progress|percent|completion|play_?time|time_?played|duration|kills?|deaths?|wins?|streak|combo|best_?score|high_?score|record|reputation|fame/i;
 const STATS_REGEX =
   /\bhp\b|\bmp\b|\bsp\b|health|stamina|mana|attack|\batk\b|defense|\bdef\b|strength|\bstr\b|agility|\bagi\b|vitality|\bvit\b|dexterity|\bdex\b|intelligence|\bint\b|wisdom|luck|\bluk\b|vie|magie|force|speed|spd|armor|armour|shield|power|max_?hp|cur_?hp|current_?hp|guard|poise|crit|critical|damage|dmg|dps|ammo|clip|mag|magazine|reload|cooldown|range|move_?speed|jump|weight|carry|hunger|thirst|sanity|oxygen|\bo2\b|battery|heat|regen|dodge|evasion|resistance|\bres\b|absorb|spirit|aura|endurance|charisma/i;
 const ITEMS_REGEX =

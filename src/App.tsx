@@ -7,6 +7,7 @@ import { I18nProvider, useI18n, type TKey } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { Sidebar } from "@/components/Sidebar";
 import { CommandPalette } from "@/components/CommandPalette";
+import { OnboardingDialog } from "@/components/OnboardingDialog";
 
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Games = lazy(() => import("@/pages/Games"));
@@ -15,11 +16,27 @@ const Backups = lazy(() => import("@/pages/Backups"));
 const Editor = lazy(() => import("@/pages/Editor"));
 const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 
+const ONBOARDING_KEY = "savevault.onboarding_seen";
+
 function Shell() {
   const { page } = useApp();
   const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(() => {
+    try {
+      return !localStorage.getItem(ONBOARDING_KEY);
+    } catch {
+      return false;
+    }
+  });
+
+  const closeOnboarding = () => {
+    setOnboardingOpen(false);
+    try {
+      localStorage.setItem(ONBOARDING_KEY, "1");
+    } catch {}
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -46,6 +63,7 @@ function Shell() {
   return (
     <div className="relative flex h-full flex-col md:flex-row overflow-hidden spatial-grid">
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <OnboardingDialog open={onboardingOpen} onClose={closeOnboarding} />
       {/* Ambient spatial depth orbs (GPU-static, theme-linked) */}
       <div
         aria-hidden="true"

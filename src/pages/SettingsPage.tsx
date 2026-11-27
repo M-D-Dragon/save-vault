@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
+  BookOpen,
   Check,
+  CheckCircle2,
   Copy,
   ExternalLink,
   FolderInput,
@@ -30,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { GlobalBackupDialog } from "@/components/GlobalBackupDialog";
 import { GlobalImportDialog } from "@/components/GlobalImportDialog";
+import { OnboardingDialog } from "@/components/OnboardingDialog";
 
 const LIMITS = [5, 10, 20, 50, 0];
 
@@ -62,6 +65,7 @@ export default function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [globalBackupOpen, setGlobalBackupOpen] = useState(false);
   const [globalImportOpen, setGlobalImportOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   useEffect(() => {
     api.getBackupsDir().then(setDir).catch(() => setDir(""));
@@ -567,11 +571,53 @@ export default function SettingsPage() {
               )}
             </div>
           </section>
+
+          {/* 6. Stabilité LTS (v0.1.0), Audit Sécurité & Centre d'aide */}
+          <section className="glass rounded-2xl p-5 sm:p-6 space-y-4 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-400/25">
+                  <ShieldCheck size={17} />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="font-display text-base font-semibold">{t("settings.ltsTitle")}</h2>
+                    <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+                      {t("settings.ltsBadge")}
+                    </span>
+                  </div>
+                  <p className="text-xs text-fg-muted">{t("settings.ltsDesc")}</p>
+                </div>
+              </div>
+              <Button variant="primary" size="sm" onClick={() => setGuideOpen(true)}>
+                <BookOpen size={14} />
+                {t("settings.openGuideBtn")}
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {(
+                [
+                  "settings.auditAtomic",
+                  "settings.auditDeleteGuard",
+                  "settings.auditZipSlip",
+                  "settings.auditAutoBackup",
+                  "settings.auditZeroTelemetry",
+                ] as const
+              ).map((k) => (
+                <div key={k} className="flex items-center gap-2 rounded-xl border border-ink/10 bg-well/60 px-3 py-2 text-xs text-fg-soft">
+                  <CheckCircle2 size={14} className="shrink-0 text-emerald-400" />
+                  <span>{t(k)}</span>
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
 
       <GlobalBackupDialog open={globalBackupOpen} onClose={() => setGlobalBackupOpen(false)} games={games} />
       <GlobalImportDialog open={globalImportOpen} onClose={() => setGlobalImportOpen(false)} />
+      <OnboardingDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }

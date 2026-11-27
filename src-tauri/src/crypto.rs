@@ -705,6 +705,47 @@ pub(crate) fn wrap_koei_aot2(seed: u16, plain: &[u8]) -> Vec<u8> {
     out
 }
 
+const GUIGU_CACHE_PREFIX: &[u8] = b"1b8bg-/%ePe]P[-/921CG";
+const GUIGU_CACHE_KEY: [u8; 23] = [
+    0x2E, 0x41, 0x25, 0x4B, 0x4C, 0x3B, 0x2C, 0x2E,
+    0x3F, 0x3C, 0x61, 0x48, 0x2E, 0x5F, 0x3D, 0x2D,
+    0x2F, 0x44, 0x46, 0x34, 0x73, 0x35, 0x3A,
+];
+
+/// Déchiffre un fichier `.cache` / `CacheData` de **鬼谷八荒 Tale of Immortal**
+/// (préfixe fixe de 21 octets + soustraction modulaire 8 bits de clé de 23 octets → flux GZip).
+pub(crate) fn try_unwrap_guigu_cache(raw: &[u8]) -> Option<Vec<u8>> {
+    if raw.len() < GUIGU_CACHE_PREFIX.len() + 10 || raw.len() > MAX_OUT as usize {
+        return None;
+    }
+    if !raw.starts_with(GUIGU_CACHE_PREFIX) {
+        return None;
+    }
+    let start = GUIGU_CACHE_PREFIX.len();
+    let mut out = Vec::with_capacity(raw.len() - start);
+    for (idx, &b) in raw[start..].iter().enumerate() {
+        let pos = start + idx;
+        out.push(b.wrapping_sub(GUIGU_CACHE_KEY[pos % GUIGU_CACHE_KEY.len()]));
+    }
+    if out.starts_with(&[0x1F, 0x8B, 0x08]) {
+        Some(out)
+    } else {
+        None
+    }
+}
+
+/// Ré-emballe un flux GZip dans le format `.cache` de **Tale of Immortal** (préfixe 21 octets + addition modulaire).
+pub(crate) fn wrap_guigu_cache(gzip_bytes: &[u8]) -> Vec<u8> {
+    let start = GUIGU_CACHE_PREFIX.len();
+    let mut out = Vec::with_capacity(start + gzip_bytes.len());
+    out.extend_from_slice(GUIGU_CACHE_PREFIX);
+    for (idx, &b) in gzip_bytes.iter().enumerate() {
+        let pos = start + idx;
+        out.push(b.wrapping_add(GUIGU_CACHE_KEY[pos % GUIGU_CACHE_KEY.len()]));
+    }
+    out
+}
+
 fn zero_pad(data: &[u8]) -> Vec<u8> {
     let rem = data.len() % 16;
     if rem == 0 && !data.is_empty() {

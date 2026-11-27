@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from "react";
 import {
   AlertTriangle,
+  ArrowUpDown,
   CheckSquare,
   Code,
   Copy,
@@ -23,12 +24,13 @@ import {
   Target,
   Trash2,
   Undo2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { useApp } from "@/lib/store";
 import { cn, errMsg } from "@/lib/utils";
-import { formatBytes, tr, useI18n } from "@/lib/i18n";
+import { formatBytes, formatDateTime, tr, useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/GameCard";
 import { FieldRow } from "@/components/editor/FieldRow";
@@ -69,7 +71,7 @@ function isRpgMakerSave(fields: api.Field[]): boolean {
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
 const LAYER_LABEL: Record<string, string> = {
-  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", deflate: "Deflate", url: "URL", base64: "Base64", fallout_shelter: "Fallout Shelter (AES)", hollow_knight: "Hollow Knight", hollow_knight_aes: "Hollow Knight (AES)", koei_aot2: "Koei AOT2 (LCG + sum16)", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
+  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", deflate: "Deflate", url: "URL", base64: "Base64", fallout_shelter: "Fallout Shelter (AES)", hollow_knight: "Hollow Knight", hollow_knight_aes: "Hollow Knight (AES)", koei_aot2: "Koei AOT2 (LCG + sum16)", guigu_cache: "Tale of Immortal (.cache)", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
   utf16le: "UTF-16", utf16le_nobom: "UTF-16", utf16be: "UTF-16 BE", utf8bom: "UTF-8 BOM", palworld: "PlZ", palworld_oodle: "PlM (Oodle)",
 };
 type Tab = "quick" | "rpgmaker" | "inspector" | "sqlite" | "fields" | "raw" | "changes" | "scanner" | "hex";
@@ -197,7 +199,44 @@ export default function Editor() {
   const [backupDiff, setBackupDiff] = useState<api.FieldDiff[] | null>(null);
   const [comparing, setComparing] = useState(false);
 
-  // Suppression et sélection multiple de fichiers de sauvegarde
+  // Filtrage, tri, suppression et sélection multiple de fichiers de sauvegarde
+  const [fileQuery, setFileQuery] = useState("");
+  const [fileSort, setFileSort] = useState<"nameAsc" | "nameDesc" | "dateDesc" | "dateAsc" | "sizeDesc">(() => {
+    try {
+      const saved = localStorage.getItem("savevault.editor_file_sort");
+      if (saved === "nameAsc" || saved === "nameDesc" || saved === "dateDesc" || saved === "dateAsc" || saved === "sizeDesc") {
+        return saved;
+      }
+    } catch {}
+    return "nameAsc";
+  });
+  const handleFileSortChange = (next: "nameAsc" | "nameDesc" | "dateDesc" | "dateAsc" | "sizeDesc") => {
+    setFileSort(next);
+    try {
+      localStorage.setItem("savevault.editor_file_sort", next);
+    } catch {}
+  };
+  const filteredFiles = useMemo(() => {
+    const q = fileQuery.trim().toLowerCase();
+    const list = q ? files.filter((f) => f.relative.toLowerCase().includes(q)) : [...files];
+    list.sort((a, b) => {
+      switch (fileSort) {
+        case "nameDesc":
+          return b.relative.localeCompare(a.relative, undefined, { numeric: true, sensitivity: "base" });
+        case "dateDesc":
+          return (b.modified ?? 0) - (a.modified ?? 0) || a.relative.localeCompare(b.relative);
+        case "dateAsc":
+          return (a.modified ?? 0) - (b.modified ?? 0) || a.relative.localeCompare(b.relative);
+        case "sizeDesc":
+          return b.sizeBytes - a.sizeBytes || a.relative.localeCompare(b.relative);
+        case "nameAsc":
+        default:
+          return a.relative.localeCompare(b.relative, undefined, { numeric: true, sensitivity: "base" });
+      }
+    });
+    return list;
+  }, [files, fileQuery, fileSort]);
+
   const [deleteFilesOpen, setDeleteFilesOpen] = useState(false);
   const [filesToDelete, setFilesToDelete] = useState<api.EditableFile[]>([]);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
@@ -248,6 +287,7 @@ export default function Editor() {
   // Changement de jeu : on repart de zéro et on liste ses fichiers.
   useEffect(() => {
     setFile(null); setDoc(null); setRawText(""); resetEditsHistory(); setBinEdits({}); setSqlEdits({}); setFiles([]); setIsPastedCode(false);
+    setFileQuery("");
     setActiveDecryptSpec(null);
     setFilesToDelete([]); setDeleteFilesOpen(false); setIsSelectionMode(false); setSelectedFilePaths(new Set());
     if (!game) return;
@@ -293,7 +333,7 @@ export default function Editor() {
   };
 
   const selectAllFiles = () => {
-    setSelectedFilePaths(new Set(files.map((f) => f.path)));
+    setSelectedFilePaths(new Set(filteredFiles.map((f) => f.path)));
   };
 
   const deselectAllFiles = () => {
@@ -563,6 +603,7 @@ export default function Editor() {
     if (doc.format === "bnd4") return t("editor.engine.bnd4");
     if (doc.format === "nbt") return t("editor.engine.nbt");
     if (doc.format === "redengine") return t("editor.engine.redengine");
+    if (doc.format === "aot2") return t("editor.engine.aot2");
     if (layerNames.includes("unity_binary")) return t("editor.engine.unityBinary");
     if (layerNames.includes("unity_pipes")) return "Unity Pipes";
     if (layerNames.includes("lzstring")) return t("editor.engine.rpgmaker");
@@ -570,6 +611,7 @@ export default function Editor() {
     if (layerNames.includes("base64")) return t("editor.engine.jsonB64");
     if (doc.format === "json") return t("editor.engine.json");
     if (doc.format === "ini") return t("editor.engine.ini");
+    if (doc.format === "xml") return t("editor.engine.xml");
     return t("editor.engine.binary");
   }, [doc, layerNames, isFromSoftware, t]);
 
@@ -844,7 +886,9 @@ export default function Editor() {
               {!isSelectionMode ? (
                 <>
                   <span className="truncate font-medium text-fg-soft">
-                    {t("editor.filesEditable", { count: files.length })}
+                    {fileQuery.trim()
+                      ? `${filteredFiles.length} / ${files.length}`
+                      : t("editor.filesEditable", { count: files.length })}
                   </span>
                   {files.length > 0 && (
                     <button
@@ -895,11 +939,51 @@ export default function Editor() {
               )}
             </div>
 
+            {files.length > 0 && (
+              <div className="space-y-1.5 border-b border-ink/10 px-2.5 py-2 bg-well/40">
+                <div className="relative flex items-center">
+                  <Search size={13} className="pointer-events-none absolute left-2.5 text-fg-faint" />
+                  <input
+                    value={fileQuery}
+                    onChange={(e) => setFileQuery(e.target.value)}
+                    placeholder={t("editor.filesFilterPh")}
+                    className="w-full rounded-lg border border-ink/10 bg-surface/60 pl-7 pr-6 py-1 text-xs outline-none focus:border-accent/50"
+                  />
+                  {fileQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setFileQuery("")}
+                      className="absolute right-1.5 rounded p-0.5 text-fg-faint hover:text-fg"
+                      aria-label={t("common.close")}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <ArrowUpDown size={12} className="shrink-0 text-fg-faint" />
+                  <select
+                    value={fileSort}
+                    onChange={(e) => handleFileSortChange(e.target.value as "nameAsc" | "nameDesc" | "dateDesc" | "dateAsc" | "sizeDesc")}
+                    className="w-full rounded-lg border border-ink/10 bg-surface/60 px-2 py-1 text-[11px] text-fg-soft outline-none focus:border-accent/50 cursor-pointer"
+                    aria-label={t("editor.sortNameAsc")}
+                  >
+                    <option value="nameAsc">{t("editor.sortNameAsc")}</option>
+                    <option value="nameDesc">{t("editor.sortNameDesc")}</option>
+                    <option value="dateDesc">{t("editor.sortDateDesc")}</option>
+                    <option value="dateAsc">{t("editor.sortDateAsc")}</option>
+                    <option value="sizeDesc">{t("editor.sortSizeDesc")}</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
             {/* Liste scrollable des fichiers */}
             <div className="flex-1 space-y-1 overflow-y-auto p-2">
-              {files.map((f) => {
+              {filteredFiles.map((f) => {
                 const isSelected = selectedFilePaths.has(f.path);
                 const isActive = file?.path === f.path;
+                const modTitle = f.modified ? `${f.relative}\n${formatDateTime(f.modified)}` : f.relative;
 
                 if (isSelectionMode) {
                   return (
@@ -920,7 +1004,7 @@ export default function Editor() {
                         className="pointer-events-none shrink-0 rounded border-ink/20 text-accent focus:ring-accent"
                       />
                       <FileJson size={14} className="shrink-0 text-accent-soft" />
-                      <span className="min-w-0 flex-1 truncate font-mono text-xs" title={f.relative}>
+                      <span className="min-w-0 flex-1 truncate font-mono text-xs" title={modTitle}>
                         {f.relative}
                       </span>
                       <span className="shrink-0 text-[10px] text-fg-faint">{formatBytes(f.sizeBytes)}</span>
@@ -942,9 +1026,16 @@ export default function Editor() {
                       className="flex min-w-0 flex-1 items-center gap-2 text-left py-0.5"
                     >
                       <FileJson size={14} className="shrink-0 text-accent-soft" />
-                      <span className="min-w-0 flex-1 truncate font-mono text-xs" title={f.relative}>
-                        {f.relative}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate font-mono text-xs" title={modTitle}>
+                          {f.relative}
+                        </span>
+                        {(fileSort === "dateDesc" || fileSort === "dateAsc") && f.modified !== null && (
+                          <span className="block truncate text-[10px] text-fg-faint">
+                            {formatDateTime(f.modified)}
+                          </span>
+                        )}
+                      </div>
                       <span className="shrink-0 text-[11px] text-fg-faint">{formatBytes(f.sizeBytes)}</span>
                     </button>
                     <button
@@ -963,6 +1054,9 @@ export default function Editor() {
                 );
               })}
               {files.length === 0 && <p className="p-3 text-sm text-fg-muted">{t("editor.noEditable")}</p>}
+              {files.length > 0 && filteredFiles.length === 0 && (
+                <p className="p-3 text-xs text-fg-muted">{t("editor.filesNoMatch")}</p>
+              )}
             </div>
 
             {/* Barre d'action en bas si mode sélection actif */}
@@ -997,11 +1091,15 @@ export default function Editor() {
                   ))}
                 </div>
                 <span className="ml-auto flex items-center gap-2">
-                  {(activeDecryptSpec || layerNames.includes("koei_aot2")) && (
+                  {(activeDecryptSpec || layerNames.includes("koei_aot2") || layerNames.includes("guigu_cache")) && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-accent-soft">
                       <LockOpen size={11} />
                       {t("decrypt.activeBadge", {
-                        algo: activeDecryptSpec ? activeDecryptSpec.algorithm.toUpperCase() : "KOEI AOT2 LCG",
+                        algo: activeDecryptSpec
+                          ? activeDecryptSpec.algorithm.toUpperCase()
+                          : layerNames.includes("koei_aot2")
+                          ? "KOEI AOT2 LCG"
+                          : "GUIGU CACHE",
                       })}
                     </span>
                   )}
@@ -1029,7 +1127,7 @@ export default function Editor() {
                 </span>
               </div>
 
-              {isBinary && !isPastedCode && !activeDecryptSpec && !layerNames.includes("koei_aot2") && (
+              {isBinary && !isPastedCode && !activeDecryptSpec && !layerNames.includes("koei_aot2") && !layerNames.includes("guigu_cache") && (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent/25 bg-accent/10 px-4 py-2.5 text-xs text-fg">
                   <div className="flex items-start gap-2.5 min-w-0 flex-1">
                     <KeyRound size={16} className="mt-0.5 shrink-0 text-accent-soft" />

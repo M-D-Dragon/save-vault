@@ -9,6 +9,7 @@ mod editor;
 mod error;
 mod games;
 pub mod gvas;
+pub mod koei_aot2;
 pub mod media;
 pub mod msgpack;
 pub mod nbt;
