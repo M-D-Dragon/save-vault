@@ -2,3 +2,9 @@ node_modules
 dist
 src-tauri/target
 src-tauri/gen
+*.savevault.tmp
+*.savevault.bak
+*.savevault_del
+.DS_Store
+Thumbs.db
+SaveVaultData/
