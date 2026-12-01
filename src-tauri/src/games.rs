@@ -35,7 +35,7 @@ pub const EDITABLE_EXT: &[&str] = &[
     "json", "ini", "xml", "cfg", "conf", "sav", "save", "dat", "bin", "bytes", "nrbf", "gd", "rpgsave", "rmmzsave", "es3", "nson",
     "sol", "gz", "zlib", "b64", "base64", "lzstring", "msgpack", "fos", "ess", "plr", "wld", "eu4", "ck3", "hoi4", "v3", "lsv", "whs",
     "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
-    "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2", "st", "set", "cache",
+    "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2", "st", "set", "cache", "empire_save",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
 pub const NOT_SAVE_EXT: &[&str] = &[

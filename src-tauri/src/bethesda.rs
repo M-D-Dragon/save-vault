@@ -272,13 +272,34 @@ fn read_fo3_u32_piped(bytes: &[u8], cur: &mut usize) -> Option<(usize, u32)> {
 
 /// Parse **Fallout 3 / Fallout: New Vegas** (`FO3SAVEGAME`).
 fn parse_fo3(bytes: &[u8]) -> Option<BethesdaDoc> {
-    // 11 octets magic + u32 headerSize + u32 version + '|' + u32 sw + '|' + u32 sh + '|'
+    if !bytes.starts_with(b"FO3SAVEGAME") || bytes.len() < 24 {
+        return None;
+    }
+    // 11 octets magic + u32 headerSize ; certains outils/versions ont '|' en 15, d'autres u32 version en 15..19 puis '|' en 19.
     let header_size = read_u32_le(bytes, 11)? as usize;
-    let version = read_u32_le(bytes, 15)?;
-    let mut cur = 19usize;
-    let (sw_off, sw) = read_fo3_u32_piped(bytes, &mut cur)?;
-    let (_sh_off, sh) = read_fo3_u32_piped(bytes, &mut cur)?;
-    let _ = sw_off;
+    let (version, mut cur) = if bytes.get(15) == Some(&b'|') {
+        let mut c = 15usize;
+        if let Some((_, v)) = read_fo3_u32_piped(bytes, &mut c) {
+            (v, c)
+        } else {
+            (0, 15)
+        }
+    } else if bytes.get(19) == Some(&b'|') {
+        (read_u32_le(bytes, 15).unwrap_or(0), 19)
+    } else if let Some(first_pipe) = bytes[15..bytes.len().min(36)].iter().position(|&b| b == b'|') {
+        (read_u32_le(bytes, 15).unwrap_or(0), 15 + first_pipe)
+    } else {
+        (read_u32_le(bytes, 15).unwrap_or(0), 15)
+    };
+
+    let (sw, sh) = if let (Some((_, w)), Some((_, h))) = (
+        read_fo3_u32_piped(bytes, &mut cur),
+        read_fo3_u32_piped(bytes, &mut cur),
+    ) {
+        (w, h)
+    } else {
+        (0, 0)
+    };
 
     let mut props = Vec::new();
     push_ro(&mut props, "Metadata", "Format", "string", Value::String("FO3SAVEGAME".into()));
@@ -287,17 +308,36 @@ fn parse_fo3(bytes: &[u8]) -> Option<BethesdaDoc> {
     push_ro(&mut props, "Metadata", "SnapshotWidth", "number", Value::from(sw));
     push_ro(&mut props, "Metadata", "SnapshotHeight", "number", Value::from(sh));
 
-    // Selon la révision du format FO3/FNV, les pixels (sw*sh*3) précèdent `saveNumber` ou suivent l'en-tête texte.
-    let shot_len = (sw as usize).checked_mul(sh as usize)?.checked_mul(3)?;
+    // Selon la révision du format FO3/FNV, les pixels (sw*sh*3 ou *4) précèdent `saveNumber` ou suivent l'en-tête texte.
+    let shot3 = (sw as usize).checked_mul(sh as usize).and_then(|n| n.checked_mul(3));
+    let shot4 = (sw as usize).checked_mul(sh as usize).and_then(|n| n.checked_mul(4));
     let fields_start = if bytes.get(cur) == Some(&b'|') && bytes.get(cur + 5) == Some(&b'|') {
         cur
-    } else if cur + 1 + shot_len + 5 < bytes.len()
-        && bytes.get(cur) == Some(&b'|')
-        && bytes.get(cur + 1 + shot_len) == Some(&b'|')
-    {
-        cur + 1 + shot_len
+    } else if let Some(sl) = shot3.filter(|&sl| {
+        cur + 1 + sl + 5 < bytes.len() && bytes.get(cur) == Some(&b'|') && bytes.get(cur + 1 + sl) == Some(&b'|')
+    }) {
+        cur + 1 + sl
+    } else if let Some(sl) = shot4.filter(|&sl| {
+        cur + 1 + sl + 5 < bytes.len() && bytes.get(cur) == Some(&b'|') && bytes.get(cur + 1 + sl) == Some(&b'|')
+    }) {
+        cur + 1 + sl
     } else {
-        return Some(BethesdaDoc { raw: bytes.to_vec(), props });
+        // Repli : chercher les champs `|saveNum|u16_len|playerName|` juste après le début d'en-tête
+        let limit = bytes.len().min(15 + header_size.min(65536).max(256));
+        let mut found = None;
+        for pos in cur..limit.saturating_sub(12) {
+            if bytes[pos] == b'|' && bytes.get(pos + 5) == Some(&b'|') && bytes.get(pos + 8) == Some(&b'|') {
+                let name_len = read_u16_le(bytes, pos + 6).unwrap_or(0) as usize;
+                if (1..=64).contains(&name_len) && pos + 9 + name_len < bytes.len() && bytes.get(pos + 9 + name_len) == Some(&b'|') {
+                    found = Some(pos);
+                    break;
+                }
+            }
+        }
+        match found {
+            Some(pos) => pos,
+            None => return Some(BethesdaDoc { raw: bytes.to_vec(), props }),
+        }
     };
 
     let mut fcur = fields_start;
@@ -575,6 +615,33 @@ mod tests {
         .unwrap();
         let re = parse_bethesda(&out).unwrap();
         assert!(re.props.iter().any(|p| p.path == ["Player", "PlayerLevel"] && p.value == json!(50)));
+
+        // Variante Fallout: New Vegas avec '|' directement en offset 15 avant la version
+        let mut meta2 = Vec::new();
+        meta2.push(b'|');
+        meta2.extend_from_slice(&0x30u32.to_le_bytes());
+        meta2.push(b'|');
+        meta2.extend_from_slice(&2u32.to_le_bytes());
+        meta2.push(b'|');
+        meta2.extend_from_slice(&2u32.to_le_bytes());
+        meta2.push(b'|');
+        meta2.extend_from_slice(&102u32.to_le_bytes());
+        meta2.push(b'|');
+        push_fo3_str(&mut meta2, "john wick");
+        meta2.push(b'|');
+        push_fo3_str(&mut meta2, "Neutral");
+        meta2.push(b'|');
+        meta2.extend_from_slice(&18u32.to_le_bytes());
+        meta2.push(b'|');
+        push_fo3_str(&mut meta2, "New Vegas");
+        meta2.push(b'|');
+        push_fo3_str(&mut meta2, "12.30");
+        let mut buf2 = b"FO3SAVEGAME".to_vec();
+        buf2.extend_from_slice(&(meta2.len() as u32).to_le_bytes());
+        buf2.extend_from_slice(&meta2);
+        let doc2 = parse_bethesda(&buf2).unwrap();
+        assert!(doc2.props.iter().any(|p| p.path == ["Player", "PlayerName"] && p.value == json!("john wick")));
+        assert!(doc2.props.iter().any(|p| p.path == ["Player", "PlayerLevel"] && p.value == json!(18)));
     }
 
     #[test]

@@ -76,7 +76,7 @@ export interface Field {
   value: unknown;
 }
 export interface SaveDocument {
-  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite" | "dat1" | "msgpack" | "bethesda" | "bnd4" | "nbt" | "redengine" | "aot2";
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite" | "dat1" | "msgpack" | "bethesda" | "bnd4" | "nbt" | "redengine" | "aot2" | "esf";
   /**
    * Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary, palworld…
    * Une étiquette peut porter un détail après « : » (`palworld:31`, `base64:url,nopad`) : il doit
@@ -118,6 +118,13 @@ export interface HexChunk {
   offset: number;
   totalSize: number;
   bytes: number[];
+}
+export interface BinaryStringHit {
+  offset: number;
+  encoding: "ascii" | "utf16";
+  text: string;
+  nearbyOffset: number | null;
+  nearbyI32: number | null;
 }
 
 export type CipherAlgorithm =
@@ -661,6 +668,8 @@ export const writeBinaryValues = (path: string, edits: BinaryEdit[], dest?: stri
   call<void>("write_binary_values", { path, edits, dest: dest ?? null });
 export const readBinaryChunk = (path: string, offset: number, length: number) =>
   call<HexChunk>("read_binary_chunk", { path, offset, length });
+export const scanBinaryStrings = (path: string) =>
+  call<BinaryStringHit[]>("scan_binary_strings", { path });
 export const diffBinaryWithBackup = (game: DetectedGame, backupId: string, path: string) =>
   call<BinaryDiffResult>("diff_binary_with_backup", {
     gameId: game.id,

@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Menu, Vault, X } from "lucide-react";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { AppProvider, useApp } from "@/lib/store";
+import { checkForAppUpdate } from "@/lib/updater";
 import { I18nProvider, useI18n, type TKey } from "@/lib/i18n";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { Sidebar } from "@/components/Sidebar";
@@ -19,7 +20,7 @@ const SettingsPage = lazy(() => import("@/pages/SettingsPage"));
 const ONBOARDING_KEY = "savevault.onboarding_seen";
 
 function Shell() {
-  const { page } = useApp();
+  const { page, settings, setPage } = useApp();
   const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -30,6 +31,29 @@ function Shell() {
       return false;
     }
   });
+
+  useEffect(() => {
+    if (!settings.autoCheckUpdates) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      checkForAppUpdate(settings.updateChannel ?? "stable")
+        .then((res) => {
+          if (!alive || !res?.hasUpdate) return;
+          toast.info(t("settings.updateAvailable", { version: `v${res.latestVersion}` }), {
+            description: res.releaseName,
+            action: {
+              label: t("settings.downloadUpdate"),
+              onClick: () => setPage("settings"),
+            },
+          });
+        })
+        .catch(() => {});
+    }, 3500);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [settings.autoCheckUpdates, settings.updateChannel, setPage, t]);
 
   const closeOnboarding = () => {
     setOnboardingOpen(false);

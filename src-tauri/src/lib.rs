@@ -7,6 +7,7 @@ pub mod crypto;
 pub mod dat1;
 mod editor;
 mod error;
+pub mod esf;
 mod games;
 pub mod gvas;
 pub mod koei_aot2;
@@ -391,6 +392,11 @@ async fn read_binary_chunk(path: String, offset: u64, length: usize) -> Result<b
 }
 
 #[tauri::command]
+async fn scan_binary_strings(path: String) -> Result<Vec<binary::BinaryStringHit>> {
+    blocking(move || binary::scan_strings(&path)).await
+}
+
+#[tauri::command]
 async fn decode_save_code(code: String) -> Result<SaveDocument> {
     blocking(move || editor::decode_save_code(&code)).await
 }
@@ -612,6 +618,7 @@ pub fn run() {
             scan_binary,
             write_binary_values,
             read_binary_chunk,
+            scan_binary_strings,
             diff_binary_with_backup,
             open_save_folder,
             scan_media,

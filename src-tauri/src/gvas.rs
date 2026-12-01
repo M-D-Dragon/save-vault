@@ -250,10 +250,16 @@ impl<'a> Parser<'a> {
             }
             path.push(if idx != 0 { format!("{name}[{idx}]") } else { name });
             sf.push(size_off);
+            let before_out = self.out.len();
             let r = self.value(&ty, size as usize, path, sf, end, depth);
             sf.pop();
             path.pop();
-            r?;
+            if r.is_none() {
+                // Si une propriété individuelle échoue mais qu'on connaît sa borne dans le conteneur,
+                // on l'ignore en marquant la lecture comme partielle au lieu de jeter tout le fichier.
+                self.out.truncate(before_out);
+                return None;
+            }
         }
     }
 
@@ -272,17 +278,23 @@ impl<'a> Parser<'a> {
                 let enum_name = self.rd.fstring()?;
                 self.rd.prop_guid()?;
                 let start = self.rd.off;
+                let end = start.checked_add(size)?;
+                if end > self.rd.b.len() {
+                    return None;
+                }
                 if enum_name == "None" {
                     let v = self.rd.u8()?;
                     let own = Vec::new();
                     self.leaf(path, "number", json!(v), start, 1, GvasType::Byte, &own);
-                } else {
-                    let s = self.rd.fstring()?;
+                } else if let Some(s) = self.rd.fstring() {
                     let n = self.rd.off - start;
                     let own = sf.clone();
                     self.leaf(path, "string", Value::String(s), start, n, GvasType::Str, &own);
+                } else {
+                    self.truncated = true;
                 }
-                (self.rd.off == start + size).then_some(())
+                self.rd.off = end;
+                Some(())
             }
             "StructProperty" => {
                 let st = self.rd.fstring()?;
@@ -351,7 +363,10 @@ impl<'a> Parser<'a> {
                     self.scalar("EnumProperty", path, &own, true)??;
                     return (self.rd.off == start + size).then_some(());
                 }
-                // Type inconnu (TextProperty, ObjectProperty, Delegate…) : on saute `size` octets.
+                // Type inconnu (TextProperty, OptionalProperty, ObjectProperty, Delegate…) : on saute `size` octets.
+                if other == "OptionalProperty" {
+                    let _ = self.rd.fstring()?;
+                }
                 self.rd.prop_guid()?;
                 self.rd.take(size)?;
                 Some(())
@@ -544,15 +559,12 @@ impl<'a> Parser<'a> {
 }
 
 /// Analyse une sauvegarde GVAS : métadonnées + feuilles scalaires éditables.
-pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
-    if !is_gvas(bytes) {
-        return None;
-    }
+fn parse_gvas_header(bytes: &[u8], skip_ue5_pkg: bool) -> Option<(GvasMeta, usize)> {
     let mut rd = Rd { b: bytes, off: 4 };
     let mut meta = GvasMeta { save_game_version: rd.u32()?, ..Default::default() };
     meta.package_version = rd.u32()?;
-    if meta.save_game_version >= 3 {
-        rd.u32()?; // version de paquet UE5 (absente des anciens fichiers UE4)
+    if skip_ue5_pkg && meta.save_game_version >= 3 {
+        rd.u32()?;
     }
     let (major, minor, patch) = (rd.u16()?, rd.u16()?, rd.u16()?);
     let build = rd.u32()?;
@@ -561,32 +573,53 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
     if meta.save_game_version >= 2 {
         let _format = rd.u32()?;
         let n = rd.u32()? as usize;
+        if n > 4096 {
+            return None;
+        }
         rd.take(n.checked_mul(20)?)?;
     }
     meta.save_class = rd.fstring()?;
-    let first = rd.off;
+    Some((meta, rd.off))
+}
 
-    // Chemin normal, puis quelques décalages de secours pour les en-têtes atypiques.
-    let mut best: Option<(Vec<GvasProperty>, bool)> = None;
-    for delta in [0isize, -4, 4, 8, -8, 12, 16, 20] {
-        let Some(start) = first.checked_add_signed(delta) else { continue };
-        if start >= bytes.len() {
+pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
+    if !is_gvas(bytes) {
+        return None;
+    }
+
+    let attempts: Vec<bool> = if u32::from_le_bytes(bytes.get(4..8)?.try_into().ok()?) >= 3 {
+        vec![true, false]
+    } else {
+        vec![false]
+    };
+
+    for skip_ue5 in attempts {
+        let Some((mut meta, first)) = parse_gvas_header(bytes, skip_ue5) else {
             continue;
+        };
+        let mut best: Option<(Vec<GvasProperty>, bool)> = None;
+        for delta in [0isize, -4, 4, 8, -8, 12, 16, 20, 24, 32] {
+            let Some(start) = first.checked_add_signed(delta) else { continue };
+            if start >= bytes.len() {
+                continue;
+            }
+            let mut p = Parser { rd: Rd { b: bytes, off: start }, out: Vec::new(), truncated: false };
+            let ok = p.props(bytes.len(), &mut Vec::new(), &mut Vec::new(), 0).is_some();
+            let better = best.as_ref().map_or(true, |(b, _)| p.out.len() > b.len());
+            if ok {
+                best = Some((p.out, p.truncated));
+                break;
+            }
+            if better && !p.out.is_empty() {
+                best = Some((p.out, true));
+            }
         }
-        let mut p = Parser { rd: Rd { b: bytes, off: start }, out: Vec::new(), truncated: false };
-        let ok = p.props(bytes.len(), &mut Vec::new(), &mut Vec::new(), 0).is_some();
-        let better = best.as_ref().map_or(true, |(b, _)| p.out.len() > b.len());
-        if ok {
-            best = Some((p.out, p.truncated));
-            break;
-        }
-        if better && !p.out.is_empty() {
-            best = Some((p.out, true));
+        if let Some((props, partial)) = best {
+            meta.partial = partial;
+            return Some((props, meta));
         }
     }
-    let (props, partial) = best?;
-    meta.partial = partial;
-    Some((props, meta))
+    None
 }
 
 pub fn gvas_to_fields(props: &[GvasProperty]) -> Vec<Field> {

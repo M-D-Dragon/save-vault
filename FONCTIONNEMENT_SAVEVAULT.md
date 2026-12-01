@@ -1,8 +1,8 @@
-# Guide complet de SaveVault (`v0.1.0 LTS`)
+# Guide complet de SaveVault (`v0.1.1 LTS`)
 
 **SaveVault** est une application de bureau **Tauri 2 (Rust) + React 18 / TypeScript** conçue pour **détecter, sécuriser, sauvegarder, éditer et organiser** les sauvegardes de jeux PC sans risque de perte de progression.
 
-> **Version maintenue : `v0.1.0` (branche LTS / Stabilité).**  
+> **Version actuelle : `v0.1.1` (branche LTS / Stabilité + Mode Night / Mises à jour GitHub).**  
 > Aucune télémétrie réseau n'est envoyée sur vos sauvegardes : tout s'exécute localement sur votre machine.
 
 ---

@@ -311,3 +311,95 @@ pub fn repair_fromsoft_checksums(path: &str) -> Result<usize> {
     editor::commit(&l.path, None, &out)?;
     Ok(updated)
 }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BinaryStringHit {
+    pub offset: u64,
+    pub encoding: &'static str,
+    pub text: String,
+    pub nearby_offset: Option<u64>,
+    pub nearby_i32: Option<i32>,
+}
+
+/// Extrait les chaînes lisibles (ASCII et UTF-16LE) d'un fichier binaire avec une valeur `i32` voisine éventuelle.
+/// Permet d'inspecter et de modifier plus facilement les sauvegardes propriétaires sans parseur nommé.
+pub fn scan_strings(path: &str) -> Result<Vec<BinaryStringHit>> {
+    let l = editor::load(path)?;
+    let data = &l.inner;
+    let scan_len = data.len().min(8 * 1024 * 1024);
+    let mut hits = Vec::new();
+
+    let nearby_i32_at = |end_off: usize| -> (Option<u64>, Option<i32>) {
+        // Saute les zéros de terminaison éventuels (1..=4) puis vérifie un entier i32 crédible
+        let mut p = end_off;
+        while p < data.len() && p < end_off + 4 && data[p] == 0 {
+            p += 1;
+        }
+        let aligned = (p + 3) & !3;
+        for cand in [p, aligned] {
+            if let Some(slice) = data.get(cand..cand + 4) {
+                let v = i32::from_le_bytes(slice.try_into().unwrap());
+                if (1..=100_000_000).contains(&v) {
+                    return (Some(cand as u64), Some(v));
+                }
+            }
+        }
+        (None, None)
+    };
+
+    // Passe ASCII (>= 5 caractères imprimables)
+    let mut i = 0usize;
+    while i < scan_len && hits.len() < 150 {
+        if (0x20..=0x7E).contains(&data[i]) {
+            let start = i;
+            while i < scan_len && (0x20..=0x7E).contains(&data[i]) && i - start < 96 {
+                i += 1;
+            }
+            if i - start >= 5 {
+                let text = String::from_utf8_lossy(&data[start..i]).into_owned();
+                if text.chars().any(|c| c.is_ascii_alphabetic()) {
+                    let (nearby_offset, nearby_i32) = nearby_i32_at(i);
+                    hits.push(BinaryStringHit {
+                        offset: start as u64,
+                        encoding: "ascii",
+                        text,
+                        nearby_offset,
+                        nearby_i32,
+                    });
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+
+    // Passe UTF-16LE (>= 4 caractères imprimables) si peu de résultats ASCII
+    if hits.len() < 150 {
+        let mut j = 0usize;
+        while j + 8 <= scan_len && hits.len() < 200 {
+            if (0x20..=0x7E).contains(&data[j]) && data[j + 1] == 0 {
+                let start = j;
+                let mut s = String::new();
+                while j + 1 < scan_len && (0x20..=0x7E).contains(&data[j]) && data[j + 1] == 0 && s.len() < 64 {
+                    s.push(data[j] as char);
+                    j += 2;
+                }
+                if s.len() >= 4 && s.chars().any(|c| c.is_ascii_alphabetic()) {
+                    let (nearby_offset, nearby_i32) = nearby_i32_at(j);
+                    hits.push(BinaryStringHit {
+                        offset: start as u64,
+                        encoding: "utf16",
+                        text: s,
+                        nearby_offset,
+                        nearby_i32,
+                    });
+                }
+            } else {
+                j += 1;
+            }
+        }
+    }
+
+    Ok(hits)
+}

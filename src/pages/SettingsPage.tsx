@@ -18,11 +18,13 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
+import { checkForAppUpdate, type UpdateCheckResult } from "@/lib/updater";
 import { clearSteamCoverCache } from "@/lib/steam";
 import { useApp, type DefaultEditorTab } from "@/lib/store";
 import { formatBytes, LANGUAGES, useI18n, type TKey } from "@/lib/i18n";
@@ -66,6 +68,28 @@ export default function SettingsPage() {
   const [globalBackupOpen, setGlobalBackupOpen] = useState(false);
   const [globalImportOpen, setGlobalImportOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+
+  const handleCheckUpdates = async (channel = settings.updateChannel ?? "stable") => {
+    setCheckingUpdate(true);
+    setUpdateError(null);
+    try {
+      const res = await checkForAppUpdate(channel);
+      setUpdateInfo(res);
+      if (res?.hasUpdate) {
+        toast.info(t("settings.updateAvailable", { version: `v${res.latestVersion}` }));
+      } else {
+        toast.success(t("settings.upToDate"));
+      }
+    } catch (e) {
+      setUpdateError(errMsg(e));
+      toast.error(t("settings.updateError"), { description: errMsg(e) });
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     api.getBackupsDir().then(setDir).catch(() => setDir(""));
@@ -439,7 +463,7 @@ export default function SettingsPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-4">
               <div className="flex flex-wrap items-center gap-2 text-xs text-fg-faint">
-                <span>SaveVault v0.1.0 · Ctrl+S</span>
+                <span>SaveVault v0.1.1 · Ctrl+S</span>
                 {portableMode && (
                   <span className="rounded-full border border-accent/35 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent-soft">
                     {t("settings.portableActive")}
@@ -610,6 +634,90 @@ export default function SettingsPage() {
                   <span>{t(k)}</span>
                 </div>
               ))}
+            </div>
+
+            {/* Mises à jour & Mode Night (Nightly) */}
+            <div className="border-t border-ink/10 pt-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="grid h-8 w-8 place-items-center rounded-xl bg-accent/15 text-accent-soft border border-accent/20">
+                    <Sparkles size={15} />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-fg">{t("settings.updatesTitle")}</h3>
+                    <p className="text-xs text-fg-muted">{t("settings.updatesDesc")}</p>
+                  </div>
+                </div>
+                <Button
+                  variant="glass"
+                  size="sm"
+                  onClick={() => void handleCheckUpdates()}
+                  disabled={checkingUpdate}
+                >
+                  <RefreshCw size={13} className={checkingUpdate ? "animate-spin text-accent-soft" : "text-accent-soft"} />
+                  {checkingUpdate ? t("settings.checkingUpdates") : t("settings.checkUpdatesBtn")}
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="rounded-xl border border-ink/10 bg-well/60 p-3.5 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-fg-faint">{t("settings.updateChannel")}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateSettings({ updateChannel: "stable" })}
+                      aria-pressed={(settings.updateChannel ?? "stable") === "stable"}
+                      className={chip((settings.updateChannel ?? "stable") === "stable")}
+                    >
+                      {t("settings.channelStable")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateSettings({ updateChannel: "night" })}
+                      aria-pressed={settings.updateChannel === "night"}
+                      className={cn(chip(settings.updateChannel === "night"), "flex items-center gap-1.5")}
+                    >
+                      <Moon size={13} />
+                      <span>{t("settings.channelNight")}</span>
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-fg-muted">{t("settings.channelNightDesc")}</p>
+                </div>
+
+                <div className="flex flex-col justify-between gap-3 rounded-xl border border-ink/10 bg-well/60 p-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-medium text-fg">{t("settings.autoUpdate")}</span>
+                    <Switch
+                      checked={settings.autoCheckUpdates !== false}
+                      onCheckedChange={(v) => updateSettings({ autoCheckUpdates: v })}
+                      aria-label={t("settings.autoUpdate")}
+                    />
+                  </div>
+                  {updateInfo && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink/10 bg-surface/60 px-3 py-2 text-xs">
+                      <span className={updateInfo.hasUpdate ? "font-semibold text-accent-soft" : "text-emerald-400 font-medium"}>
+                        {updateInfo.hasUpdate
+                          ? t("settings.updateAvailable", { version: `v${updateInfo.latestVersion}` })
+                          : t("settings.upToDate")}
+                      </span>
+                      {updateInfo.hasUpdate && (
+                        <a
+                          href={updateInfo.downloadUrl ?? updateInfo.releaseUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                        >
+                          <ExternalLink size={11} />
+                          {t("settings.downloadUpdate")}
+                        </a>
+                      )}
+                    </div>
+                  )}
+                  {updateError && !updateInfo && (
+                    <p className="text-[11px] text-rose-400">{updateError}</p>
+                  )}
+                </div>
+              </div>
             </div>
           </section>
         </div>

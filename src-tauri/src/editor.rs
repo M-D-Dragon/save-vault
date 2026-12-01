@@ -14,7 +14,7 @@ use std::sync::Mutex;
 use std::{fs, time::UNIX_EPOCH};
 use walkdir::WalkDir;
 
-pub const MAX_BYTES: u64 = 64 * 1024 * 1024;
+pub const MAX_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_FIELDS: usize = 60_000;
 const MAX_DIFFS: usize = 2000;
 
@@ -257,6 +257,7 @@ pub fn sniff(head: &[u8]) -> bool {
         || head.starts_with(b"NXZS")
         || head.starts_with(b"CSAV")
         || head.starts_with(b"1b8bg-/%ePe]P[-/921CG")
+        || crate::esf::is_esf(head)
         || crate::nbt::is_nbt(head)
         || head.starts_with(&[0x28, 0xB5, 0x2F, 0xFD])
         || (head.len() >= 12 && &head[8..11] == b"PlZ")
@@ -315,7 +316,11 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
             continue;
         }
         let is_wgs_blob = ext.is_empty() && (crate::wgs::is_wgs_blob_name(&fname) || wgs_map.contains_key(e.path()));
-        let known = EDITABLE_EXT.contains(&ext.as_str()) || is_wgs_blob;
+        let is_rdr2_save = ext.is_empty()
+            && fname.starts_with("SRDR")
+            && fname.len() > 4
+            && fname[4..].chars().all(|c| c.is_ascii_digit());
+        let known = EDITABLE_EXT.contains(&ext.as_str()) || is_wgs_blob || is_rdr2_save;
         if !known && (NOT_SAVE_EXT.contains(&ext.as_str()) || !sniff_file(e.path())) {
             continue;
         }
@@ -369,6 +374,7 @@ pub enum Parsed {
     Nbt(crate::nbt::NbtDoc),
     RedEngine(crate::redengine::RedEngineDoc),
     Aot2(crate::koei_aot2::Aot2Doc),
+    Esf(crate::esf::EsfDoc),
     Sqlite,
     Binary,
 }
@@ -394,6 +400,12 @@ pub fn parse(inner: &[u8]) -> Parsed {
     if crate::bethesda::is_bethesda(inner) {
         if let Some(doc) = crate::bethesda::parse_bethesda(inner) {
             return Parsed::Bethesda(doc);
+        }
+    }
+    // Total War ESF (Napoleon, Empire, Shogun 2)
+    if crate::esf::is_esf(inner) {
+        if let Some(doc) = crate::esf::parse_esf(inner) {
+            return Parsed::Esf(doc);
         }
     }
     // FromSoftware BND4 (Elden Ring, Dark Souls, Sekiro, Armored Core 6)
@@ -782,6 +794,13 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 truncated = true;
             }
         }
+        Parsed::Esf(doc) => {
+            fields = crate::esf::esf_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
         Parsed::Sqlite | Parsed::Binary => {}
     }
     (fields, truncated)
@@ -804,6 +823,7 @@ fn format_name(parsed: &Parsed) -> &'static str {
         Parsed::Nbt(_) => "nbt",
         Parsed::RedEngine(_) => "redengine",
         Parsed::Aot2(_) => "aot2",
+        Parsed::Esf(_) => "esf",
         Parsed::Sqlite => "sqlite",
         Parsed::Binary => "binary",
     }
@@ -1121,6 +1141,7 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
         Parsed::RedEngine(mut doc) => crate::redengine::apply_changes(&mut doc, changes)?,
         Parsed::Nbt(mut doc) => crate::nbt::apply_changes(&mut doc, changes)?,
         Parsed::Aot2(mut doc) => crate::koei_aot2::apply_changes(&mut doc, changes)?,
+        Parsed::Esf(mut doc) => crate::esf::apply_changes(&mut doc, changes)?,
         Parsed::Sqlite => {
             return msg("Ce fichier est une base SQLite : utilisez l'éditeur SQLite visuel.");
         }

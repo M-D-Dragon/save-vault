@@ -107,6 +107,67 @@ struct GameMatcher<'a> {
     steam_names_by_id: HashMap<u32, String>,
 }
 
+fn extract_xbox_capture_game_name(file_name: &str) -> Option<String> {
+    let stem = Path::new(file_name)
+        .file_stem()
+        .and_then(|s| s.to_str())?
+        .trim();
+    // Formats Xbox Game Bar : "<Jeu> 03-Nov-26 10_19_36 AM" ou "<Jeu> 2026-11-05 15-38-03"
+    let tokens: Vec<(usize, &str)> = stem.match_indices(' ').collect();
+    let mut candidate: Option<&str> = None;
+    for (idx, _) in tokens {
+        let rest = stem[idx + 1..].trim_start();
+        let bytes = rest.as_bytes();
+        // JJ-Mon-AA (ex: "03-Nov-26", "3-Oct-26")
+        let is_mon_date = (bytes.len() >= 9
+            && bytes[0].is_ascii_digit()
+            && bytes[1].is_ascii_digit()
+            && bytes[2] == b'-'
+            && bytes[3].is_ascii_alphabetic()
+            && bytes[6] == b'-')
+            || (bytes.len() >= 8
+                && bytes[0].is_ascii_digit()
+                && bytes[1] == b'-'
+                && bytes[2].is_ascii_alphabetic()
+                && bytes[5] == b'-');
+        // YYYY-MM-DD ou YYYY_MM_DD
+        let is_iso_date = bytes.len() >= 10
+            && bytes[0..4].iter().all(|b| b.is_ascii_digit())
+            && (bytes[4] == b'-' || bytes[4] == b'_')
+            && bytes[5..7].iter().all(|b| b.is_ascii_digit());
+        if is_mon_date || is_iso_date {
+            candidate = Some(stem[..idx].trim());
+            break;
+        }
+    }
+    let name = candidate?.trim_matches(|c: char| c == '-' || c == '_' || c.is_whitespace());
+    if name.len() < 3 {
+        return None;
+    }
+    let low = name.to_ascii_lowercase();
+    if matches!(
+        low.as_str(),
+        "screenshot" | "screenshots" | "capture" | "captures" | "screen recording" | "desktop" | "windows" | "video"
+    ) {
+        return None;
+    }
+    Some(name.to_string())
+}
+
+fn find_steam_id_by_title(map: &HashMap<u32, String>, raw_name: &str) -> Option<u32> {
+    let target = norm(raw_name);
+    if target.len() < 3 {
+        return None;
+    }
+    map.iter()
+        .find(|(_, title)| norm(title) == target)
+        .or_else(|| {
+            map.iter()
+                .find(|(_, title)| target.len() >= 5 && norm(title).contains(&target))
+        })
+        .map(|(&id, _)| id)
+}
+
 impl<'a> GameMatcher<'a> {
     fn new(games: &'a [DetectedGame], steam_names_by_id: HashMap<u32, String>) -> Self {
         let mut by_app_id = HashMap::new();
@@ -438,15 +499,28 @@ pub fn scan_media(games: &[DetectedGame], extra_dirs: &[String], include_all_med
             .filter(|e| e.file_type().is_file())
         {
             let fname = e.file_name().to_string_lossy();
-            let matched = matcher.match_by_filename(&fname);
-            if !include_all_media && matched.is_none() {
+            let extracted = extract_xbox_capture_game_name(&fname);
+            let matched = matcher
+                .match_by_filename(&fname)
+                .or_else(|| extracted.as_deref().and_then(|n| matcher.match_by_name(n)));
+
+            let guessed_steam_id = if matched.is_none() {
+                extracted
+                    .as_deref()
+                    .and_then(|n| find_steam_id_by_title(&matcher.steam_names_by_id, n))
+            } else {
+                None
+            };
+
+            if !include_all_media && matched.is_none() && guessed_steam_id.is_none() {
                 continue;
             }
             let game_id = matched.map(|g| g.id.clone());
             let game_name = matched
                 .map(|g| g.name.clone())
+                .or(extracted)
                 .unwrap_or_else(|| "Xbox Game Bar / Windows".to_string());
-            let steam_app_id = matched.and_then(|g| g.steam_app_id);
+            let steam_app_id = matched.and_then(|g| g.steam_app_id).or(guessed_steam_id);
             let engine = matched.map(|g| g.engine.clone());
 
             push_item(
@@ -631,6 +705,16 @@ mod tests {
 
         let all_media = scan_media(&games, &[dir.to_string_lossy().into_owned()], true).unwrap();
         assert!(all_media.total_photos >= games_only.total_photos);
+
+        assert_eq!(
+            extract_xbox_capture_game_name("The Witcher 3 03-Nov-26 10_19_36 AM.png").as_deref(),
+            Some("The Witcher 3")
+        );
+        assert_eq!(
+            extract_xbox_capture_game_name("STAR DIVE 21-Oct-26 9_18_50 AM.png").as_deref(),
+            Some("STAR DIVE")
+        );
+        assert_eq!(extract_xbox_capture_game_name("Screenshot 2026-11-05 153803.png"), None);
 
         let _ = fs::remove_dir_all(&dir);
     }

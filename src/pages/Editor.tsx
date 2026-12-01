@@ -604,6 +604,7 @@ export default function Editor() {
     if (doc.format === "nbt") return t("editor.engine.nbt");
     if (doc.format === "redengine") return t("editor.engine.redengine");
     if (doc.format === "aot2") return t("editor.engine.aot2");
+    if (doc.format === "esf") return t("editor.engine.esf");
     if (layerNames.includes("unity_binary")) return t("editor.engine.unityBinary");
     if (layerNames.includes("unity_pipes")) return "Unity Pipes";
     if (layerNames.includes("lzstring")) return t("editor.engine.rpgmaker");

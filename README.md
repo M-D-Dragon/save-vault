@@ -1,4 +1,4 @@
-# SaveVault (`v0.1.0 LTS`) — Save Manager, Decryptor & Editor (Tauri 2 + React)
+# SaveVault (`v0.1.1 LTS`) — Save Manager, Decryptor & Editor (Tauri 2 + React)
 
 **SaveVault** est une application de bureau (Windows en priorité) conçue pour **détecter**, **sauvegarder**, **restaurer**, **déchiffrer** et **éditer** en toute sécurité les sauvegardes de jeux PC — 100 % hors-ligne pour vos fichiers de jeu (zéro télémétrie).
 
@@ -16,7 +16,7 @@ npm install
 npm run tauri dev      # application complète (Rust + React)
 npm run dev            # interface seule dans le navigateur (données de démonstration)
 npm run build          # vérification TypeScript + build Vite
-cd src-tauri && cargo test   # tests unitaires Rust (108 tests)
+cd src-tauri && cargo test   # tests unitaires Rust
 npm run tauri build    # exécutable release + installeurs MSI / NSIS
 ```
 
@@ -30,7 +30,8 @@ npm run tauri build    # exécutable release + installeurs MSI / NSIS
 | `src-tauri/src/backup.rs` | Backup zip atomique, restauration, import intelligent, sauvegarde globale portable (`.zip` multi-jeux), épinglage (`pinned.json`), garde anti-suppression `ensure_deletable` |
 | `src-tauri/src/codec.rs` | Détection/retrait des couches (`gzip`, `zlib`, `zstd`, `deflate`, `base64`, `LZString`, préfixes Unity `Binary`/`||`, UTF-16, Palworld `PlZ`/`PlM`, Koei AOT2, Tale of Immortal `.cache`) et ré-encodage à l'identique |
 | `src-tauri/src/crypto.rs` | Déchiffrement & cryptanalyse pure Rust (`AES-128/192/256`, **ChaCha20**, **XTEA**, **DES/3DES**, **Blowfish**, **Rolling XOR**, **LZ4 Frame**, Unity ES3, Unreal AES/en-tête, Godot, XOR, RC4, ROT, Crib, mode « Tout tester (Auto) ») |
-| `src-tauri/src/editor.rs` | Lecture/écriture unifiée (JSON, INI, XML, GVAS, NRBF, SOL, Ren'Py, Registry `.reg`, AOT2, Bethesda, BND4, REDengine, DAT1, NBT, MessagePack, SQLite, binaire), diff vs backup, encodage/décodage de codes |
+| `src-tauri/src/editor.rs` | Lecture/écriture unifiée (JSON, INI, XML, GVAS, NRBF, SOL, Ren'Py, Registry `.reg`, AOT2, Total War ESF, Bethesda, BND4, REDengine, DAT1, NBT, MessagePack, SQLite, binaire), diff vs backup, encodage/décodage de codes |
+| `src-tauri/src/esf.rs` | Analyseur/éditeur sur place **Total War ESF** (`Napoleon: Total War`, `Empire: Total War`, `0xABCE`/`ABCF`/`ABCA`) |
 | `src-tauri/src/koei_aot2.rs` | Analyseur et éditeur sur place *Attack on Titan 2* (`WIN0000.dat` LCG + recalcul `sum16`) |
 | `src-tauri/src/xml.rs` | Analyseur/modificateur XML hiérarchique avec numérotation des conteneurs répétés et attributs (*911 Operator*, *Stardew Valley*…) |
 | `src-tauri/src/sqlite.rs` | Éditeur SQLite visuel (`.sqlite` / `.db`) avec transactions atomiques |
@@ -38,14 +39,15 @@ npm run tauri build    # exécutable release + installeurs MSI / NSIS
 | `src-tauri/src/bnd4.rs` | Analyseur/modificateur FromSoftware `BND4` (`.sl2` / `.sl3`, recalcul MD5 automatique) |
 | `src-tauri/src/dat1.rs` / `redengine.rs` / `nbt.rs` / `msgpack.rs` | Support Insomniac `DAT1`, CD Projekt *Witcher 3* / *Cyberpunk 2077*, *Minecraft* NBT et MessagePack |
 | `src-tauri/src/wgs.rs` | Détection & indexation des conteneurs Xbox PC / Microsoft Store (`SystemAppData/wgs/container.*`) |
-| `src-tauri/src/media.rs` | Indexation non-destructive (*in-place*) des captures d'écran et vidéos par jeu (Steam, NVIDIA, Xbox Game Bar, dossiers perso) |
+| `src-tauri/src/media.rs` | Indexation non-destructive (*in-place*) des captures d'écran et vidéos par jeu (Steam, NVIDIA, Xbox Game Bar groupée par jeu, dossiers perso) |
 | `src-tauri/src/gvas.rs` / `nrbf.rs` / `renpy.rs` / `reg.rs` / `sol.rs` | Analyseurs/modificateurs Unreal UE4/UE5 + Palworld, .NET `BinaryFormatter`, Ren'Py Pickle/ZIP, Windows `.reg` UTF-16 LE et Flash AMF `.sol` |
-| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (`i32`/`i64`/`f32`/`f64`), inspecteur hexadécimal paginé, **Diff Binaire** vs backup et checksums |
+| `src-tauri/src/binary.rs` | Scanner de valeurs binaires (`i32`/`i64`/`f32`/`f64`), explorateur de chaînes (`scan_strings`), inspecteur hexadécimal paginé, **Diff Binaire** vs backup et checksums |
 | `src-tauri/src/error.rs` | `AppError::Coded`, erreurs structurées traduites |
 | `src-tauri/src/lib.rs` | Commandes Tauri asynchrones (`spawn_blocking`) et ouverture directe dans l'explorateur / lecteur externe |
 | `src/lib/api.ts` | Types TypeScript + appels `invoke` + `convertFileSrc` (`mediaUrl`) + mode démo navigateur |
-| `src/lib/steam.ts` | Récupération, alias et cache local des jaquettes officielles Steam |
-| `src/lib/store.tsx` | État global (jeux détectés, favoris, trousseau crypto, dossiers média, navigation, paramètres persistés) |
+| `src/lib/steam.ts` | Récupération des jaquettes Steam CDN & Epic Games (`api.egdata.app`) avec cache local |
+| `src/lib/updater.ts` | Vérificateur de mises à jour GitHub Releases (**Stable** & **Mode Night / Nightly**) |
+| `src/lib/store.tsx` | État global (jeux détectés, favoris, trousseau crypto, dossiers média, canal de mise à jour, paramètres persistés) |
 | `src/lib/i18n/` | Traductions **FR / EN / AR / PT-BR / ES / DE / JA / ZH**, pluriels, formatage des tailles et dates |
 | `src/lib/theme.tsx` | Thème spatial glassmorphism : mode système / sombre / clair + 6 palettes d'accent (variables CSS) |
 | `src/pages/*` | `Dashboard`, `Games`, `MediaVault` (Captures & Clips par jeu), `Backups` (Coffre, épinglage & Archive Globale), `Editor`, `SettingsPage` |

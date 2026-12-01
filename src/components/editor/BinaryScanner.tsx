@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Crosshair, Filter, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Crosshair, Filter, FileSearch, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { cn, errMsg } from "@/lib/utils";
@@ -45,6 +45,18 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
   const [bulk, setBulk] = useState("");
   const [manualAddr, setManualAddr] = useState("");
   const [manualVal, setManualVal] = useState("");
+  const [stringHits, setStringHits] = useState<api.BinaryStringHit[]>([]);
+  const [stringsOpen, setStringsOpen] = useState(false);
+
+  useEffect(() => {
+    setStringHits([]);
+    setStringsOpen(false);
+    let active = true;
+    api.scanBinaryStrings(path).then((hits) => {
+      if (active) setStringHits(hits);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [path]);
 
   const run = async (refine: boolean) => {
     const value = Number(text);
@@ -149,6 +161,51 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
           <Plus size={14} /> {t("scanner.add")}
         </Button>
       </div>
+
+      {stringHits.length > 0 && (
+        <section className="rounded-xl border border-ink/10 bg-well/40 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setStringsOpen((v) => !v)}
+            className="flex w-full items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-fg-soft hover:bg-ink/[0.04]"
+          >
+            <span className="flex items-center gap-2">
+              <FileSearch size={14} className="text-accent-soft" />
+              {t("scanner.stringsFound", { count: stringHits.length })}
+            </span>
+            <span className="text-[11px] text-fg-faint">{stringsOpen ? "▲" : "▼"}</span>
+          </button>
+          {stringsOpen && (
+            <ul className="max-h-60 divide-y divide-ink/10 overflow-y-auto border-t border-ink/10 text-xs">
+              {stringHits.slice(0, 100).map((s, idx) => (
+                <li key={`${s.offset}-${idx}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                  <div className="min-w-0 flex-1 flex items-center gap-2">
+                    <code className="shrink-0 text-[11px] text-fg-faint">
+                      0x{s.offset.toString(16).toUpperCase().padStart(6, "0")}
+                    </code>
+                    <span className="rounded bg-ink/10 px-1 py-0.5 text-[10px] uppercase text-fg-muted">{s.encoding}</span>
+                    <span className="truncate font-mono text-fg" title={s.text}>{s.text}</span>
+                  </div>
+                  {s.nearbyOffset !== null && s.nearbyI32 !== null && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setKind("i32");
+                        setManualAddr(`0x${s.nearbyOffset!.toString(16).toUpperCase()}`);
+                        setManualVal(String(s.nearbyI32));
+                      }}
+                      className="shrink-0 rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent-soft hover:bg-accent/20"
+                      title={t("scanner.useAddress")}
+                    >
+                      i32: {s.nearbyI32}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {pendingEntries.length > 0 && (
         <section className="rounded-xl border border-accent/20 bg-accent/5 p-3 space-y-2">

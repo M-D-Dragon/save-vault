@@ -85,7 +85,47 @@ const COMMON_ALIASES: Record<string, number> = {
   "p5r": 1687950,
   "p4g": 1113000,
   "p3r": 2161700,
+  "napoleon: total war": 34030,
+  "napoleon total war": 34030,
+  "empire: total war": 10500,
+  "empire total war": 10500,
+  "ghostwire: tokyo": 1475810,
+  "ghostwire tokyo": 1475810,
+  "sifu": 2138710,
+  "red dead redemption 2": 1174180,
+  "lost castle": 434650,
+  "fallout: new vegas": 22380,
+  "fallout new vegas": 22380,
+  "falloutnv": 22380,
+  "fallout 3": 22300,
+  "911 operator": 503560,
+  "911 fr": 1089540,
 };
+
+const COVER_URL_CACHE_KEY = "savevault.cover_urls";
+let coverUrlCache: Record<string, { coverUrl: string; fallbackUrl: string } | null> | null = null;
+let coverUrlTimer: ReturnType<typeof setTimeout> | null = null;
+
+function getCachedCoverUrls(): Record<string, { coverUrl: string; fallbackUrl: string } | null> {
+  if (coverUrlCache) return coverUrlCache;
+  try {
+    const raw = localStorage.getItem(COVER_URL_CACHE_KEY);
+    coverUrlCache = raw ? JSON.parse(raw) : {};
+  } catch {
+    coverUrlCache = {};
+  }
+  return coverUrlCache!;
+}
+
+function setCachedCoverUrl(name: string, urls: { coverUrl: string; fallbackUrl: string } | null) {
+  const cache = getCachedCoverUrls();
+  cache[name.toLowerCase().trim()] = urls;
+  if (coverUrlTimer) clearTimeout(coverUrlTimer);
+  coverUrlTimer = setTimeout(() => {
+    try { localStorage.setItem(COVER_URL_CACHE_KEY, JSON.stringify(cache)); } catch {}
+    coverUrlTimer = null;
+  }, 2000);
+}
 
 /** Cache mémoire : chargé une seule fois depuis localStorage, mis à jour en mémoire et persisté en différé. */
 let memCache: Record<string, number | null> | null = null;
@@ -118,9 +158,9 @@ export function getSteamCapsuleUrl(appId: number): string {
   return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/capsule_616x353.jpg`;
 }
 
-/** Bannière standard Steam (460x215) utilisée en repli. */
+/** Bannière standard Steam (460x215) utilisée en repli sur un CDN alternatif. */
 export function getSteamHeaderUrl(appId: number): string {
-  return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
+  return `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
 }
 
 function cleanGameName(raw: string): string {
@@ -283,10 +323,65 @@ function isSteamCoversEnabled(): boolean {
   }
 }
 
+/** Recherche Epic Games Database (api.egdata.app) sans clé API. */
+const pendingEgdata = new Map<string, Promise<{ coverUrl: string; fallbackUrl: string } | null>>();
+
+async function searchEgdataCoverRaw(cleanName: string): Promise<{ coverUrl: string; fallbackUrl: string } | null> {
+  if (!cleanName || cleanName.length < 2 || isLikelyRenPyOrGeneratedName(cleanName)) {
+    return null;
+  }
+  try {
+    const res = await fetch("https://api.egdata.app/search/v2/search?country=US&locale=en-US", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: cleanName, limit: 5 }),
+    });
+    if (!res.ok) return null;
+    const data: {
+      offers?: Array<{
+        title?: string;
+        keyImages?: Array<{ type?: string; url?: string }>;
+      }>;
+    } = await res.json();
+    const offers = data?.offers ?? [];
+    if (offers.length === 0) return null;
+
+    const best =
+      offers.find((o) => o.title && isStrictTitleMatch(cleanName, o.title) && (o.keyImages?.length ?? 0) > 0) ??
+      offers.find((o) => o.title && o.title.toLowerCase().includes(cleanName.toLowerCase()) && (o.keyImages?.length ?? 0) > 0) ??
+      offers.find((o) => (o.keyImages?.length ?? 0) > 0);
+    const imgs = (best?.keyImages ?? []).filter((k) => typeof k.url === "string" && /^https?:\/\//i.test(k.url));
+    if (imgs.length === 0) return null;
+
+    const priority = ["DieselStoreFrontWide", "OfferImageWide", "Featured", "DieselGameBox", "Thumbnail", "OfferImageTall"];
+    imgs.sort((a, b) => {
+      const ia = priority.indexOf(a.type ?? "");
+      const ib = priority.indexOf(b.type ?? "");
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    const coverUrl = imgs[0].url!;
+    const fallbackUrl = imgs[1]?.url ?? coverUrl;
+    return { coverUrl, fallbackUrl };
+  } catch {
+    return null;
+  }
+}
+
+function searchEgdataCover(cleanName: string): Promise<{ coverUrl: string; fallbackUrl: string } | null> {
+  const key = cleanName.toLowerCase();
+  const existing = pendingEgdata.get(key);
+  if (existing) return existing;
+  const p = searchEgdataCoverRaw(cleanName).finally(() => pendingEgdata.delete(key));
+  pendingEgdata.set(key, p);
+  return p;
+}
+
 export function clearSteamCoverCache(): void {
   memCache = {};
+  coverUrlCache = {};
   try {
     localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(COVER_URL_CACHE_KEY);
   } catch {}
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("savevault:steam-covers"));
@@ -314,10 +409,13 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null, 
     if (isRenPy) {
       return { coverUrl: null, fallbackUrl: null };
     }
-    const cached = getCachedApps()[gameName.toLowerCase().trim()];
+    const key = gameName.toLowerCase().trim();
+    const cached = getCachedApps()[key];
     if (typeof cached === "number") {
       return { coverUrl: getSteamCapsuleUrl(cached), fallbackUrl: getSteamHeaderUrl(cached) };
     }
+    const cachedCover = getCachedCoverUrls()[key];
+    if (cachedCover) return cachedCover;
     return { coverUrl: null, fallbackUrl: null };
   });
 
@@ -351,15 +449,28 @@ export function useSteamCoverUrls(gameName: string, steamAppId?: number | null, 
       return;
     }
 
+    const cachedCover = getCachedCoverUrls()[key];
+    if (cachedCover) {
+      setUrls(cachedCover);
+      return;
+    }
+
     let active = true;
     const cleanName = cleanGameName(gameName);
 
     searchSteamAppId(cleanName)
-      .then((id) => {
+      .then(async (id) => {
         if (!active) return;
         setCachedApp(key, id);
         if (id) {
           setUrls({ coverUrl: getSteamCapsuleUrl(id), fallbackUrl: getSteamHeaderUrl(id) });
+          return;
+        }
+        const eg = await searchEgdataCover(cleanName);
+        if (!active) return;
+        setCachedCoverUrl(key, eg);
+        if (eg) {
+          setUrls(eg);
         } else {
           setUrls({ coverUrl: null, fallbackUrl: null });
         }
