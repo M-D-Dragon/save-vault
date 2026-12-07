@@ -36,13 +36,13 @@ function Shell() {
     if (!settings.autoCheckUpdates) return;
     let alive = true;
     const timer = setTimeout(() => {
-      checkForAppUpdate(settings.updateChannel ?? "stable")
+      checkForAppUpdate()
         .then((res) => {
           if (!alive || !res?.hasUpdate) return;
           toast.info(t("settings.updateAvailable", { version: `v${res.latestVersion}` }), {
             description: res.releaseName,
             action: {
-              label: t("settings.downloadUpdate"),
+              label: t("settings.installUpdateBtn"),
               onClick: () => setPage("settings"),
             },
           });
@@ -53,7 +53,7 @@ function Shell() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [settings.autoCheckUpdates, settings.updateChannel, setPage, t]);
+  }, [settings.autoCheckUpdates, setPage, t]);
 
   const closeOnboarding = () => {
     setOnboardingOpen(false);

@@ -127,6 +127,13 @@ export interface HexChunk {
   totalSize: number;
   bytes: number[];
 }
+export type InstallKind = "portable" | "nsis" | "msi";
+export interface AppRuntimeInfo {
+  version: string;
+  installKind: InstallKind;
+  portable: boolean;
+}
+
 export interface BinaryStringHit {
   offset: number;
   encoding: "ascii" | "utf16";
@@ -380,7 +387,7 @@ const demoDoc: SaveDocument = {
 const demoManifest: GlobalBackupManifest = {
   version: 1,
   createdAt: now - 3600,
-  appVersion: "0.1.0",
+  appVersion: "0.1.3",
   totalGames: demoGames.length,
   totalSizeBytes: demoGames.reduce((acc, g) => acc + g.sizeBytes, 0),
   games: demoGames.map((g) => ({
@@ -472,6 +479,8 @@ const demo: Record<string, unknown> = {
   crack_xor_with_crib: [],
   auto_decrypt_all: [],
   auto_inspect_binary: { strings: [], chunks: [], candidates: [] },
+  get_app_info: { version: "0.1.3", installKind: "portable", portable: true },
+  install_app_update: null,
   toggle_pin_backup: true,
   open_media_external: null,
   diff_binary_with_backup: {
@@ -702,6 +711,9 @@ export const scanBinaryStrings = (path: string) =>
   call<BinaryStringHit[]>("scan_binary_strings", { path });
 export const autoInspectBinary = (path: string) =>
   call<BinaryAutoInspect>("auto_inspect_binary", { path });
+export const getAppInfo = () => call<AppRuntimeInfo>("get_app_info");
+export const installAppUpdate = (url: string, assetName: string, expectedSha256?: string | null) =>
+  call<void>("install_app_update", { url, assetName, expectedSha256: expectedSha256 ?? null });
 export const diffBinaryWithBackup = (game: DetectedGame, backupId: string, path: string) =>
   call<BinaryDiffResult>("diff_binary_with_backup", {
     gameId: game.id,

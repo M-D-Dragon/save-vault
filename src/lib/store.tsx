@@ -8,7 +8,6 @@ export type Page = "dashboard" | "games" | "media" | "backups" | "editor" | "set
 
 export type DefaultEditorTab = "auto" | "quick" | "fields";
 export type MediaScope = "gamesOnly" | "allMedia";
-export type UpdateChannel = "stable" | "night";
 
 export interface MediaAlbum {
   id: string;
@@ -33,7 +32,6 @@ export interface Settings {
   savedCryptoSpecs: Record<string, api.DecryptSpec>;
   steamCoversEnabled: boolean;
   defaultEditorTab: DefaultEditorTab;
-  updateChannel: UpdateChannel;
   autoCheckUpdates: boolean;
 }
 
@@ -52,7 +50,6 @@ const DEFAULTS: Settings = {
   savedCryptoSpecs: {},
   steamCoversEnabled: true,
   defaultEditorTab: "auto",
-  updateChannel: "stable",
   autoCheckUpdates: true,
 };
 const KEY = "savevault.settings";

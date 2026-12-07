@@ -24,10 +24,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
-import { checkForAppUpdate, type UpdateCheckResult } from "@/lib/updater";
+import { APP_VERSION, checkForAppUpdate, loadLastUpdateCheck, type UpdateCheckResult } from "@/lib/updater";
 import { clearSteamCoverCache } from "@/lib/steam";
 import { useApp, type DefaultEditorTab } from "@/lib/store";
-import { formatBytes, LANGUAGES, useI18n, type TKey } from "@/lib/i18n";
+import { formatBytes, formatDateTime, LANGUAGES, useI18n, type TKey } from "@/lib/i18n";
 import { PALETTES, useTheme, type ThemeMode } from "@/lib/theme";
 import { cn, errMsg } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -69,31 +69,63 @@ export default function SettingsPage() {
   const [globalImportOpen, setGlobalImportOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [installingUpdate, setInstallingUpdate] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(() => loadLastUpdateCheck());
+  const [appInfo, setAppInfo] = useState<api.AppRuntimeInfo>({
+    version: APP_VERSION,
+    installKind: "portable",
+    portable: false,
+  });
 
-  const handleCheckUpdates = async (channel = settings.updateChannel ?? "stable") => {
+  const handleCheckUpdates = async (silent = false) => {
     setCheckingUpdate(true);
     setUpdateError(null);
     try {
-      const res = await checkForAppUpdate(channel);
+      const res = await checkForAppUpdate();
       setUpdateInfo(res);
-      if (res?.hasUpdate) {
-        toast.info(t("settings.updateAvailable", { version: `v${res.latestVersion}` }));
-      } else {
-        toast.success(t("settings.upToDate"));
+      if (res) {
+        setLastCheckedAt(res.checkedAt);
+        if (!silent) {
+          if (res.hasUpdate) {
+            toast.info(t("settings.updateAvailable", { version: res.latestVersion }));
+          } else {
+            toast.success(t("settings.upToDate", { version: res.currentVersion }));
+          }
+        }
       }
     } catch (e) {
-      setUpdateError(errMsg(e));
-      toast.error(t("settings.updateError"), { description: errMsg(e) });
+      if (!silent) {
+        setUpdateError(errMsg(e));
+        toast.error(t("settings.updateError"), { description: errMsg(e) });
+      }
     } finally {
       setCheckingUpdate(false);
     }
   };
 
+  const handleInstallUpdate = async () => {
+    if (!updateInfo?.downloadUrl || !updateInfo.assetName) return;
+    setInstallingUpdate(true);
+    setUpdateError(null);
+    try {
+      await api.installAppUpdate(updateInfo.downloadUrl, updateInfo.assetName, updateInfo.sha256);
+    } catch (e) {
+      setUpdateError(errMsg(e));
+      toast.error(t("settings.updateError"), { description: errMsg(e) });
+      setInstallingUpdate(false);
+    }
+  };
+
   useEffect(() => {
     api.getBackupsDir().then(setDir).catch(() => setDir(""));
-    api.isPortableMode().then(setPortableMode).catch(() => setPortableMode(false));
+    api.getAppInfo().then((info) => {
+      setAppInfo(info);
+      setPortableMode(info.portable);
+    }).catch(() => {
+      api.isPortableMode().then(setPortableMode).catch(() => setPortableMode(false));
+    });
     api
       .listAllBackups()
       .then((list) => {
@@ -101,6 +133,10 @@ export default function SettingsPage() {
         setBackupsSize(list.reduce((n, b) => n + b.sizeBytes, 0));
       })
       .catch(() => setBackupsCount(null));
+    if (settings.autoCheckUpdates !== false) {
+      void handleCheckUpdates(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const activeGames = useMemo(() => games.filter((g) => !g.missing), [games]);
@@ -463,7 +499,7 @@ export default function SettingsPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-4">
               <div className="flex flex-wrap items-center gap-2 text-xs text-fg-faint">
-                <span>SaveVault v0.1.2 · Ctrl+S</span>
+                <span>SaveVault v{appInfo.version} · Ctrl+S</span>
                 {portableMode && (
                   <span className="rounded-full border border-accent/35 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent-soft">
                     {t("settings.portableActive")}
@@ -607,10 +643,10 @@ export default function SettingsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-display text-base font-semibold">{t("settings.ltsTitle")}</h2>
                     <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-                      {t("settings.ltsBadge")}
+                      {t("settings.ltsBadge", { version: appInfo.version })}
                     </span>
                   </div>
-                  <p className="text-xs text-fg-muted">{t("settings.ltsDesc")}</p>
+                  <p className="text-xs text-fg-muted">{t("settings.ltsDesc", { version: appInfo.version })}</p>
                 </div>
               </div>
               <Button variant="primary" size="sm" onClick={() => setGuideOpen(true)}>
@@ -636,7 +672,7 @@ export default function SettingsPage() {
               ))}
             </div>
 
-            {/* Mises à jour & Mode Night (Nightly) */}
+            {/* Mises à jour automatiques (modèle craft-launcher) */}
             <div className="border-t border-ink/10 pt-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -651,41 +687,38 @@ export default function SettingsPage() {
                 <Button
                   variant="glass"
                   size="sm"
-                  onClick={() => void handleCheckUpdates()}
-                  disabled={checkingUpdate}
+                  onClick={() => void handleCheckUpdates(false)}
+                  disabled={checkingUpdate || installingUpdate}
                 >
                   <RefreshCw size={13} className={checkingUpdate ? "animate-spin text-accent-soft" : "text-accent-soft"} />
                   {checkingUpdate ? t("settings.checkingUpdates") : t("settings.checkUpdatesBtn")}
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-ink/10 bg-well/60 p-3.5 space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-fg-faint">{t("settings.updateChannel")}</p>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => updateSettings({ updateChannel: "stable" })}
-                      aria-pressed={(settings.updateChannel ?? "stable") === "stable"}
-                      className={chip((settings.updateChannel ?? "stable") === "stable")}
-                    >
-                      {t("settings.channelStable")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateSettings({ updateChannel: "night" })}
-                      aria-pressed={settings.updateChannel === "night"}
-                      className={cn(chip(settings.updateChannel === "night"), "flex items-center gap-1.5")}
-                    >
-                      <Moon size={13} />
-                      <span>{t("settings.channelNight")}</span>
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-fg-muted">{t("settings.channelNightDesc")}</p>
-                </div>
-
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {/* Carte statut + auto-installation */}
                 <div className="flex flex-col justify-between gap-3 rounded-xl border border-ink/10 bg-well/60 p-3.5">
                   <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-fg">
+                        SaveVault v{appInfo.version}
+                        <span className="ml-2 rounded bg-ink/10 px-1.5 py-0.5 text-[10px] uppercase text-fg-muted">
+                          {appInfo.installKind}
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-fg-muted mt-0.5">
+                        {checkingUpdate
+                          ? t("settings.checkingUpdates")
+                          : updateInfo?.hasUpdate
+                          ? t("settings.updateAvailable", { version: updateInfo.latestVersion })
+                          : lastCheckedAt
+                          ? `${t("settings.upToDate", { version: appInfo.version })} · ${t("settings.checkedAt", { time: formatDateTime(lastCheckedAt) })}`
+                          : t("settings.notCheckedYet")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-ink/10 pt-2.5">
                     <span className="text-xs font-medium text-fg">{t("settings.autoUpdate")}</span>
                     <Switch
                       checked={settings.autoCheckUpdates !== false}
@@ -693,30 +726,89 @@ export default function SettingsPage() {
                       aria-label={t("settings.autoUpdate")}
                     />
                   </div>
-                  {updateInfo && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink/10 bg-surface/60 px-3 py-2 text-xs">
-                      <span className={updateInfo.hasUpdate ? "font-semibold text-accent-soft" : "text-emerald-400 font-medium"}>
-                        {updateInfo.hasUpdate
-                          ? t("settings.updateAvailable", { version: `v${updateInfo.latestVersion}` })
-                          : t("settings.upToDate")}
-                      </span>
-                      {updateInfo.hasUpdate && (
+
+                  {updateInfo?.hasUpdate && (
+                    <div className="rounded-xl border border-accent/35 bg-accent/10 p-3 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-accent-soft">
+                          {updateInfo.releaseName}
+                        </span>
+                        {updateInfo.sha256 && (
+                          <span className="rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
+                            {t("settings.shaVerified")}
+                          </span>
+                        )}
+                      </div>
+                      {updateInfo.notes && (
+                        <p className="max-h-24 overflow-y-auto whitespace-pre-wrap text-[11px] leading-relaxed text-fg-muted">
+                          {updateInfo.notes}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {updateInfo.downloadUrl && updateInfo.assetName && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={installingUpdate}
+                            onClick={() => void handleInstallUpdate()}
+                          >
+                            <Sparkles size={13} className={installingUpdate ? "animate-spin" : ""} />
+                            {installingUpdate
+                              ? t("settings.installingUpdate")
+                              : `${t("settings.installUpdateBtn")} (v${updateInfo.latestVersion})`}
+                          </Button>
+                        )}
                         <a
-                          href={updateInfo.downloadUrl ?? updateInfo.releaseUrl}
+                          href={updateInfo.releaseUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                          className="inline-flex items-center gap-1 rounded-lg border border-ink/15 px-2.5 py-1.5 text-xs font-medium text-fg-soft hover:bg-ink/[0.06]"
                         >
-                          <ExternalLink size={11} />
-                          {t("settings.downloadUpdate")}
+                          <ExternalLink size={12} />
+                          {t("settings.fullNotesBtn")}
                         </a>
-                      )}
+                      </div>
                     </div>
                   )}
-                  {updateError && !updateInfo && (
+
+                  {updateError && (
                     <p className="text-[11px] text-rose-400">{updateError}</p>
                   )}
                 </div>
+
+                {/* Carte "Nouveautés de cette version" (seulement si la release courante existe sur GitHub, comme craft-launcher) */}
+                {updateInfo?.runningRelease ? (
+                  <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-ink/10 bg-well/60 p-3.5">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-xs font-semibold text-fg">
+                          {t("settings.whatsNewTitle", { version: updateInfo.runningRelease.version })}
+                        </h4>
+                        <span className="text-[11px] text-fg-faint">
+                          {formatDateTime(Math.floor(new Date(updateInfo.runningRelease.publishedAt).getTime() / 1000))}
+                        </span>
+                      </div>
+                      {updateInfo.runningRelease.notes && (
+                        <div className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-ink/10 bg-surface/50 p-2.5 text-[11px] leading-relaxed text-fg-muted">
+                          {updateInfo.runningRelease.notes}
+                        </div>
+                      )}
+                    </div>
+                    <a
+                      href={updateInfo.runningRelease.htmlUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-ink/10 bg-surface/60 px-3 py-1.5 text-xs font-medium text-fg-soft hover:border-accent/40 hover:text-fg"
+                    >
+                      <ExternalLink size={12} />
+                      {t("settings.fullNotesBtn")}
+                    </a>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between rounded-xl border border-dashed border-ink/10 bg-well/30 px-4 py-3 text-xs text-fg-muted">
+                    <span>{t("settings.updatesDesc")}</span>
+                  </div>
+                )}
               </div>
             </div>
           </section>

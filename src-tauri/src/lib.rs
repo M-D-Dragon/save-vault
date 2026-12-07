@@ -23,6 +23,7 @@ pub mod reg;
 pub mod renpy;
 pub mod sol;
 pub mod sqlite;
+pub mod updater;
 pub mod wgs;
 pub mod xml;
 
@@ -405,6 +406,24 @@ async fn auto_inspect_binary(path: String) -> Result<binary::BinaryAutoInspect> 
 }
 
 #[tauri::command]
+async fn get_app_info() -> Result<updater::AppRuntimeInfo> {
+    Ok(updater::runtime_info())
+}
+
+#[tauri::command]
+async fn install_app_update(
+    app: tauri::AppHandle,
+    url: String,
+    asset_name: String,
+    expected_sha256: Option<String>,
+) -> Result<()> {
+    let prepared = blocking(move || updater::download_and_prepare(&url, &asset_name, expected_sha256.as_deref())).await?;
+    updater::launch_prepared_update(&prepared)?;
+    app.exit(0);
+    Ok(())
+}
+
+#[tauri::command]
 async fn decode_save_code(code: String) -> Result<SaveDocument> {
     blocking(move || editor::decode_save_code(&code)).await
 }
@@ -628,6 +647,8 @@ pub fn run() {
             read_binary_chunk,
             scan_binary_strings,
             auto_inspect_binary,
+            get_app_info,
+            install_app_update,
             diff_binary_with_backup,
             open_save_folder,
             scan_media,

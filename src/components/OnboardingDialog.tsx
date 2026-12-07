@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { APP_VERSION } from "@/lib/updater";
 import { useI18n, type TKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -90,7 +91,7 @@ export function OnboardingDialog({ open, onClose }: OnboardingDialogProps) {
             ))}
           </div>
           <span className="shrink-0 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent-soft">
-            v0.1.2 LTS
+            v{APP_VERSION} LTS
           </span>
         </div>
 

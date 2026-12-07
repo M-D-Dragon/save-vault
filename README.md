@@ -1,4 +1,4 @@
-# SaveVault (`v0.1.2 LTS`) — Save Manager, Decryptor & Editor (Tauri 2 + React)
+# SaveVault (`v0.1.3 LTS`) — Save Manager, Decryptor & Editor (Tauri 2 + React)
 
 **SaveVault** est une application de bureau (Windows en priorité) conçue pour **détecter**, **sauvegarder**, **restaurer**, **déchiffrer** et **éditer** en toute sécurité les sauvegardes de jeux PC — 100 % hors-ligne pour vos fichiers de jeu (zéro télémétrie).
 
@@ -47,7 +47,7 @@ npm run tauri build    # exécutable release + installeurs MSI / NSIS
 | `src-tauri/src/lib.rs` | Commandes Tauri asynchrones (`spawn_blocking`) et ouverture directe dans l'explorateur / lecteur externe |
 | `src/lib/api.ts` | Types TypeScript + appels `invoke` + `convertFileSrc` (`mediaUrl`) + mode démo navigateur |
 | `src/lib/steam.ts` | Récupération des jaquettes Steam CDN & Epic Games (`api.egdata.app`) avec cache local |
-| `src/lib/updater.ts` | Vérificateur de mises à jour GitHub Releases (**Stable** & **Mode Night / Nightly**) |
+| `src-tauri/src/updater.rs` / `src/lib/updater.ts` | Vérificateur & auto-installeur GitHub Releases avec contrôle SHA-256 et notes de version (inspiré de `craft-launcher`) |
 | `src/lib/store.tsx` | État global (jeux détectés, favoris, trousseau crypto, dossiers média, canal de mise à jour, paramètres persistés) |
 | `src/lib/i18n/` | Traductions **FR / EN / AR / PT-BR / ES / DE / JA / ZH**, pluriels, formatage des tailles et dates |
 | `src/lib/theme.tsx` | Thème spatial glassmorphism : mode système / sombre / clair + 6 palettes d'accent (variables CSS) |
