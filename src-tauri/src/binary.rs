@@ -322,11 +322,32 @@ pub struct BinaryStringHit {
     pub nearby_i32: Option<i32>,
 }
 
-/// Extrait les chaînes lisibles (ASCII et UTF-16LE) d'un fichier binaire avec une valeur `i32` voisine éventuelle.
-/// Permet d'inspecter et de modifier plus facilement les sauvegardes propriétaires sans parseur nommé.
-pub fn scan_strings(path: &str) -> Result<Vec<BinaryStringHit>> {
-    let l = editor::load(path)?;
-    let data = &l.inner;
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BinaryChunkTag {
+    pub offset: u64,
+    pub tag: String,
+    pub detail: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BinaryCandidateNum {
+    pub offset: u64,
+    pub kind: &'static str,
+    pub value: f64,
+    pub context: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BinaryAutoInspect {
+    pub strings: Vec<BinaryStringHit>,
+    pub chunks: Vec<BinaryChunkTag>,
+    pub candidates: Vec<BinaryCandidateNum>,
+}
+
+fn extract_strings(data: &[u8]) -> Vec<BinaryStringHit> {
     let scan_len = data.len().min(8 * 1024 * 1024);
     let mut hits = Vec::new();
 
@@ -348,7 +369,7 @@ pub fn scan_strings(path: &str) -> Result<Vec<BinaryStringHit>> {
         (None, None)
     };
 
-    // Passe ASCII (>= 5 caractères imprimables)
+    // Passe ASCII (>= 4 caractères imprimables)
     let mut i = 0usize;
     while i < scan_len && hits.len() < 150 {
         if (0x20..=0x7E).contains(&data[i]) {
@@ -356,7 +377,7 @@ pub fn scan_strings(path: &str) -> Result<Vec<BinaryStringHit>> {
             while i < scan_len && (0x20..=0x7E).contains(&data[i]) && i - start < 96 {
                 i += 1;
             }
-            if i - start >= 5 {
+            if i - start >= 4 {
                 let text = String::from_utf8_lossy(&data[start..i]).into_owned();
                 if text.chars().any(|c| c.is_ascii_alphabetic()) {
                     let (nearby_offset, nearby_i32) = nearby_i32_at(i);
@@ -401,5 +422,80 @@ pub fn scan_strings(path: &str) -> Result<Vec<BinaryStringHit>> {
         }
     }
 
-    Ok(hits)
+    hits
+}
+
+/// Extrait les chaînes lisibles (ASCII et UTF-16LE) d'un fichier binaire avec une valeur `i32` voisine éventuelle.
+/// Permet d'inspecter et de modifier plus facilement les sauvegardes propriétaires sans parseur nommé.
+pub fn scan_strings(path: &str) -> Result<Vec<BinaryStringHit>> {
+    let l = editor::load(path)?;
+    Ok(extract_strings(&l.inner))
+}
+
+/// Analyse heuristique sans schéma d'un fichier binaire : chaînes, balises 4CC/sections et valeurs numériques probables.
+pub fn auto_inspect(path: &str) -> Result<BinaryAutoInspect> {
+    let l = editor::load(path)?;
+    let data = &l.inner;
+    let strings = extract_strings(data);
+
+    let scan_len = data.len().min(512 * 1024);
+    let mut chunks = Vec::new();
+    let mut i = 0usize;
+    while i + 8 <= scan_len && chunks.len() < 40 {
+        let w = &data[i..i + 4];
+        // Tag structuré type `#SYS`, `EVAS`, `GVAS`, etc. sur frontière alignée 4 octets
+        if (w[0] == b'#' || w.iter().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()))
+            && w.iter().all(|c| c.is_ascii_graphic())
+            && w.iter().filter(|c| c.is_ascii_alphabetic()).count() >= 2
+        {
+            let tag = String::from_utf8_lossy(w).into_owned();
+            let next_u32 = u32::from_le_bytes(data[i + 4..i + 8].try_into().unwrap());
+            if !chunks.iter().any(|c: &BinaryChunkTag| c.offset == i as u64) {
+                chunks.push(BinaryChunkTag {
+                    offset: i as u64,
+                    tag,
+                    detail: format!("u32 suivante = {next_u32} (0x{next_u32:X})"),
+                });
+            }
+        }
+        i += 4;
+    }
+
+    let mut candidates = Vec::new();
+    for s in strings.iter().take(24) {
+        if let (Some(off), Some(val)) = (s.nearby_offset, s.nearby_i32) {
+            candidates.push(BinaryCandidateNum {
+                offset: off,
+                kind: "i32",
+                value: val as f64,
+                context: s.text.clone(),
+            });
+        }
+    }
+    let val_scan = data.len().min(64 * 1024);
+    let mut pos = 0usize;
+    while pos + 4 <= val_scan && candidates.len() < 48 {
+        if !candidates.iter().any(|c| c.offset == pos as u64) {
+            let v = i32::from_le_bytes(data[pos..pos + 4].try_into().unwrap());
+            let f = f32::from_le_bytes(data[pos..pos + 4].try_into().unwrap());
+            if (50..=999_999).contains(&v) && (v % 10 == 0 || (100..=10_000).contains(&v)) {
+                candidates.push(BinaryCandidateNum {
+                    offset: pos as u64,
+                    kind: "i32",
+                    value: v as f64,
+                    context: format!("0x{pos:04X}"),
+                });
+            } else if f.is_finite() && (1.0..=10_000.0).contains(&f) && (f.fract() == 0.0 || (f * 10.0).fract().abs() < 1e-4) {
+                candidates.push(BinaryCandidateNum {
+                    offset: pos as u64,
+                    kind: "f32",
+                    value: (f as f64 * 100.0).round() / 100.0,
+                    context: format!("0x{pos:04X}"),
+                });
+            }
+        }
+        pos += 4;
+    }
+
+    Ok(BinaryAutoInspect { strings, chunks, candidates })
 }

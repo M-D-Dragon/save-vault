@@ -429,6 +429,9 @@ export const fr = {
   "editor.engine.redengine": "CD Projekt RED (Witcher 3 / Cyberpunk)",
   "editor.engine.aot2": "Koei Tecmo AOT2 (Attack on Titan 2)",
   "editor.engine.esf": "Total War ESF (Empire / Napoleon)",
+  "editor.engine.reengine": "Capcom RE Engine (DSSS / Resident Evil)",
+  "editor.engine.northlight": "Remedy Northlight (.chunk / Control)",
+  "editor.engine.gtasa_de": "GTA: San Andreas (Definitive Edition)",
   "editor.engine.binary": "Binaire",
 
   // Launchers
@@ -841,6 +844,9 @@ export const fr = {
   "settings.auditZeroTelemetry": "Permissions Tauri minimales & 0 télémétrie",
   "scanner.stringsFound": "Chaînes détectées ({count}) — aperçu rapide",
   "scanner.useAddress": "Charger l'adresse voisine i32 dans le scanner",
+  "scanner.autoCandidates": "Analyse auto ({count} sections & valeurs détectées)",
+  "scanner.autoChunks": "Sections",
+  "decrypt.autoUnlockedToast": "Déchiffré automatiquement ({method} → {format})",
   "settings.updatesTitle": "Mises à jour & Mode Night (Nightly)",
   "settings.updatesDesc": "Détectez automatiquement les nouvelles versions sur GitHub Releases (canal Stable ou Nightly).",
   "settings.updateChannel": "Canal de mise à jour",

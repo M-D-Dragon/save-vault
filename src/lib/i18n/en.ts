@@ -431,6 +431,9 @@ export const en: Dict = {
   "editor.engine.redengine": "CD Projekt RED (Witcher 3 / Cyberpunk)",
   "editor.engine.aot2": "Koei Tecmo AOT2 (Attack on Titan 2)",
   "editor.engine.esf": "Total War ESF (Empire / Napoleon)",
+  "editor.engine.reengine": "Capcom RE Engine (DSSS / Resident Evil)",
+  "editor.engine.northlight": "Remedy Northlight (.chunk / Control)",
+  "editor.engine.gtasa_de": "GTA: San Andreas (Definitive Edition)",
   "editor.engine.binary": "Binary",
 
   // Launchers
@@ -843,6 +846,9 @@ export const en: Dict = {
   "settings.auditZeroTelemetry": "Minimal Tauri capabilities & 0 telemetry",
   "scanner.stringsFound": "Detected Strings ({count}) — quick explorer",
   "scanner.useAddress": "Load nearby i32 address into scanner",
+  "scanner.autoCandidates": "Auto-inspect ({count} detected sections & values)",
+  "scanner.autoChunks": "Sections",
+  "decrypt.autoUnlockedToast": "Auto-decrypted ({method} → {format})",
   "settings.updatesTitle": "Updates & Night Mode (Nightly)",
   "settings.updatesDesc": "Automatically detect new SaveVault releases from GitHub (Stable or Nightly channel).",
   "settings.updateChannel": "Update channel",

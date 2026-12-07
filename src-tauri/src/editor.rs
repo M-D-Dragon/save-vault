@@ -52,6 +52,8 @@ pub struct SaveDocument {
     pub size_bytes: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub raw_text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_decrypt: Option<crate::crypto::AutoDecryptInfo>,
 }
 
 #[derive(Deserialize)]
@@ -258,8 +260,14 @@ pub fn sniff(head: &[u8]) -> bool {
         || head.starts_with(b"CSAV")
         || head.starts_with(b"1b8bg-/%ePe]P[-/921CG")
         || crate::esf::is_esf(head)
+        || crate::reengine::is_reengine_dsss(head)
+        || crate::northlight::is_northlight(head)
+        || crate::gtasa_de::is_gtasa_de(head)
         || crate::nbt::is_nbt(head)
+        || (head.len() >= 6 && head[4] == 0x78 && matches!(head[5], 0x01 | 0x5e | 0x9c | 0xda))
         || head.starts_with(&[0x28, 0xB5, 0x2F, 0xFD])
+        || head.starts_with(&[0x04, 0x22, 0x4D, 0x18])
+        || (head.len() >= 16 && head.iter().all(|b| b.is_ascii_hexdigit()))
         || (head.len() >= 12 && &head[8..11] == b"PlZ")
         || head.starts_with(&[0x1f, 0x8b])
         || head.starts_with(&[0xFF, 0xFE])
@@ -321,7 +329,19 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
             && fname.len() > 4
             && fname[4..].chars().all(|c| c.is_ascii_digit());
         let known = EDITABLE_EXT.contains(&ext.as_str()) || is_wgs_blob || is_rdr2_save;
-        if !known && (NOT_SAVE_EXT.contains(&ext.as_str()) || !sniff_file(e.path())) {
+        let extensionless_binary = ext.is_empty()
+            && !fname.starts_with('.')
+            && !fname.eq_ignore_ascii_case("thumbs.db")
+            && !fname.eq_ignore_ascii_case("desktop.ini")
+            && fs::File::open(e.path())
+                .and_then(|mut f| {
+                    use std::io::Read;
+                    let mut b = [0u8; 64];
+                    let n = f.read(&mut b)?;
+                    Ok(n >= 4 && (sniff(&b[..n]) || b[..n].iter().any(|&x| x == 0 || x >= 0x80 || (x < 0x20 && !matches!(x, b'\r' | b'\n' | b'\t')))))
+                })
+                .unwrap_or(false);
+        if !known && !extensionless_binary && (NOT_SAVE_EXT.contains(&ext.as_str()) || !sniff_file(e.path())) {
             continue;
         }
         let rel_raw = e
@@ -375,6 +395,9 @@ pub enum Parsed {
     RedEngine(crate::redengine::RedEngineDoc),
     Aot2(crate::koei_aot2::Aot2Doc),
     Esf(crate::esf::EsfDoc),
+    ReEngine(crate::reengine::ReEngineDoc),
+    Northlight(crate::northlight::NorthlightDoc),
+    GtaSaDe(crate::gtasa_de::GtaSaDeDoc),
     Sqlite,
     Binary,
 }
@@ -406,6 +429,24 @@ pub fn parse(inner: &[u8]) -> Parsed {
     if crate::esf::is_esf(inner) {
         if let Some(doc) = crate::esf::parse_esf(inner) {
             return Parsed::Esf(doc);
+        }
+    }
+    // Capcom RE Engine (DSSS — Resident Evil 2/3/7/Village)
+    if crate::reengine::is_reengine_dsss(inner) {
+        if let Some(doc) = crate::reengine::parse_reengine(inner) {
+            return Parsed::ReEngine(doc);
+        }
+    }
+    // Remedy Northlight Engine (.chunk — Control)
+    if crate::northlight::is_northlight(inner) {
+        if let Some(doc) = crate::northlight::parse_northlight(inner) {
+            return Parsed::Northlight(doc);
+        }
+    }
+    // GTA: San Andreas Definitive Edition (GTASAsf*.sav)
+    if crate::gtasa_de::is_gtasa_de(inner) {
+        if let Some(doc) = crate::gtasa_de::parse_gtasa_de(inner) {
+            return Parsed::GtaSaDe(doc);
         }
     }
     // FromSoftware BND4 (Elden Ring, Dark Souls, Sekiro, Armored Core 6)
@@ -801,6 +842,27 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 truncated = true;
             }
         }
+        Parsed::ReEngine(doc) => {
+            fields = crate::reengine::reengine_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
+        Parsed::Northlight(doc) => {
+            fields = crate::northlight::northlight_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
+        Parsed::GtaSaDe(doc) => {
+            fields = crate::gtasa_de::gtasa_de_to_fields(doc);
+            if fields.len() > MAX_FIELDS {
+                fields.truncate(MAX_FIELDS);
+                truncated = true;
+            }
+        }
         Parsed::Sqlite | Parsed::Binary => {}
     }
     (fields, truncated)
@@ -824,6 +886,9 @@ fn format_name(parsed: &Parsed) -> &'static str {
         Parsed::RedEngine(_) => "redengine",
         Parsed::Aot2(_) => "aot2",
         Parsed::Esf(_) => "esf",
+        Parsed::ReEngine(_) => "reengine",
+        Parsed::Northlight(_) => "northlight",
+        Parsed::GtaSaDe(_) => "gtasa_de",
         Parsed::Sqlite => "sqlite",
         Parsed::Binary => "binary",
     }
@@ -833,6 +898,7 @@ fn is_partial(parsed: &Parsed) -> bool {
     match parsed {
         Parsed::Gvas(_, meta) => meta.partial,
         Parsed::Nrbf(doc) => doc.partial,
+        Parsed::ReEngine(doc) => doc.partial,
         _ => false,
     }
 }
@@ -848,12 +914,20 @@ pub(crate) fn document(layers: &[Layer], inner: &[u8]) -> SaveDocument {
         partial: is_partial(&parsed),
         size_bytes: inner.len(),
         raw_text: codec::text_of(inner).map(|t| t.to_string()),
+        auto_decrypt: None,
     }
 }
 
 pub fn read_save_file(path: &str) -> Result<SaveDocument> {
     let l = load(path)?;
-    Ok(document(&l.layers, &l.inner))
+    let doc = document(&l.layers, &l.inner);
+    if doc.format == "binary" {
+        if let Some((mut auto_doc, info)) = crate::crypto::try_auto_decrypt_document(&l.path) {
+            auto_doc.auto_decrypt = Some(info);
+            return Ok(auto_doc);
+        }
+    }
+    Ok(doc)
 }
 
 // ---------- modifications (écriture) ----------
@@ -1074,7 +1148,7 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
             let text = codec::text_of(inner).unwrap_or("");
             patch_ini(text, changes)?.into_bytes()
         }
-        Parsed::Gvas(props, _) => crate::gvas::apply_gvas_changes(inner, &props, changes)?,
+        Parsed::Gvas(props, meta) => crate::gvas::apply_gvas_changes_with_meta(inner, &props, &meta, changes)?,
         Parsed::Nrbf(doc) => crate::nrbf::apply_nrbf_changes(inner, &doc.props, changes)?,
         Parsed::Sol(props) => {
             let mut raw = inner.to_vec();
@@ -1142,6 +1216,9 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
         Parsed::Nbt(mut doc) => crate::nbt::apply_changes(&mut doc, changes)?,
         Parsed::Aot2(mut doc) => crate::koei_aot2::apply_changes(&mut doc, changes)?,
         Parsed::Esf(mut doc) => crate::esf::apply_changes(&mut doc, changes)?,
+        Parsed::ReEngine(mut doc) => crate::reengine::apply_changes(&mut doc, changes)?,
+        Parsed::Northlight(mut doc) => crate::northlight::apply_changes(&mut doc, changes)?,
+        Parsed::GtaSaDe(mut doc) => crate::gtasa_de::apply_changes(&mut doc, changes)?,
         Parsed::Sqlite => {
             return msg("Ce fichier est une base SQLite : utilisez l'éditeur SQLite visuel.");
         }
@@ -1845,6 +1922,77 @@ mod tests {
             let _ = crate::renpy::parse_renpy(sample);
             let _ = crate::xml::fields_from_xml(&String::from_utf8_lossy(sample));
             let _ = crate::reg::parse_reg(&String::from_utf8_lossy(sample));
+        }
+    }
+
+    #[test]
+    fn real_user_collection_if_exists() {
+        let root = Path::new(r"C:\Users\33665\Downloads\a lot of save of diffrent games");
+        if !root.is_dir() {
+            return;
+        }
+        let checks: &[(&str, &str)] = &[
+            ("1196590/remote/1196590/remote/win64_save/data000.bin", "reengine"),
+            ("1196590/remote/1196590/remote/win64_save/data002Slot.bin", "reengine"),
+            ("Default-Epic-User/savegame-slot-00/persistent.chunk", "northlight"),
+            ("Default-Epic-User/savegame-slot-00/global.chunk", "northlight"),
+            ("GTASAsf1.sav", "gtasa_de"),
+            ("SaveGame00.sav", "gvas"),
+            ("GPData_1.sav", "gvas"),
+        ];
+        for (rel, expected) in checks {
+            let fp = root.join(rel);
+            if !fp.is_file() {
+                continue;
+            }
+            let raw = fs::read(&fp).unwrap();
+            let (layers, inner) = codec::unwrap(&raw).unwrap();
+            let doc = document(&layers, &inner);
+            assert_eq!(doc.format, *expected, "{rel}");
+            assert!(!doc.fields.is_empty(), "{rel}");
+        }
+        // SaveGame00.sav doit maintenant exposer beaucoup plus que les 12 champs de tête grâce au zlib interne.
+        let sg = root.join("SaveGame00.sav");
+        if sg.is_file() {
+            let raw = fs::read(&sg).unwrap();
+            let (layers, inner) = codec::unwrap(&raw).unwrap();
+            let doc = document(&layers, &inner);
+            assert!(doc.fields.len() > 100, "SaveGame00 fields={}", doc.fields.len());
+        }
+    }
+
+    #[test]
+    fn lecture_auto_dechiffre_sans_configuration() {
+        let Some(sb) = Sandbox::new("autodec") else { return };
+        let payload = br#"{"hero":{"gold":2500,"level":12,"name":"Aria"},"hardcore":true}"#;
+        let key = b"AutoKey77";
+        let xored: Vec<u8> = payload.iter().enumerate().map(|(i, &b)| b ^ key[i % key.len()]).collect();
+        let fp = sb.file("slot1.sav", &xored);
+        let doc = read_save_file(&fp).expect("read_save_file doit déchiffrer automatiquement");
+        assert_eq!(doc.format, "json");
+        assert!(doc.auto_decrypt.is_some());
+        assert_eq!(doc.fields.iter().find(|f| f.path == ["hero", "gold"]).unwrap().value, serde_json::json!(2500));
+    }
+
+    #[test]
+    fn switch_collection_len32_et_nullpad_if_exists() {
+        let root = Path::new(r"C:\Users\33665\Downloads\Save Data-20260526T191505Z-3-001\Save Data\user\save\0000000000000000\2EF61206A95717BE36048260B0E089F0");
+        if !root.is_dir() {
+            return;
+        }
+        for (rel, expected_fmt) in [
+            ("01003DC0144B6000/data.owsave", "json"),
+            ("010045301B86C000/DAT_0", "gvas"),
+        ] {
+            let fp = root.join(rel);
+            if !fp.is_file() {
+                continue;
+            }
+            let raw = fs::read(&fp).unwrap();
+            let (layers, inner) = codec::unwrap(&raw).unwrap();
+            let doc = document(&layers, &inner);
+            assert_eq!(doc.format, expected_fmt, "{rel}");
+            assert!(!doc.fields.is_empty(), "{rel}");
         }
     }
 }

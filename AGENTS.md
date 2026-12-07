@@ -49,11 +49,14 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/src/bethesda.rs` | Analyseur et éditeur sur place Fallout 1/2/3/NV/4 & Skyrim (`FO4_SAVEGAME`, `FO3SAVEGAME`, `TESV_SAVEGAME`, `SAVE.DAT`) |
 | `src-tauri/src/bnd4.rs` | Analyseur et éditeur FromSoftware `BND4` (*Elden Ring*, *Dark Souls*, *Sekiro*, recalcul MD5 automatique) |
 | `src-tauri/src/dat1.rs` | Analyseur et éditeur sur place Insomniac Games `1TAD` / `DAT1` (*Spider-Man*, *Miles Morales*, *Ratchet & Clank*) |
-| `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine UE4/UE5 (GVAS / .sav, Palworld) |
+| `src-tauri/src/gtasa_de.rs` | Analyseur et éditeur sur place *GTA San Andreas Definitive Edition* (`GTASAsf*.sav`, `0x00ff00ff` + METADATA zlib) |
+| `src-tauri/src/gvas.rs` | Analyseur et modificateur de sauvegardes Unreal Engine UE4/UE5 (GVAS / .sav, Palworld, blobs zlib imbriqués) |
 | `src-tauri/src/msgpack.rs` | Analyseur et encodeur MessagePack (`.msgpack` / jeux indie et moteurs web/JSON binaires) |
 | `src-tauri/src/nbt.rs` | Analyseur et encodeur NBT (*Minecraft* `level.dat`, `playerdata/*.dat`) |
+| `src-tauri/src/northlight.rs` | Analyseur et éditeur Remedy Northlight `.chunk` (*Control*, *Alan Wake 2*, CRC32 recalculé) |
 | `src-tauri/src/nrbf.rs` | Analyseur et modificateur de sauvegardes .NET BinaryFormatter (Unity, Yes Your Grace) |
-| `src-tauri/src/redengine.rs` | Analyseur CD Projekt REDengine (*The Witcher 3* `SNFHFZLC`/`NXZS`, *Cyberpunk 2077* `CSAV`/`CZLF` LZ4) |
+| `src-tauri/src/redengine.rs` | Analyseur et éditeur CD Projekt REDengine (*The Witcher 3* `SNFHFZLC`/`NXZS` + LZ4, *Cyberpunk 2077* `CSAV`/`CZLF`) |
+| `src-tauri/src/reengine.rs` | Déchiffreur Blowfish-LE, analyseur typé et re-signataire MurmurHash3_32 Capcom RE Engine (`DSSS`) |
 | `src-tauri/src/renpy.rs` | Analyseur et modificateur de sauvegardes Ren'Py (.save zip / pickle Python PVM) |
 | `src-tauri/src/sol.rs` | Analyseur et modificateur Flash Local SharedObject (.sol / AMF) |
 | `src-tauri/src/binary.rs` | Scanner de valeurs binaires (`i32` / `i64` / `f32` / `f64`), inspecteur hexadécimal et diff binaire |
@@ -217,7 +220,9 @@ Flux voulu (ne pas le raccourcir) :
 
 ## 8. Éditeur
 
-- Formats : JSON, INI, GVAS (Unreal Engine, dont Palworld), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), Ren'Py (Pickle / ZIP), Windows Registry / Unity PlayerPrefs (.reg), binaire ; couches gzip / zlib / base64 / LZString / préfixe UnityBinary / encodages UTF-16 (LE et BE avec BOM) retirées puis **remises à l'identique** à l'écriture.
+- Formats : JSON, INI, XML, GVAS (Unreal Engine, dont Palworld et blobs zlib imbriqués), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), Ren'Py (Pickle / ZIP), Capcom RE Engine (`DSSS` Blowfish-LE + MurmurHash3_32), Remedy Northlight (`.chunk` CRC32), CD Projekt REDengine (*The Witcher 3* `SNFHFZLC`/`NXZS`), *GTA San Andreas Definitive Edition* (`GTASAsf*.sav`), Windows Registry / Unity PlayerPrefs (`.reg`), binaire ; couches gzip / zlib / `Lz4Frame` / `Len32Zlib` / `Len32BeZlib` / `Hex` / `NullPad` / base64 / LZString / préfixe UnityBinary / encodages UTF-16 (LE et BE avec BOM) retirées puis **remises à l'identique** à l'écriture.
+- **Déchiffrement automatique à l'ouverture (sans configuration)** : si un fichier se résout initialement en `Parsed::Binary`, `editor::read_save_file` lance `crypto::try_auto_decrypt_document` (scan d'en-têtes jusqu'à 256 Ko, Deflate après en-tête, `RotateBits`, `ByteSwap`, `BitNot`, `ByteShift`, `RollingXor`, solveur statistique Kasiski/IoC pour XOR multi-octets sur JSON/XML/INI sans crib, dérivation automatique de clés depuis le chemin + clés communautaires ES3/Unreal) et charge directement le document structuré dans l'éditeur avec conservation du `DecryptSpec` pour ré-encodage au sauvegarde.
+- **Auto-inspection binaire (`binary::auto_inspect`)** : pour les formats propriétaires sans schéma, `BinaryScanner` extrait automatiquement les chaînes ASCII/UTF-16LE, les balises de sections 4CC et des valeurs numériques candidates modifiables directement.
 - **Support Windows Registry & Unity PlayerPrefs (`.reg` / `.sav`)** :
   - Détection automatique des fichiers de registre Windows (`Windows Registry Editor Version 5.00` ou sections `[HKEY_...]`).
   - Prise en charge des fichiers encodés en **UTF-16 LE** (avec ou sans BOM `FF FE`), décompressés en UTF-8 pour l'éditeur et ré-encodés à l'identique avec préservation du BOM à l'enregistrement (*The Wind Road* / JIAYUAN).

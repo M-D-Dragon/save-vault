@@ -90,7 +90,7 @@ export function OnboardingDialog({ open, onClose }: OnboardingDialogProps) {
             ))}
           </div>
           <span className="shrink-0 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent-soft">
-            v0.1.1 LTS
+            v0.1.2 LTS
           </span>
         </div>
 

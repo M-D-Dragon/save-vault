@@ -463,7 +463,7 @@ export default function SettingsPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/10 pt-4">
               <div className="flex flex-wrap items-center gap-2 text-xs text-fg-faint">
-                <span>SaveVault v0.1.1 · Ctrl+S</span>
+                <span>SaveVault v0.1.2 · Ctrl+S</span>
                 {portableMode && (
                   <span className="rounded-full border border-accent/35 bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-accent-soft">
                     {t("settings.portableActive")}

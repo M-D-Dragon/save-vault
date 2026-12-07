@@ -431,6 +431,9 @@ export const es: Dict = {
   "editor.engine.redengine": "CD Projekt RED (Witcher 3 / Cyberpunk)",
   "editor.engine.aot2": "Koei Tecmo AOT2 (Attack on Titan 2)",
   "editor.engine.esf": "Total War ESF (Empire / Napoleon)",
+  "editor.engine.reengine": "Capcom RE Engine (DSSS / Resident Evil)",
+  "editor.engine.northlight": "Remedy Northlight (.chunk / Control)",
+  "editor.engine.gtasa_de": "GTA: San Andreas (Definitive Edition)",
   "editor.engine.binary": "Binario",
 
   // Launchers
@@ -843,6 +846,9 @@ export const es: Dict = {
   "settings.auditZeroTelemetry": "Permisos Tauri mínimos y 0 telemetría",
   "scanner.stringsFound": "Cadenas detectadas ({count})",
   "scanner.useAddress": "Cargar dirección i32 cercana en el escáner",
+  "scanner.autoCandidates": "Inspección auto ({count} secciones y valores detectados)",
+  "scanner.autoChunks": "Secciones",
+  "decrypt.autoUnlockedToast": "Descifrado automáticamente ({method} → {format})",
   "settings.updatesTitle": "Actualizaciones y Modo Night (Nightly)",
   "settings.updatesDesc": "Detecta automáticamente nuevas versiones en GitHub Releases (Estable o Nightly).",
   "settings.updateChannel": "Canal de actualización",

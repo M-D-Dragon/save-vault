@@ -8,13 +8,26 @@
 use crate::editor::{Field, FieldChange};
 use crate::error::{msg, AppError, Result};
 use flate2::read::ZlibDecoder;
-use serde_json::Value;
+use flate2::write::ZlibEncoder;
+use flate2::Compression;
+use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use std::io::Read;
+use std::io::{Read, Write};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RedValKind {
     U32Le,
+    InnerBool,
+    InnerU8,
+    InnerI8,
+    InnerU16,
+    InnerI16,
+    InnerU32,
+    InnerI32,
+    InnerU64,
+    InnerI64,
+    InnerF32,
+    InnerF64,
     ReadOnly,
 }
 
@@ -28,9 +41,26 @@ pub struct RedProp {
 }
 
 #[derive(Clone)]
+struct W3ChunkSpan {
+    uncomp_sz: usize,
+    dec_start: usize,
+    dec_end: usize,
+}
+
+#[derive(Clone)]
+struct W3Inner {
+    is_nxzs: bool,
+    snfh_raw: Vec<u8>,
+    header_off: usize,
+    chunks: Vec<W3ChunkSpan>,
+    decompressed: Vec<u8>,
+}
+
+#[derive(Clone)]
 pub struct RedEngineDoc {
     pub raw: Vec<u8>,
     pub props: Vec<RedProp>,
+    w3: Option<W3Inner>,
 }
 
 pub fn is_redengine(bytes: &[u8]) -> bool {
@@ -156,18 +186,201 @@ fn extract_witcher_payload_summary(decompressed: &[u8], props: &mut Vec<RedProp>
     }
 }
 
-fn parse_witcher3_inner(raw: &[u8], props: &mut Vec<RedProp>) -> Option<()> {
+fn lz4_block_compress_literals(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len() + 16);
+    if data.len() < 15 {
+        out.push((data.len() as u8) << 4);
+    } else {
+        out.push(0xF0);
+        let mut rem = data.len() - 15;
+        while rem >= 255 {
+            out.push(255);
+            rem -= 255;
+        }
+        out.push(rem as u8);
+    }
+    out.extend_from_slice(data);
+    out
+}
+
+fn read_i16(b: &[u8], o: usize) -> Option<i16> {
+    b.get(o..o + 2).and_then(|s| s.try_into().ok()).map(i16::from_le_bytes)
+}
+
+fn read_i32(b: &[u8], o: usize) -> Option<i32> {
+    b.get(o..o + 4).and_then(|s| s.try_into().ok()).map(i32::from_le_bytes)
+}
+
+fn f32_json(v: f32) -> Value {
+    if !v.is_finite() {
+        return json!(0.0);
+    }
+    let d: f64 = format!("{v}").parse().unwrap_or(v as f64);
+    serde_json::Number::from_f64(d).map_or_else(|| json!(0.0), Value::Number)
+}
+
+/// Lit la table de noms (`MANU` ... `ENOD`) et les variables scalaires (`VL` / `PORP`) d'un flux Witcher 3.
+/// Les offsets dans le pied de page incluent `header_off` au début du tampon décompressé.
+fn parse_witcher3_variables(dec: &[u8], props: &mut Vec<RedProp>) -> bool {
+    let len = dec.len();
+    if len < 16 || dec.get(len - 2..len) != Some(b"SE") {
+        return false;
+    }
+    let Some(var_tbl_off) = read_u32(dec, len - 6).map(|x| x as usize) else { return false };
+    if var_tbl_off < 16 || var_tbl_off + 4 > len - 6 {
+        return false;
+    }
+    let str_footer_off = var_tbl_off - 10;
+    let (Some(nm_off), Some(_rb_off)) = (read_u32(dec, str_footer_off).map(|x| x as usize), read_u32(dec, str_footer_off + 4).map(|x| x as usize)) else {
+        return false;
+    };
+    if nm_off + 6 > str_footer_off || dec.get(nm_off..nm_off + 2) != Some(b"NM") {
+        return false;
+    }
+
+    let search_start = str_footer_off.saturating_sub(512 * 1024);
+    let Some(manu_rel) = dec[search_start..str_footer_off].windows(4).rposition(|w| w == b"MANU") else {
+        return false;
+    };
+    let manu_off = search_start + manu_rel;
+    let Some(str_count) = read_u32(dec, manu_off + 4).map(|x| x as usize) else { return false };
+    if str_count > 100_000 {
+        return false;
+    }
+    let mut cur = manu_off + 12;
+    let mut names = Vec::with_capacity(str_count);
+    for _ in 0..str_count {
+        let Some(&slen) = dec.get(cur) else { return false };
+        cur += 1;
+        let slen = slen as usize;
+        let Some(s) = dec.get(cur..cur + slen) else { return false };
+        names.push(String::from_utf8_lossy(s).trim_end_matches('\0').to_string());
+        cur += slen;
+    }
+
+    let Some(entry_count) = read_u32(dec, var_tbl_off).map(|x| x as usize) else { return false };
+    if entry_count > 200_000 || var_tbl_off + 4 + entry_count * 8 > len - 6 {
+        return false;
+    }
+
+    let mut entries: Vec<(usize, usize)> = Vec::with_capacity(entry_count);
+    for i in 0..entry_count {
+        let base = var_tbl_off + 4 + i * 8;
+        let off = read_u32(dec, base).unwrap_or(0) as usize;
+        let sz = read_u32(dec, base + 4).unwrap_or(0) as usize;
+        if off > 0 && off < str_footer_off {
+            entries.push((off, sz));
+        }
+    }
+    entries.sort_by_key(|e| e.0);
+
+    let name_at = |idx: i16| -> Option<&str> {
+        if idx <= 0 { None } else { names.get((idx - 1) as usize).map(String::as_str) }
+    };
+
+    let mut exposed = 0usize;
+    for (idx, &(off, _sz)) in entries.iter().enumerate() {
+        if exposed >= 25_000 || off + 8 > dec.len() {
+            break;
+        }
+        let next_off = entries.get(idx + 1).map_or(str_footer_off, |n| n.0);
+        if dec.get(off..off + 2) == Some(b"VL") {
+            let (Some(ni), Some(ti)) = (read_i16(dec, off + 2), read_i16(dec, off + 4)) else { continue };
+            let (Some(vname), Some(vtype)) = (name_at(ni), name_at(ti)) else { continue };
+            let voff = off + 6;
+            push_w3_scalar(dec, props, vname, vtype, voff, next_off.saturating_sub(voff), &mut exposed);
+        } else if dec.get(off..off + 4) == Some(b"PORP") && off + 12 <= dec.len() {
+            let (Some(ni), Some(ti)) = (read_i16(dec, off + 4), read_i16(dec, off + 6)) else { continue };
+            let (Some(vname), Some(vtype)) = (name_at(ni), name_at(ti)) else { continue };
+            let val_sz = read_u32(dec, off + 8).unwrap_or(0) as usize;
+            let voff = off + 12;
+            push_w3_scalar(dec, props, vname, vtype, voff, val_sz, &mut exposed);
+        }
+    }
+    true
+}
+
+fn push_w3_scalar(dec: &[u8], props: &mut Vec<RedProp>, name: &str, ty: &str, off: usize, avail: usize, exposed: &mut usize) {
+    let mut add = |kind: &'static str, value: Value, vk: RedValKind| {
+        props.push(RedProp {
+            path: vec!["Variables".into(), name.to_string()],
+            kind,
+            value,
+            offset: off,
+            val_kind: vk,
+        });
+        *exposed += 1;
+    };
+    match ty {
+        "Bool" if avail >= 1 && off < dec.len() => add("boolean", Value::Bool(dec[off] != 0), RedValKind::InnerBool),
+        "Uint8" if avail >= 1 && off < dec.len() => add("number", json!(dec[off]), RedValKind::InnerU8),
+        "Int8" if avail >= 1 && off < dec.len() => add("number", json!(dec[off] as i8), RedValKind::InnerI8),
+        "Uint16" if avail >= 2 && off + 2 <= dec.len() => {
+            if let Some(v) = read_u16(dec, off) { add("number", json!(v), RedValKind::InnerU16); }
+        }
+        "Int16" if avail >= 2 && off + 2 <= dec.len() => {
+            if let Some(v) = read_i16(dec, off) { add("number", json!(v), RedValKind::InnerI16); }
+        }
+        "Uint32" if avail >= 4 && off + 4 <= dec.len() => {
+            if let Some(v) = read_u32(dec, off) { add("number", json!(v), RedValKind::InnerU32); }
+        }
+        "Int32" if avail >= 4 && off + 4 <= dec.len() => {
+            if let Some(v) = read_i32(dec, off) { add("number", json!(v), RedValKind::InnerI32); }
+        }
+        "Uint64" if avail >= 8 && off + 8 <= dec.len() => {
+            if let Some(s) = dec.get(off..off + 8) {
+                add("number", json!(u64::from_le_bytes(s.try_into().unwrap())), RedValKind::InnerU64);
+            }
+        }
+        "Int64" if avail >= 8 && off + 8 <= dec.len() => {
+            if let Some(s) = dec.get(off..off + 8) {
+                add("number", json!(i64::from_le_bytes(s.try_into().unwrap())), RedValKind::InnerI64);
+            }
+        }
+        "Float" if avail >= 4 && off + 4 <= dec.len() => {
+            if let Some(s) = dec.get(off..off + 4) {
+                add("number", f32_json(f32::from_le_bytes(s.try_into().unwrap())), RedValKind::InnerF32);
+            }
+        }
+        "Double" if avail >= 8 && off + 8 <= dec.len() => {
+            if let Some(s) = dec.get(off..off + 8) {
+                let f = f64::from_le_bytes(s.try_into().unwrap());
+                if let Some(num) = f.is_finite().then(|| serde_json::Number::from_f64(f)).flatten() {
+                    add("number", Value::Number(num), RedValKind::InnerF64);
+                }
+            }
+        }
+        "StringAnsi" if avail >= 1 && off < dec.len() => {
+            let slen = dec[off] as usize;
+            if slen > 0 && off + 1 + slen <= dec.len() {
+                let txt = String::from_utf8_lossy(&dec[off + 1..off + 1 + slen]).trim_end_matches('\0').to_string();
+                add("string", Value::String(txt), RedValKind::ReadOnly);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn parse_witcher3_inner(raw: &[u8], is_nxzs: bool, props: &mut Vec<RedProp>) -> Option<W3Inner> {
     let chunks_count = read_u32(raw, 8)? as usize;
     let header_off = read_u32(raw, 12)? as usize;
     push_ro(props, "Metadata", "ChunksCount", "number", Value::from(chunks_count as u64));
     push_ro(props, "Metadata", "HeaderOffset", "number", Value::from(header_off as u64));
 
     if chunks_count == 0 || chunks_count > 4096 || 16 + chunks_count * 12 > raw.len() {
-        return Some(());
+        return None;
     }
 
-    let mut decompressed = Vec::new();
-    let mut cur = 16 + chunks_count * 12;
+    // Dans Witcher 3, les blocs compressés commencent à `header_off` (ex. 0x0C0C = 3084 pour 255 emplacements).
+    let effective_hdr = if header_off >= 16 + chunks_count * 12 && header_off < raw.len() {
+        header_off
+    } else {
+        16 + chunks_count * 12
+    };
+
+    let mut cur = effective_hdr;
+    let mut decompressed = vec![0u8; effective_hdr];
+    let mut spans = Vec::with_capacity(chunks_count);
     for i in 0..chunks_count {
         let base = 16 + i * 12;
         let comp_sz = read_u32(raw, base)? as usize;
@@ -176,20 +389,40 @@ fn parse_witcher3_inner(raw: &[u8], props: &mut Vec<RedProp>) -> Option<()> {
         if comp_sz == 0 || uncomp_sz == 0 || uncomp_sz > 16 * 1024 * 1024 || cur + comp_sz > raw.len() {
             break;
         }
-        if let Some(chunk) = lz4_block_decompress(&raw[cur..cur + comp_sz], uncomp_sz) {
-            if decompressed.len() < 4 * 1024 * 1024 {
-                decompressed.extend_from_slice(&chunk);
-            }
-        } else {
+        let Some(chunk) = lz4_block_decompress(&raw[cur..cur + comp_sz], uncomp_sz) else {
             break;
+        };
+        let dec_start = decompressed.len();
+        if decompressed.len() + chunk.len() <= 64 * 1024 * 1024 {
+            decompressed.extend_from_slice(&chunk);
         }
+        let dec_end = decompressed.len();
+        spans.push(W3ChunkSpan { uncomp_sz, dec_start, dec_end });
         cur += comp_sz;
     }
 
-    if !decompressed.is_empty() {
-        extract_witcher_payload_summary(&decompressed, props);
+    if decompressed.len() > effective_hdr {
+        let payload = &decompressed[effective_hdr..];
+        push_ro(props, "Payload", "DecompressedBytes", "number", Value::from(payload.len() as u64));
+        if payload.len() >= 4 {
+            let sig: String = payload[..4]
+                .iter()
+                .map(|&c| if c.is_ascii_alphanumeric() { c as char } else { '.' })
+                .collect();
+            push_ro(props, "Payload", "InnerSignature", "string", Value::String(sig));
+        }
+        if !parse_witcher3_variables(&decompressed, props) {
+            extract_witcher_payload_summary(payload, props);
+        }
     }
-    Some(())
+
+    Some(W3Inner {
+        is_nxzs,
+        snfh_raw: raw.to_vec(),
+        header_off: effective_hdr,
+        chunks: spans,
+        decompressed,
+    })
 }
 
 fn parse_witcher3(bytes: &[u8]) -> Option<RedEngineDoc> {
@@ -200,19 +433,20 @@ fn parse_witcher3(bytes: &[u8]) -> Option<RedEngineDoc> {
         push_ro(&mut props, "Metadata", "Format", "string", Value::String("The Witcher 3 (NXZS Switch)".into()));
         push_ro(&mut props, "Metadata", "UncompressedSize", "number", Value::from(uncomp as u64));
         push_ro(&mut props, "Metadata", "CompressedSize", "number", Value::from(comp as u64));
+        let mut w3 = None;
         if 12 + comp <= bytes.len() && uncomp <= 64 * 1024 * 1024 {
             let dec = ZlibDecoder::new(&bytes[12..12 + comp]);
             let mut inner = Vec::new();
             if dec.take(64 * 1024 * 1024).read_to_end(&mut inner).is_ok() && inner.starts_with(b"SNFHFZLC") {
-                parse_witcher3_inner(&inner, &mut props)?;
+                w3 = parse_witcher3_inner(&inner, true, &mut props);
             }
         }
-        return Some(RedEngineDoc { raw: bytes.to_vec(), props });
+        return Some(RedEngineDoc { raw: bytes.to_vec(), props, w3 });
     }
 
     push_ro(&mut props, "Metadata", "Format", "string", Value::String("The Witcher 3 (SNFHFZLC)".into()));
-    parse_witcher3_inner(bytes, &mut props)?;
-    Some(RedEngineDoc { raw: bytes.to_vec(), props })
+    let w3 = parse_witcher3_inner(bytes, false, &mut props);
+    Some(RedEngineDoc { raw: bytes.to_vec(), props, w3 })
 }
 
 fn parse_cyberpunk(bytes: &[u8]) -> Option<RedEngineDoc> {
@@ -284,7 +518,7 @@ fn parse_cyberpunk(bytes: &[u8]) -> Option<RedEngineDoc> {
         }
     }
 
-    Some(RedEngineDoc { raw: bytes.to_vec(), props })
+    Some(RedEngineDoc { raw: bytes.to_vec(), props, w3: None })
 }
 
 pub fn parse_redengine(bytes: &[u8]) -> Option<RedEngineDoc> {
@@ -322,15 +556,18 @@ pub fn redengine_to_fields(doc: &RedEngineDoc) -> Vec<Field> {
 
 pub fn apply_changes(doc: &mut RedEngineDoc, changes: &[FieldChange]) -> Result<Vec<u8>> {
     let mut raw = doc.raw.clone();
+    let mut w3_edited = doc.w3.clone();
+    let mut modified_w3 = false;
+
     for ch in changes {
         let Some(prop) = doc.props.iter().find(|p| p.path == ch.path) else {
             return msg(&format!("Champ REDengine introuvable : {}", ch.path.join(".")));
         };
+        let label = ch.path.join(".");
         match prop.val_kind {
             RedValKind::ReadOnly => {
                 return msg(&format!(
-                    "Le champ « {} » est en lecture seule pour préserver l'intégrité des blocs LZ4.",
-                    ch.path.join(".")
+                    "Le champ « {label} » est en lecture seule pour préserver l'intégrité des blocs LZ4.",
                 ));
             }
             RedValKind::U32Le => {
@@ -338,12 +575,99 @@ pub fn apply_changes(doc: &mut RedEngineDoc, changes: &[FieldChange]) -> Result<
                 let v = u32::try_from(n).map_err(|_| AppError::Msg("Valeur u32 hors limites.".into()))?;
                 raw[prop.offset..prop.offset + 4].copy_from_slice(&v.to_le_bytes());
             }
+            kind => {
+                let Some(ref mut w3) = w3_edited else {
+                    return msg("Flux Witcher 3 absent.");
+                };
+                let off = prop.offset;
+                let buf = &mut w3.decompressed;
+                match kind {
+                    RedValKind::InnerBool => {
+                        let b = ch.value.as_bool().ok_or_else(|| AppError::Msg(format!("« {label} » attend un booléen.")))?;
+                        buf[off] = if b { 1 } else { 0 };
+                    }
+                    RedValKind::InnerU8 => {
+                        let v = ch.value.as_u64().and_then(|u| u8::try_from(u).ok()).ok_or_else(|| AppError::Msg("Entier 0..255 attendu.".into()))?;
+                        buf[off] = v;
+                    }
+                    RedValKind::InnerI8 => {
+                        let v = ch.value.as_i64().and_then(|i| i8::try_from(i).ok()).ok_or_else(|| AppError::Msg("Entier i8 attendu.".into()))?;
+                        buf[off] = v as u8;
+                    }
+                    RedValKind::InnerU16 => {
+                        let v = ch.value.as_u64().and_then(|u| u16::try_from(u).ok()).ok_or_else(|| AppError::Msg("Entier u16 attendu.".into()))?;
+                        buf[off..off + 2].copy_from_slice(&v.to_le_bytes());
+                    }
+                    RedValKind::InnerI16 => {
+                        let v = ch.value.as_i64().and_then(|i| i16::try_from(i).ok()).ok_or_else(|| AppError::Msg("Entier i16 attendu.".into()))?;
+                        buf[off..off + 2].copy_from_slice(&v.to_le_bytes());
+                    }
+                    RedValKind::InnerU32 => {
+                        let v = ch.value.as_u64().and_then(|u| u32::try_from(u).ok()).ok_or_else(|| AppError::Msg("Entier u32 attendu.".into()))?;
+                        buf[off..off + 4].copy_from_slice(&v.to_le_bytes());
+                    }
+                    RedValKind::InnerI32 => {
+                        let v = ch.value.as_i64().and_then(|i| i32::try_from(i).ok()).ok_or_else(|| AppError::Msg("Entier i32 attendu.".into()))?;
+                        buf[off..off + 4].copy_from_slice(&v.to_le_bytes());
+                    }
+                    RedValKind::InnerU64 => {
+                        let v = ch.value.as_u64().ok_or_else(|| AppError::Msg("Entier u64 attendu.".into()))?;
+                        buf[off..off + 8].copy_from_slice(&v.to_le_bytes());
+                    }
+                    RedValKind::InnerI64 => {
+                        let v = ch.value.as_i64().ok_or_else(|| AppError::Msg("Entier i64 attendu.".into()))?;
+                        buf[off..off + 8].copy_from_slice(&v.to_le_bytes());
+                    }
+                    RedValKind::InnerF32 => {
+                        let f = ch.value.as_f64().ok_or_else(|| AppError::Msg("Nombre décimal attendu.".into()))?;
+                        buf[off..off + 4].copy_from_slice(&(f as f32).to_le_bytes());
+                    }
+                    RedValKind::InnerF64 => {
+                        let f = ch.value.as_f64().ok_or_else(|| AppError::Msg("Nombre décimal attendu.".into()))?;
+                        buf[off..off + 8].copy_from_slice(&f.to_le_bytes());
+                    }
+                    RedValKind::U32Le | RedValKind::ReadOnly => unreachable!(),
+                }
+                modified_w3 = true;
+            }
         }
     }
-    if parse_redengine(&raw).is_none() {
-        return msg("Sauvegarde REDengine invalide après édition.");
+
+    if modified_w3 {
+        if let Some(w3) = w3_edited {
+            let mut snfh = Vec::with_capacity(w3.snfh_raw.len() + 4096);
+            snfh.extend_from_slice(&w3.snfh_raw[..w3.header_off]);
+            for (i, sp) in w3.chunks.iter().enumerate() {
+                let comp = lz4_block_compress_literals(&w3.decompressed[sp.dec_start..sp.dec_end]);
+                let comp_sz = comp.len() as u32;
+                let uncomp_sz = sp.uncomp_sz as u32;
+                snfh.extend_from_slice(&comp);
+                let end_off = snfh.len() as u32;
+                let tbl_base = 16 + i * 12;
+                snfh[tbl_base..tbl_base + 4].copy_from_slice(&comp_sz.to_le_bytes());
+                snfh[tbl_base + 4..tbl_base + 8].copy_from_slice(&uncomp_sz.to_le_bytes());
+                snfh[tbl_base + 8..tbl_base + 12].copy_from_slice(&end_off.to_le_bytes());
+            }
+            raw = if w3.is_nxzs {
+                let mut enc = ZlibEncoder::new(Vec::new(), Compression::default());
+                enc.write_all(&snfh)?;
+                let comp = enc.finish()?;
+                let mut nx = Vec::with_capacity(12 + comp.len());
+                nx.extend_from_slice(b"NXZS");
+                nx.extend_from_slice(&(snfh.len() as u32).to_le_bytes());
+                nx.extend_from_slice(&(comp.len() as u32).to_le_bytes());
+                nx.extend_from_slice(&comp);
+                nx
+            } else {
+                snfh
+            };
+        }
     }
-    doc.raw = raw.clone();
+
+    let Some(reparsed) = parse_redengine(&raw) else {
+        return msg("Sauvegarde REDengine invalide après édition.");
+    };
+    *doc = reparsed;
     Ok(raw)
 }
 
@@ -428,5 +752,64 @@ mod tests {
         .unwrap();
         let re = parse_redengine(&out).unwrap();
         assert!(re.props.iter().any(|p| p.path == ["Metadata", "GameVersion"] && p.value == json!(2130)));
+    }
+
+    #[test]
+    fn witcher3_header_offset_et_edition_variables() {
+        let hdr_off = 64usize; // > 16 + 1*12 = 28 (comme le vrai 0x0C0C)
+        let mut full = vec![0u8; hdr_off];
+        full.extend_from_slice(b"SAV3");
+        let vl_off = full.len() as u32;
+        full.extend_from_slice(b"VL");
+        full.extend_from_slice(&1i16.to_le_bytes()); // name idx 1 = "money"
+        full.extend_from_slice(&2i16.to_le_bytes()); // type idx 2 = "Int32"
+        full.extend_from_slice(&2500i32.to_le_bytes());
+
+        let nm_off = full.len() as u32;
+        full.extend_from_slice(b"NM");
+        full.extend_from_slice(&0u32.to_le_bytes());
+        full.extend_from_slice(b"MANU");
+        full.extend_from_slice(&2u32.to_le_bytes()); // 2 strings
+        full.extend_from_slice(&0u32.to_le_bytes());
+        full.push(5);
+        full.extend_from_slice(b"money");
+        full.push(5);
+        full.extend_from_slice(b"Int32");
+        full.extend_from_slice(&0u32.to_le_bytes());
+        full.extend_from_slice(b"ENOD");
+
+        let _str_footer = full.len() as u32;
+        full.extend_from_slice(&nm_off.to_le_bytes());
+        full.extend_from_slice(&nm_off.to_le_bytes());
+        full.extend_from_slice(&0u16.to_le_bytes());
+
+        let var_tbl_off = full.len() as u32;
+        full.extend_from_slice(&1u32.to_le_bytes());
+        full.extend_from_slice(&vl_off.to_le_bytes());
+        full.extend_from_slice(&10u32.to_le_bytes());
+        full.extend_from_slice(&var_tbl_off.to_le_bytes());
+        full.extend_from_slice(b"SE");
+
+        let payload = &full[hdr_off..];
+        let comp = lz4_literals_block(payload);
+        let mut file = vec![0u8; hdr_off];
+        file[0..8].copy_from_slice(b"SNFHFZLC");
+        file[8..12].copy_from_slice(&1u32.to_le_bytes());
+        file[12..16].copy_from_slice(&(hdr_off as u32).to_le_bytes());
+        file[16..20].copy_from_slice(&(comp.len() as u32).to_le_bytes());
+        file[20..24].copy_from_slice(&(payload.len() as u32).to_le_bytes());
+        file[24..28].copy_from_slice(&((hdr_off + comp.len()) as u32).to_le_bytes());
+        file.extend_from_slice(&comp);
+
+        let mut doc = parse_redengine(&file).expect("parse W3");
+        assert!(doc.props.iter().any(|p| p.path == ["Variables", "money"] && p.value == json!(2500)));
+
+        let edited = apply_changes(
+            &mut doc,
+            &[FieldChange { path: vec!["Variables".into(), "money".into()], value: json!(99_999) }],
+        )
+        .unwrap();
+        let doc2 = parse_redengine(&edited).expect("reparse edited W3");
+        assert!(doc2.props.iter().any(|p| p.path == ["Variables", "money"] && p.value == json!(99_999)));
     }
 }

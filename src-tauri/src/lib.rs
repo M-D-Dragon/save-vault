@@ -9,13 +9,16 @@ mod editor;
 mod error;
 pub mod esf;
 mod games;
+pub mod gtasa_de;
 pub mod gvas;
 pub mod koei_aot2;
 pub mod media;
 pub mod msgpack;
 pub mod nbt;
+pub mod northlight;
 pub mod nrbf;
 pub mod redengine;
+pub mod reengine;
 pub mod reg;
 pub mod renpy;
 pub mod sol;
@@ -397,6 +400,11 @@ async fn scan_binary_strings(path: String) -> Result<Vec<binary::BinaryStringHit
 }
 
 #[tauri::command]
+async fn auto_inspect_binary(path: String) -> Result<binary::BinaryAutoInspect> {
+    blocking(move || binary::auto_inspect(&path)).await
+}
+
+#[tauri::command]
 async fn decode_save_code(code: String) -> Result<SaveDocument> {
     blocking(move || editor::decode_save_code(&code)).await
 }
@@ -619,6 +627,7 @@ pub fn run() {
             write_binary_values,
             read_binary_chunk,
             scan_binary_strings,
+            auto_inspect_binary,
             diff_binary_with_backup,
             open_save_folder,
             scan_media,

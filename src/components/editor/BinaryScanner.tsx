@@ -46,14 +46,23 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
   const [manualAddr, setManualAddr] = useState("");
   const [manualVal, setManualVal] = useState("");
   const [stringHits, setStringHits] = useState<api.BinaryStringHit[]>([]);
-  const [stringsOpen, setStringsOpen] = useState(false);
+  const [chunks, setChunks] = useState<api.BinaryChunkTag[]>([]);
+  const [candidates, setCandidates] = useState<api.BinaryCandidateNum[]>([]);
+  const [stringsOpen, setStringsOpen] = useState(true);
+  const [candidatesOpen, setCandidatesOpen] = useState(true);
 
   useEffect(() => {
     setStringHits([]);
-    setStringsOpen(false);
+    setChunks([]);
+    setCandidates([]);
     let active = true;
-    api.scanBinaryStrings(path).then((hits) => {
-      if (active) setStringHits(hits);
+    api.autoInspectBinary(path).then((res) => {
+      if (!active) return;
+      setStringHits(res.strings);
+      setChunks(res.chunks);
+      setCandidates(res.candidates);
+      setStringsOpen(res.strings.length > 0);
+      setCandidatesOpen(res.candidates.length > 0 || res.chunks.length > 0);
     }).catch(() => {});
     return () => { active = false; };
   }, [path]);
@@ -203,6 +212,59 @@ export function BinaryScanner({ path, edits, onEdits }: Props) {
                 </li>
               ))}
             </ul>
+          )}
+        </section>
+      )}
+
+      {(chunks.length > 0 || candidates.length > 0) && (
+        <section className="rounded-xl border border-ink/10 bg-well/40 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setCandidatesOpen((v) => !v)}
+            className="flex w-full items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-fg-soft hover:bg-ink/[0.04]"
+          >
+            <span className="flex items-center gap-2">
+              <Crosshair size={14} className="text-accent-soft" />
+              {t("scanner.autoCandidates", { count: candidates.length + chunks.length })}
+            </span>
+            <span className="text-[11px] text-fg-faint">{candidatesOpen ? "▲" : "▼"}</span>
+          </button>
+          {candidatesOpen && (
+            <div className="border-t border-ink/10 divide-y divide-ink/10 max-h-64 overflow-y-auto text-xs">
+              {chunks.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 px-3 py-2 bg-ink/[0.02]">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-fg-faint mr-1 self-center">
+                    {t("scanner.autoChunks")} :
+                  </span>
+                  {chunks.slice(0, 16).map((c) => (
+                    <span key={`${c.offset}-${c.tag}`} className="rounded-md border border-ink/10 bg-surface px-1.5 py-0.5 font-mono text-[11px] text-fg-soft" title={c.detail}>
+                      {c.tag} @ 0x{c.offset.toString(16).toUpperCase()}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {candidates.slice(0, 40).map((c) => {
+                const current = edits[c.offset]?.value ?? c.value;
+                return (
+                  <div key={`${c.offset}-${c.kind}`} className="flex items-center justify-between gap-2 px-3 py-1.5">
+                    <div className="min-w-0 flex items-center gap-2">
+                      <code className="shrink-0 text-[11px] text-fg-faint">
+                        0x{c.offset.toString(16).toUpperCase().padStart(6, "0")}
+                      </code>
+                      <span className="rounded bg-ink/10 px-1 py-0.5 text-[10px] uppercase text-fg-muted">{c.kind}</span>
+                      <span className="truncate font-mono text-fg-soft">{c.context}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <NumberInput
+                        value={current}
+                        onChange={(n) => onEdits({ ...edits, [c.offset]: { kind: c.kind, value: n } })}
+                        className="w-28 h-7 text-xs"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
       )}

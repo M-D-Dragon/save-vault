@@ -514,6 +514,8 @@ pub(crate) fn encrypt_fallout_shelter(plain: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+
+
 // Clé AES-256-ECB connue de Hollow Knight / Silksong (`user*.dat`)
 const HK_KEY: &[u8; 32] = b"UKu52ePUBwetZ9wNX88o54dnfKRu0T1l";
 const HK_NRBF_HEADER: [u8; 22] = [
@@ -553,6 +555,8 @@ pub(crate) fn encrypt_hollow_knight_aes(plain: &[u8]) -> Result<Vec<u8>> {
     }
     Ok(out)
 }
+
+
 
 /// Déballe un fichier Hollow Knight PC (`user1.dat` = en-tête C# BinaryFormatter + LEB128 + Base64 + AES-256-ECB).
 pub(crate) fn try_unwrap_hollow_knight(raw: &[u8]) -> Option<Vec<u8>> {
@@ -598,6 +602,8 @@ pub(crate) fn wrap_hollow_knight(plain: &[u8]) -> Result<Vec<u8>> {
     out.push(0x0B);
     Ok(out)
 }
+
+
 
 /// Clé/IV AES-128-CBC UTF-16LE de Terraria (`.plr`) : `"h3y_gUyZ"`.
 const TERRARIA_KEY_IV: [u8; 16] = [
@@ -790,6 +796,8 @@ fn rc4_crypt(key: &[u8], data: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+
+
 fn random_iv16() -> [u8; 16] {
     use std::time::{SystemTime, UNIX_EPOCH};
     let nanos = SystemTime::now()
@@ -854,6 +862,8 @@ fn chacha20_crypt(key: &[u8], nonce: &[u8; 12], data: &[u8]) -> Result<Vec<u8>> 
     }
     Ok(out)
 }
+
+
 
 // --- XTEA (64-bit block, 128-bit key) ---
 
@@ -1015,7 +1025,7 @@ fn pkcs7_pad_n(data: &[u8], block_size: usize) -> Vec<u8> {
 }
 
 /// Décompresse un flux LZ4 Frame (`04 22 4D 18`) en pure Rust.
-fn lz4_frame_decompress(src: &[u8]) -> Result<Vec<u8>> {
+pub(crate) fn lz4_frame_decompress(src: &[u8]) -> Result<Vec<u8>> {
     if src.len() < 7 || src[0..4] != [0x04, 0x22, 0x4D, 0x18] {
         return msg("En-tête LZ4 Frame absent.");
     }
@@ -1097,6 +1107,22 @@ fn lz4_frame_decompress(src: &[u8]) -> Result<Vec<u8>> {
         }
     }
     Ok(out)
+}
+
+
+
+/// Encapsule un buffer dans un flux LZ4 Frame valide (blocs littéraux non compressés 64 Ko).
+pub(crate) fn lz4_frame_wrap_uncompressed(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len() + 16);
+    // Magic + FLG(0x60: version 01, B.Indep=1) + BD(0x40: 64 Ko) + HC(0x82)
+    out.extend_from_slice(&[0x04, 0x22, 0x4D, 0x18, 0x60, 0x40, 0x82]);
+    for chunk in data.chunks(65_536) {
+        let len_flag = (chunk.len() as u32) | 0x8000_0000;
+        out.extend_from_slice(&len_flag.to_le_bytes());
+        out.extend_from_slice(chunk);
+    }
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out
 }
 
 // ============================================================================
@@ -1248,13 +1274,41 @@ const BF_S_INIT: [[u32; 256]; 4] = [
     ],
 ];
 
-struct Blowfish {
+pub(crate) fn murmur3_32(data: &[u8], seed: u32) -> u32 {
+    const C1: u32 = 0xcc9e2d51;
+    const C2: u32 = 0x1b873593;
+    let mut h1 = seed;
+    for chunk in data.chunks_exact(4) {
+        let mut k1 = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        k1 = k1.wrapping_mul(C1).rotate_left(15).wrapping_mul(C2);
+        h1 ^= k1;
+        h1 = h1.rotate_left(13).wrapping_mul(5).wrapping_add(0xe6546b64);
+    }
+    let rem = data.len() % 4;
+    if rem > 0 {
+        let tail = &data[data.len() - rem..];
+        let mut k1 = 0u32;
+        if rem >= 3 { k1 ^= (tail[2] as u32) << 16; }
+        if rem >= 2 { k1 ^= (tail[1] as u32) << 8; }
+        k1 ^= tail[0] as u32;
+        k1 = k1.wrapping_mul(C1).rotate_left(15).wrapping_mul(C2);
+        h1 ^= k1;
+    }
+    h1 ^= data.len() as u32;
+    h1 ^= h1 >> 16;
+    h1 = h1.wrapping_mul(0x85ebca6b);
+    h1 ^= h1 >> 13;
+    h1 = h1.wrapping_mul(0xc2b2ae35);
+    h1 ^ (h1 >> 16)
+}
+
+pub(crate) struct Blowfish {
     p: [u32; 18],
     s: [[u32; 256]; 4],
 }
 
 impl Blowfish {
-    fn new(key: &[u8]) -> Result<Self> {
+    pub(crate) fn new(key: &[u8]) -> Result<Self> {
         if key.is_empty() {
             return msg("Blowfish requiert une clé non vide (1 à 56 octets).");
         }
@@ -1339,6 +1393,28 @@ impl Blowfish {
         out[4..8].copy_from_slice(&r.to_be_bytes());
         out
     }
+
+    pub(crate) fn encrypt_block_le(&self, blk: [u8; 8]) -> [u8; 8] {
+        let (l, r) = self.encrypt_pair(
+            u32::from_le_bytes([blk[0], blk[1], blk[2], blk[3]]),
+            u32::from_le_bytes([blk[4], blk[5], blk[6], blk[7]]),
+        );
+        let mut out = [0u8; 8];
+        out[0..4].copy_from_slice(&l.to_le_bytes());
+        out[4..8].copy_from_slice(&r.to_le_bytes());
+        out
+    }
+
+    pub(crate) fn decrypt_block_le(&self, blk: [u8; 8]) -> [u8; 8] {
+        let (l, r) = self.decrypt_pair(
+            u32::from_le_bytes([blk[0], blk[1], blk[2], blk[3]]),
+            u32::from_le_bytes([blk[4], blk[5], blk[6], blk[7]]),
+        );
+        let mut out = [0u8; 8];
+        out[0..4].copy_from_slice(&l.to_le_bytes());
+        out[4..8].copy_from_slice(&r.to_le_bytes());
+        out
+    }
 }
 
 // ============================================================================
@@ -1356,6 +1432,10 @@ pub enum CipherAlgorithm {
     RollingXor,
     /// Inversion de bits (^ 0xFF).
     BitNot,
+    /// Rotation binaire vers la droite sur chaque octet (`shift`: 1..=7 bits).
+    RotateBits,
+    /// Inversion d'endianness par mots de 16 bits (`shift = 2`) ou 32 bits (`shift = 4`).
+    ByteSwap,
     /// Décalage d'octets (ROT / César binaire).
     ByteShift,
     /// Stream cipher RC4.
@@ -1447,6 +1527,15 @@ fn default_true() -> bool {
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
+pub struct AutoDecryptInfo {
+    pub title: String,
+    pub detail: String,
+    pub confidence: u8,
+    pub spec: DecryptSpec,
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
 pub struct AutoCandidate {
     pub id: String,
     pub title: String,
@@ -1506,6 +1595,8 @@ fn parse_hex(s: &str) -> Result<Vec<u8>> {
     }
     Ok(out)
 }
+
+
 
 fn encode_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -1626,6 +1717,8 @@ fn read_limited_slice(r: impl Read) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+
+
 /// Déchiffre uniquement la couche crypto (sans retirer les couches postérieures).
 pub fn decrypt_payload(cipher_bytes: &[u8], spec: &DecryptSpec) -> Result<Vec<u8>> {
     if spec.header_skip > cipher_bytes.len() {
@@ -1636,6 +1729,18 @@ pub fn decrypt_payload(cipher_bytes: &[u8], spec: &DecryptSpec) -> Result<Vec<u8
     match spec.algorithm {
         CipherAlgorithm::HeaderOnly => Ok(body.to_vec()),
         CipherAlgorithm::BitNot => Ok(body.iter().map(|b| !b).collect()),
+        CipherAlgorithm::RotateBits => {
+            let s = (spec.shift & 7) as u32;
+            Ok(body.iter().map(|b| b.rotate_right(s)).collect())
+        }
+        CipherAlgorithm::ByteSwap => {
+            let width = if spec.shift == 4 { 4 } else { 2 };
+            let mut out = body.to_vec();
+            for chunk in out.chunks_exact_mut(width) {
+                chunk.reverse();
+            }
+            Ok(out)
+        }
         CipherAlgorithm::ByteShift => Ok(body.iter().map(|b| b.wrapping_sub(spec.shift)).collect()),
         CipherAlgorithm::Xor => {
             let key = derive_key_bytes(spec)?;
@@ -1969,6 +2074,18 @@ pub fn encrypt_payload(plain: &[u8], original_cipher_bytes: &[u8], spec: &Decryp
     let encrypted_body: Vec<u8> = match spec.algorithm {
         CipherAlgorithm::HeaderOnly => plain.to_vec(),
         CipherAlgorithm::BitNot => plain.iter().map(|b| !b).collect(),
+        CipherAlgorithm::RotateBits => {
+            let s = (spec.shift & 7) as u32;
+            plain.iter().map(|b| b.rotate_left(s)).collect()
+        }
+        CipherAlgorithm::ByteSwap => {
+            let width = if spec.shift == 4 { 4 } else { 2 };
+            let mut out = plain.to_vec();
+            for chunk in out.chunks_exact_mut(width) {
+                chunk.reverse();
+            }
+            out
+        }
         CipherAlgorithm::ByteShift => plain.iter().map(|b| b.wrapping_add(spec.shift)).collect(),
         CipherAlgorithm::Xor => {
             let key = derive_key_bytes(spec)?;
@@ -2519,9 +2636,45 @@ fn is_parsed_structured(inner: &[u8]) -> Option<(&'static str, usize)> {
         editor::Parsed::Binary => None,
         _ => {
             let doc = editor::document(&[], inner);
+            // Évite les faux positifs INI/XML sur du bruit binaire ou des fragments JSON coupés contenant « : ».
+            if doc.format == "ini" {
+                if doc.fields.is_empty() || printable_ratio(inner) < 0.92 {
+                    return None;
+                }
+                let Some(txt) = codec::text_of(inner) else {
+                    return None;
+                };
+                let t = txt.trim_start();
+                if t.starts_with('{') || t.contains("\":") || t.contains("\":{") || t.contains("\",") {
+                    return None;
+                }
+                let has_section = txt.lines().any(|l| {
+                    let lt = l.trim();
+                    lt.starts_with('[') && lt.ends_with(']') && lt.len() >= 3
+                });
+                let valid_kv = doc
+                    .fields
+                    .iter()
+                    .filter(|f| {
+                        f.path.last().map_or(false, |k| {
+                            !k.is_empty()
+                                && k.len() <= 64
+                                && k.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b' '))
+                        })
+                    })
+                    .count();
+                if !txt.contains('=') || valid_kv == 0 || (!has_section && valid_kv < 2) {
+                    return None;
+                }
+            } else if doc.format == "xml" {
+                if doc.fields.is_empty() || printable_ratio(inner) < 0.88 {
+                    return None;
+                }
+            }
             let fmt = match doc.format.as_str() {
                 "json" => "json",
                 "ini" => "ini",
+                "xml" => "xml",
                 "gvas" => "gvas",
                 "nrbf" => "nrbf",
                 "sol" => "sol",
@@ -2533,6 +2686,12 @@ fn is_parsed_structured(inner: &[u8]) -> Option<(&'static str, usize)> {
                 "bnd4" => "bnd4",
                 "nbt" => "nbt",
                 "redengine" => "redengine",
+                "esf" => "esf",
+                "reengine" => "reengine",
+                "northlight" => "northlight",
+                "gtasa_de" => "gtasa_de",
+                "sqlite" => "sqlite",
+                "aot2" => "aot2",
                 _ => "structured",
             };
             Some((fmt, doc.fields.len()))
@@ -3114,19 +3273,23 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
         );
     }
 
-    // 1) En-têtes personnalisés jusqu'à 16 Ko (GVAS / PlZ / PlM / Zstd / Zlib / Gzip / NRBF / ZIP / SQLite) + Deflate brut
-    let scan_limit = work.len().min(16384);
+    // 1) En-têtes personnalisés jusqu'à 256 Ko (GVAS / PlZ / PlM / Zstd / LZ4 / Zlib / Gzip / NRBF / ZIP / SQLite / JSON / XML) + compression après en-tête
+    let scan_limit = work.len().min(262_144);
     let magics: &[(&[u8], &str)] = &[
         (b"GVAS", "GVAS (Unreal Engine)"),
         (b"1TAD", "Insomniac DAT1 (Spider-Man)"),
         (b"BND4", "BND4 (FromSoftware)"),
         (b"FO4_SAVEGAME", "Creation Engine (Fallout 4)"),
         (b"FO3SAVEGAME", "Gamebryo (Fallout 3 / NV)"),
+        (b"TESV_SAVEGAME", "Creation Engine (Skyrim)"),
         (b"SNFHFZLC", "REDengine (The Witcher 3)"),
         (b"CSAV", "REDengine (Cyberpunk 2077)"),
+        (b"DSSS", "Capcom RE Engine"),
+        (b"CFSE", "Total War ESF"),
         (b"PlZ", "PlZ (Unreal Zlib)"),
         (b"PlM", "PlM (Unreal Oodle)"),
         (b"\x28\xB5\x2F\xFD", "Zstd"),
+        (b"\x04\x22\x4D\x18", "LZ4 Frame"),
         (b"\x1f\x8b\x08", "GZip"),
         (b"\x78\x9c", "Zlib"),
         (b"\x78\xda", "Zlib Best"),
@@ -3135,9 +3298,18 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
         (b"\x00\x01\x00\x00\x00\xFF\xFF\xFF\xFF", ".NET NRBF"),
         (b"PK\x03\x04", "ZIP / Ren'Py"),
         (b"SQLite format 3\0", "SQLite"),
+        (b"<?xml", "XML"),
+        (b"{\"", "JSON"),
+        (b"[{\"", "JSON Array"),
     ];
     for (pat, label) in magics {
-        if let Some(pos) = work[..scan_limit].windows(pat.len()).position(|w| w == *pat) {
+        let mut search_from = 0usize;
+        for _ in 0..4 {
+            let Some(rel) = work[search_from..scan_limit].windows(pat.len()).position(|w| w == *pat) else {
+                break;
+            };
+            let pos = search_from + rel;
+            search_from = pos + 1;
             let adj = if label.contains("PlZ") || label.contains("PlM") {
                 pos.saturating_sub(8)
             } else {
@@ -3155,6 +3327,7 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
                     shift: 0,
                     unwrap_outer_text: true,
                 };
+                let before_len = out.len();
                 score_and_push(
                     &mut out,
                     &mut seen_hashes,
@@ -3163,12 +3336,15 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
                     &format!("all-hdr-{adj}"),
                     &format!("Header +{adj}B → {label}"),
                     &format!("{adj} octets d'en-tête ignorés avant signature {label}."),
-                    88,
+                    if *label == "JSON" || *label == "JSON Array" { 90 } else { 88 },
                 );
+                if out.len() > before_len {
+                    break;
+                }
             }
         }
     }
-    for skip in [4usize, 8, 12, 16, 20, 24, 32, 48, 64] {
+    for skip in [1usize, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 20, 24, 28, 32, 36, 40, 48, 64, 128] {
         if skip >= work.len() {
             break;
         }
@@ -3193,13 +3369,13 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
                     &format!("all-deflate-{skip}"),
                     &format!("Header +{skip}B + Deflate"),
                     "Flux Deflate brut détecté après en-tête.",
-                    86,
+                    87,
                 );
             }
         }
     }
 
-    // 2) Bitwise NOT, ByteShift et XOR 1 octet (aux offsets 0, 4, 8, 12, 16, 20, 24, 32)
+    // 2) Bitwise NOT, RotateBits (1..=7), ByteSwap (16/32), ByteShift, XOR 1 octet & RollingXOR
     let not_bytes: Vec<u8> = work.iter().map(|b| !b).collect();
     score_and_push(
         &mut out,
@@ -3219,8 +3395,70 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
         "all-bitnot",
         "Bitwise NOT (0xFF)",
         "Inversion de tous les bits.",
-        84,
+        85,
     );
+
+    for r in 1u8..=7 {
+        let head: Vec<u8> = work.iter().take(24).map(|b| b.rotate_right(r as u32)).collect();
+        if looks_like_save_head(&head) {
+            let full: Vec<u8> = work.iter().map(|b| b.rotate_right(r as u32)).collect();
+            let spec = DecryptSpec {
+                algorithm: CipherAlgorithm::RotateBits,
+                key: String::new(),
+                key_encoding: KeyEncoding::Utf8,
+                padding: PaddingMode::Pkcs7,
+                iv_mode: IvMode::Prepended,
+                iv_hex: String::new(),
+                header_skip: 0,
+                shift: r,
+                unwrap_outer_text: true,
+            };
+            score_and_push(
+                &mut out,
+                &mut seen_hashes,
+                &full,
+                spec,
+                &format!("all-ror-{r}"),
+                &format!("Rotation binaire (ROR {r} bits)"),
+                "Décalage circulaire des bits sur chaque octet.",
+                87,
+            );
+        }
+    }
+
+    for width in [2u8, 4u8] {
+        let mut head: Vec<u8> = work.iter().take(24).copied().collect();
+        for ch in head.chunks_exact_mut(width as usize) {
+            ch.reverse();
+        }
+        if looks_like_save_head(&head) {
+            let mut full = work.clone();
+            for ch in full.chunks_exact_mut(width as usize) {
+                ch.reverse();
+            }
+            let spec = DecryptSpec {
+                algorithm: CipherAlgorithm::ByteSwap,
+                key: String::new(),
+                key_encoding: KeyEncoding::Utf8,
+                padding: PaddingMode::Pkcs7,
+                iv_mode: IvMode::Prepended,
+                iv_hex: String::new(),
+                header_skip: 0,
+                shift: width,
+                unwrap_outer_text: true,
+            };
+            score_and_push(
+                &mut out,
+                &mut seen_hashes,
+                &full,
+                spec,
+                &format!("all-bswap-{width}"),
+                &format!("Inversion d'octets ({}-bit swap)", width * 8),
+                "Ordre des octets inversé par mots.",
+                86,
+            );
+        }
+    }
 
     for s in 1u8..=255 {
         let head: Vec<u8> = work.iter().take(24).map(|b| b.wrapping_sub(s)).collect();
@@ -3245,7 +3483,7 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
                 &format!("all-shift-{s}"),
                 &format!("Byte Shift (-{s})"),
                 "Décalage constant des octets.",
-                84,
+                86,
             );
         }
     }
@@ -3278,20 +3516,58 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
                     &format!("all-xor1-{skip}-{k:02x}"),
                     &format!("XOR 0x{k:02X} (+{skip}B)"),
                     "Clé XOR 1 octet trouvée par signature.",
-                    87,
+                    88,
                 );
+            }
+            if skip <= 16 {
+                let rhead: Vec<u8> = slice
+                    .iter()
+                    .take(24)
+                    .enumerate()
+                    .map(|(i, &b)| b ^ k.wrapping_add(i as u8))
+                    .collect();
+                if looks_like_save_head(&rhead) {
+                    let full: Vec<u8> = slice
+                        .iter()
+                        .enumerate()
+                        .map(|(i, &b)| b ^ k.wrapping_add((i & 0xFF) as u8))
+                        .collect();
+                    let spec = DecryptSpec {
+                        algorithm: CipherAlgorithm::RollingXor,
+                        key: format!("{k:02X}"),
+                        key_encoding: KeyEncoding::Hex,
+                        padding: PaddingMode::Pkcs7,
+                        iv_mode: IvMode::Prepended,
+                        iv_hex: String::new(),
+                        header_skip: skip,
+                        shift: 0,
+                        unwrap_outer_text: true,
+                    };
+                    score_and_push(
+                        &mut out,
+                        &mut seen_hashes,
+                        &full,
+                        spec,
+                        &format!("all-rxor-{skip}-{k:02x}"),
+                        &format!("Rolling XOR 0x{k:02X} (+{skip}B)"),
+                        "Clé XOR roulante trouvée automatiquement.",
+                        88,
+                    );
+                }
             }
         }
     }
 
-    // 3) Crib multi-octets XOR (GVAS UE4/UE5, PlZ, NRBF, Registry, JSON) aux offsets 0, 4, 8, 12, 16
+    // 3) Crib multi-octets XOR + Solveur statistique sans crib (Kasiski / IoC, clés 2..=32 octets)
     let cribs: &[(&[u8], &str)] = &[
         (b"GVAS\x02\x00\x00\x00", "GVAS UE4"),
         (b"GVAS\x03\x00\x00\x00", "GVAS UE5"),
         (b"\x00\x01\x00\x00\x00\xFF\xFF\xFF\xFF", "Unity NRBF"),
         (b"Windows Registry Editor", "Registry"),
+        (b"<?xml version=", "XML"),
+        (b"CFSE\x00\x00\x00\x00", "Total War ESF"),
     ];
-    for skip in [0usize, 4, 8, 16] {
+    for skip in [0usize, 4, 8, 12, 16] {
         if skip + 16 > work.len() {
             continue;
         }
@@ -3325,23 +3601,60 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
                         &format!("all-mrxor-{skip}-{key_len}"),
                         &format!("XOR {key_len}B (+{skip}B) → {label}"),
                         &format!("Clé multi-octets 0x{key_hex} déduite par texte clair."),
-                        89,
+                        90,
                     );
                 }
             }
         }
+        for (stat_key, plain) in crack_statistical_repeating_xor(slice) {
+            let key_hex = encode_hex(&stat_key);
+            let ascii_hint = std::str::from_utf8(&stat_key)
+                .ok()
+                .filter(|s| s.chars().all(|c| c.is_ascii_graphic() || c == ' '))
+                .map(|s| format!(" (« {s} »)"))
+                .unwrap_or_default();
+            let spec = DecryptSpec {
+                algorithm: CipherAlgorithm::Xor,
+                key: key_hex.clone(),
+                key_encoding: KeyEncoding::Hex,
+                padding: PaddingMode::Pkcs7,
+                iv_mode: IvMode::Prepended,
+                iv_hex: String::new(),
+                header_skip: skip,
+                shift: 0,
+                unwrap_outer_text: true,
+            };
+            score_and_push(
+                &mut out,
+                &mut seen_hashes,
+                &plain,
+                spec,
+                &format!("all-statxor-{skip}-{}", stat_key.len()),
+                &format!("XOR {}B{ascii_hint} (+{skip}B)", stat_key.len()),
+                &format!("Clé multi-octets 0x{key_hex} cassée statistiquement sans mot-clé."),
+                91,
+            );
+        }
     }
 
-    // 4) Test exhaustif des chiffrements symétriques (clé utilisateur + clés connues Unreal/Unity/Godot/Indés)
+    // 4) Test exhaustif des chiffrements symétriques (clé utilisateur + clés extraites du chemin + clés connues)
     let mut test_keys: Vec<String> = Vec::new();
     if let Some(ck) = custom_key.map(str::trim).filter(|s| !s.is_empty()) {
         test_keys.push(ck.to_string());
     }
+    for pk in extract_path_keys(&p) {
+        if !test_keys.iter().any(|x| x == &pk) {
+            test_keys.push(pk);
+        }
+    }
     for k in [
-        "password", "1234", "123456", "secret", "key", "SaveGame", "EasySave", "EasySave3",
+        "password", "1234", "123456", "12345678", "secret", "key", "SaveGame", "EasySave", "EasySave3",
         "es3", "save", "default", "Palworld", "VampireSurvivors", "Brotato", "HollowKnight",
         "SlimeRancher", "Subnautica", "Hades", "Terraria", "UnitySave", "SaveFile", "GameSave",
         "UnrealEngine", "0000000000000000", "0123456789ABCDEF0123456789ABCDEF",
+        "1685FFA38D010F0DFE661CF9B5572C500D802648DB37B9ED0F48C57342C022F5",
+        "UKu52ePUBwetZ9wNX88o54dnfKRu0T1l",
+        "TU8xN2VTVjB3eU5YODhvNTRkbmZLUHUwVDFs",
     ] {
         if !test_keys.iter().any(|x| x == k) {
             test_keys.push(k.to_string());
@@ -3351,10 +3664,10 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
     for (ki, key_str) in test_keys.iter().enumerate() {
         let is_user_key = custom_key.map(str::trim) == Some(key_str.as_str());
         let skip_list: &[usize] = if is_user_key { &[0, 4, 8, 12, 16] } else { &[0, 4, 8, 16] };
-        let is_hex = is_user_key
-            && key_str.len() >= 8
+        let is_hex = key_str.len() >= 16
             && key_str.len() % 2 == 0
-            && key_str.bytes().all(|b| b.is_ascii_hexdigit());
+            && key_str.bytes().all(|b| b.is_ascii_hexdigit())
+            && (is_user_key || key_str.len() == 64);
 
         let mut key_encs = vec![KeyEncoding::Utf8, KeyEncoding::Sha256, KeyEncoding::Md5];
         if is_hex {
@@ -3459,9 +3772,12 @@ pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<Auto
     Ok(out)
 }
 
+
+
 fn looks_like_save_head(head: &[u8]) -> bool {
     head.starts_with(b"GVAS")
         || head.starts_with(b"\x28\xB5\x2F\xFD")
+        || head.starts_with(b"\x04\x22\x4D\x18")
         || head.starts_with(b"\x1f\x8b\x08")
         || (head.len() >= 2 && head[0] == 0x78 && matches!(head[1], 0x9c | 0xda | 0x01 | 0x5e))
         || (head.len() >= 9 && head.starts_with(&[0x00, 0x01, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF]))
@@ -3469,9 +3785,246 @@ fn looks_like_save_head(head: &[u8]) -> bool {
         || head.starts_with(b"{\r")
         || head.starts_with(b"{\n")
         || head.starts_with(b"[{")
+        || head.starts_with(b"<?xml")
+        || head.starts_with(b"CFSE")
+        || head.starts_with(b"1TAD")
+        || head.starts_with(b"BND4")
+        || head.starts_with(b"DSSS")
+        || head.starts_with(b"SNFHFZLC")
+        || head.starts_with(b"CSAV")
         || head.starts_with(b"PK\x03\x04")
         || head.starts_with(b"SQLite format 3\0")
         || head.starts_with(b"Windows Registry")
+}
+
+/// Dérive des mots de passe / clés candidats à partir du nom du jeu et du fichier (sans configuration manuelle).
+fn extract_path_keys(path: &std::path::Path) -> Vec<String> {
+    fn push_uniq(keys: &mut Vec<String>, s: String) {
+        let s = s.trim().to_string();
+        if keys.len() < 14 && s.len() >= 3 && s.len() <= 64 && !keys.contains(&s) {
+            keys.push(s);
+        }
+    }
+    let mut keys = Vec::new();
+    const STOP: &[&str] = &[
+        "users", "documents", "appdata", "local", "locallow", "roaming", "saved",
+        "savegames", "savedgames", "saves", "save", "remote", "userdata", "steam",
+        "my games", "data", "slot", "profile",
+    ];
+    for (depth, comp) in path.components().rev().take(5).enumerate() {
+        let raw = comp.as_os_str().to_string_lossy();
+        let name = if depth == 0 {
+            std::path::Path::new(&*raw)
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or(&raw)
+                .to_string()
+        } else {
+            raw.into_owned()
+        };
+        let lower = name.to_ascii_lowercase();
+        if STOP.contains(&lower.as_str()) || name.chars().all(|c| c.is_ascii_digit()) {
+            continue;
+        }
+        push_uniq(&mut keys, name.clone());
+        let no_digits = name.trim_end_matches(|c: char| c.is_ascii_digit() || c == '_' || c == '-');
+        if no_digits != name {
+            push_uniq(&mut keys, no_digits.to_string());
+        }
+        let compact: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+        if !compact.is_empty() {
+            push_uniq(&mut keys, compact.clone());
+            push_uniq(&mut keys, compact.to_ascii_lowercase());
+        }
+        if keys.len() >= 14 {
+            break;
+        }
+    }
+    keys
+}
+
+fn xor_text_freq_weight(p: u8) -> i64 {
+    match p {
+        b'e' | b't' | b'a' | b'o' | b'i' | b'n' | b'"' | b':' | b',' => 12,
+        b's' | b'r' | b'l' | b'd' | b'u' | b'c' | b'm' | b'{' | b'}' => 10,
+        b'p' | b'g' | b'b' | b'f' | b'w' | b'y' | b'v' | b'h' | b'0'..=b'9' | b'[' | b']' => 8,
+        b'k' | b'j' | b'x' | b'q' | b'z' | b'_' | b'-' | b'.' | b'=' | b'<' | b'>' | b' ' | b'\n' | b'\r' | b'\t' => 5,
+        b'A'..=b'Z' => 4,
+        0x20..=0x7E => 0,
+        0x00..=0x1F | 0x7F => -25,
+        _ => -10,
+    }
+}
+
+/// Casse automatiquement un XOR multi-octets (2..=24 octets) par Indice de Coïncidence par colonne (Friedman IoC),
+/// pondération fréquentielle et affinage des colonnes ambiguës, sans aucun texte clair prédéfini.
+fn crack_statistical_repeating_xor(slice: &[u8]) -> Vec<(Vec<u8>, Vec<u8>)> {
+    if slice.len() < 24 {
+        return Vec::new();
+    }
+    let sample = &slice[..slice.len().min(4096)];
+    let max_klen = 24usize.min(sample.len() / 2);
+    if max_klen < 2 {
+        return Vec::new();
+    }
+    // Indice de Coïncidence de Friedman moyen sur chaque colonne modulo klen
+    let mut ranked: Vec<(f64, usize)> = Vec::new();
+    for klen in 2..=max_klen {
+        let mut ioc_sum = 0.0;
+        let mut valid_cols = 0usize;
+        for col in 0..klen {
+            let mut counts = [0u32; 256];
+            let mut n = 0u64;
+            for &b in sample.iter().skip(col).step_by(klen) {
+                counts[b as usize] += 1;
+                n += 1;
+            }
+            if n >= 2 {
+                let numer: u64 = counts.iter().map(|&c| (c as u64) * (c as u64).saturating_sub(1)).sum();
+                ioc_sum += (numer as f64) / ((n * (n - 1)) as f64);
+                valid_cols += 1;
+            }
+        }
+        if valid_cols == klen {
+            let avg_ioc = ioc_sum / (klen as f64);
+            // Légère préférence pour la plus petite période (évite qu'un multiple 2*K passe devant K)
+            let score = avg_ioc / (1.0 + 0.015 * (klen as f64));
+            if avg_ioc > 0.02 {
+                ranked.push((score, klen));
+            }
+        }
+    }
+    ranked.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+    ranked.truncate(5);
+
+    let mut out = Vec::new();
+    for (_, klen) in ranked {
+        let mut col_cands: Vec<Vec<(i64, u8)>> = Vec::with_capacity(klen);
+        let mut valid_cols = true;
+        for col in 0..klen {
+            let mut scores: Vec<(i64, u8)> = (0u8..=255)
+                .map(|cand| {
+                    let sc: i64 = sample
+                        .iter()
+                        .skip(col)
+                        .step_by(klen)
+                        .map(|&b| xor_text_freq_weight(b ^ cand))
+                        .sum();
+                    (sc, cand)
+                })
+                .collect();
+            scores.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+            if scores[0].0 <= 0 {
+                valid_cols = false;
+                break;
+            }
+            scores.truncate(3);
+            col_cands.push(scores);
+        }
+        if !valid_cols {
+            continue;
+        }
+        let base: Vec<u8> = col_cands.iter().map(|c| c[0].1).collect();
+        let mut seeds = Vec::new();
+        if slice.len() >= 2 {
+            let last_i = slice.len() - 1;
+            let mut k_json = base.clone();
+            k_json[0] = slice[0] ^ b'{';
+            k_json[1 % klen] = slice[1] ^ b'"';
+            k_json[last_i % klen] = slice[last_i] ^ b'}';
+            seeds.push(k_json);
+
+            let mut k_arr = base.clone();
+            k_arr[0] = slice[0] ^ b'[';
+            k_arr[1 % klen] = slice[1] ^ b'{';
+            k_arr[last_i % klen] = slice[last_i] ^ b']';
+            seeds.push(k_arr);
+
+            let mut k_xml = base.clone();
+            k_xml[0] = slice[0] ^ b'<';
+            k_xml[last_i % klen] = slice[last_i] ^ b'>';
+            seeds.push(k_xml);
+        }
+        seeds.push(base);
+
+        // Colonnes les plus ambiguës (faible écart entre meilleur et 2e choix)
+        let mut margins: Vec<(i64, usize)> = col_cands
+            .iter()
+            .enumerate()
+            .map(|(c, sc)| (sc[0].0 - sc.get(1).map_or(0, |x| x.0), c))
+            .collect();
+        margins.sort_by_key(|x| x.0);
+        let ambig: Vec<usize> = margins.into_iter().filter(|(m, _)| *m <= 25).take(2).map(|(_, c)| c).collect();
+
+        let mut seen_keys: Vec<Vec<u8>> = Vec::new();
+        for seed in seeds {
+            let mut expanded = vec![seed];
+            for &c in &ambig {
+                let mut next = Vec::with_capacity(expanded.len() * 3);
+                for cur in &expanded {
+                    for &(_, cand) in &col_cands[c] {
+                        let mut cp = cur.clone();
+                        cp[c] = cand;
+                        next.push(cp);
+                    }
+                }
+                expanded = next;
+            }
+            for trial_key in expanded {
+                if trial_key.iter().all(|&b| b == trial_key[0]) || seen_keys.contains(&trial_key) {
+                    continue;
+                }
+                seen_keys.push(trial_key.clone());
+                let head_ok = slice
+                    .iter()
+                    .take(64)
+                    .enumerate()
+                    .filter(|&(i, &b)| {
+                        let p = b ^ trial_key[i % klen];
+                        (0x20..=0x7E).contains(&p) || matches!(p, b'\n' | b'\r' | b'\t')
+                    })
+                    .count();
+                if head_ok * 100 < slice.len().min(64) * 85 {
+                    continue;
+                }
+                let plain: Vec<u8> = slice.iter().enumerate().map(|(i, &b)| b ^ trial_key[i % klen]).collect();
+                if let Ok((_, _, inner)) = unwrap_post_layers(&plain) {
+                    if is_parsed_structured(&inner).is_some() {
+                        out.push((trial_key, plain));
+                        return out;
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Tente automatiquement d'ouvrir et de déchiffrer un fichier sans aucune clé fournie par l'utilisateur.
+/// Retourne le document structuré déchiffré ainsi que la spécification détectée (pour sauvegarde aller-retour).
+pub(crate) fn try_auto_decrypt_document(path: &std::path::Path) -> Option<(SaveDocument, AutoDecryptInfo)> {
+    let md = std::fs::metadata(path).ok()?;
+    if md.len() == 0 || md.len() > 32 * 1024 * 1024 {
+        return None;
+    }
+    let path_str = path.to_string_lossy();
+    let candidates = auto_decrypt_all(&path_str, None).ok()?;
+    let best = candidates
+        .into_iter()
+        .find(|c| c.confidence >= 85 && (c.field_count > 0 || c.detected_format != "binary"))?;
+    let preview = decrypt_preview(&path_str, &best.spec).ok()?;
+    if preview.document.format == "binary" {
+        return None;
+    }
+    Some((
+        preview.document,
+        AutoDecryptInfo {
+            title: best.title,
+            detail: best.detail,
+            confidence: best.confidence,
+            spec: best.spec,
+        },
+    ))
 }
 
 fn outer_already_structured(data: &[u8]) -> bool {
@@ -3857,6 +4410,40 @@ mod tests {
         let res_xor = auto_decrypt_all(&file_xor.to_string_lossy(), None).unwrap();
         // Doit détecter sans crasher
         let _ = res_xor;
+
+        // 3) XOR multi-octets sur JSON quelconque SANS aucun crib ni clé fournie (solveur statistique)
+        let stat_file = dir.join("indie_unknown.sav");
+        let stat_key = b"IndiKey9!";
+        let xored_json: Vec<u8> = payload.iter().enumerate().map(|(i, &b)| b ^ stat_key[i % stat_key.len()]).collect();
+        std::fs::write(&stat_file, &xored_json).unwrap();
+        let auto_stat = auto_decrypt_all(&stat_file.to_string_lossy(), None).unwrap();
+        assert!(!auto_stat.is_empty(), "Le solveur statistique doit casser un XOR multi-octets inconnu sur JSON");
+        assert_eq!(auto_stat[0].detected_format, "json");
+        assert_eq!(auto_stat[0].spec.algorithm, CipherAlgorithm::Xor);
+
+        // 4) Rotation binaire (RotateBits 3) et try_auto_decrypt_document automatique
+        let ror_file = dir.join("ror3.sav");
+        let enc_ror: Vec<u8> = payload.iter().map(|b| b.rotate_left(3)).collect();
+        std::fs::write(&ror_file, &enc_ror).unwrap();
+        let (doc_auto, info_auto) = try_auto_decrypt_document(&ror_file).expect("auto_decrypt ROR3 doit réussir sans saisie");
+        assert_eq!(doc_auto.format, "json");
+        assert_eq!(info_auto.spec.algorithm, CipherAlgorithm::RotateBits);
+        assert_eq!(info_auto.spec.shift, 3);
+
+        // 5) ByteSwap 32 bits aller-retour
+        let spec_bs = DecryptSpec {
+            algorithm: CipherAlgorithm::ByteSwap,
+            key: String::new(),
+            key_encoding: KeyEncoding::Utf8,
+            padding: PaddingMode::None,
+            iv_mode: IvMode::Zero,
+            iv_hex: String::new(),
+            header_skip: 0,
+            shift: 4,
+            unwrap_outer_text: false,
+        };
+        let bs_ct = encrypt_payload(payload, &[], &spec_bs).unwrap();
+        assert_eq!(decrypt_payload(&bs_ct, &spec_bs).unwrap(), payload);
 
         let _ = std::fs::remove_dir_all(&dir);
     }

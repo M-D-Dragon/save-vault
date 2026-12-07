@@ -1,6 +1,6 @@
 [package]
 name = "save-vault"
-version = "0.1.1"
+version = "0.1.2"
 description = "Save Manager & Editor pour jeux PC"
 edition = "2021"
 

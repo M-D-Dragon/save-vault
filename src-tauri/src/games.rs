@@ -36,6 +36,7 @@ pub const EDITABLE_EXT: &[&str] = &[
     "sol", "gz", "zlib", "b64", "base64", "lzstring", "msgpack", "fos", "ess", "plr", "wld", "eu4", "ck3", "hoi4", "v3", "lsv", "whs",
     "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
     "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2", "st", "set", "cache", "empire_save",
+    "chunk", "owsave", "b", "s",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
 pub const NOT_SAVE_EXT: &[&str] = &[
@@ -353,8 +354,14 @@ fn detect_engine_from_magic(buf: &[u8], ext: &str, fname: &str) -> Option<&'stat
     if buf.starts_with(b"SGB1") {
         return Some("monogame");
     }
-    if buf.starts_with(b"RSZ") || buf.starts_with(b"CFGM") {
+    if buf.starts_with(b"RSZ") || buf.starts_with(b"CFGM") || buf.starts_with(b"DSSS") {
         return Some("capcom");
+    }
+    if crate::northlight::is_northlight(buf) {
+        return Some("northlight");
+    }
+    if crate::gtasa_de::is_gtasa_de(buf) {
+        return Some("rockstar");
     }
     if buf.starts_with(b"EU4bin")
         || buf.starts_with(b"EU4txt")

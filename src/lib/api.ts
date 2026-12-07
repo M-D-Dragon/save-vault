@@ -75,8 +75,15 @@ export interface Field {
   kind: FieldKind;
   value: unknown;
 }
+export interface AutoDecryptInfo {
+  title: string;
+  detail: string;
+  confidence: number;
+  spec: DecryptSpec;
+}
+
 export interface SaveDocument {
-  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite" | "dat1" | "msgpack" | "bethesda" | "bnd4" | "nbt" | "redengine" | "aot2" | "esf";
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite" | "dat1" | "msgpack" | "bethesda" | "bnd4" | "nbt" | "redengine" | "aot2" | "esf" | "reengine" | "northlight" | "gtasa_de";
   /**
    * Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary, palworld…
    * Une étiquette peut porter un détail après « : » (`palworld:31`, `base64:url,nopad`) : il doit
@@ -89,6 +96,7 @@ export interface SaveDocument {
   partial: boolean;
   sizeBytes: number;
   rawText?: string;
+  autoDecrypt?: AutoDecryptInfo;
 }
 export interface FieldChange {
   path: string[];
@@ -127,11 +135,32 @@ export interface BinaryStringHit {
   nearbyI32: number | null;
 }
 
+export interface BinaryChunkTag {
+  offset: number;
+  tag: string;
+  detail: string;
+}
+
+export interface BinaryCandidateNum {
+  offset: number;
+  kind: "i32" | "f32";
+  value: number;
+  context: string;
+}
+
+export interface BinaryAutoInspect {
+  strings: BinaryStringHit[];
+  chunks: BinaryChunkTag[];
+  candidates: BinaryCandidateNum[];
+}
+
 export type CipherAlgorithm =
   | "headerOnly"
   | "xor"
   | "rollingXor"
   | "bitNot"
+  | "rotateBits"
+  | "byteSwap"
   | "byteShift"
   | "rc4"
   | "chaCha20"
@@ -442,6 +471,7 @@ const demo: Record<string, unknown> = {
   write_raw_decrypted_save_file: null,
   crack_xor_with_crib: [],
   auto_decrypt_all: [],
+  auto_inspect_binary: { strings: [], chunks: [], candidates: [] },
   toggle_pin_backup: true,
   open_media_external: null,
   diff_binary_with_backup: {
@@ -670,6 +700,8 @@ export const readBinaryChunk = (path: string, offset: number, length: number) =>
   call<HexChunk>("read_binary_chunk", { path, offset, length });
 export const scanBinaryStrings = (path: string) =>
   call<BinaryStringHit[]>("scan_binary_strings", { path });
+export const autoInspectBinary = (path: string) =>
+  call<BinaryAutoInspect>("auto_inspect_binary", { path });
 export const diffBinaryWithBackup = (game: DetectedGame, backupId: string, path: string) =>
   call<BinaryDiffResult>("diff_binary_with_backup", {
     gameId: game.id,

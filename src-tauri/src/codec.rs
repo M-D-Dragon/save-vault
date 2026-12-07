@@ -46,8 +46,12 @@ pub enum Layer {
     Zlib(u8),
     /// Zstandard (`28 B5 2F FD`, très utilisé par UE5 et jeux récents).
     Zstd,
+    /// LZ4 Frame (`04 22 4D 18`).
+    Lz4Frame,
     Deflate,
     Base64(B64Style),
+    /// Chaîne hexadécimale pure enveloppant un format structuré ou compressé.
+    Hex { uppercase: bool },
     FalloutShelter,
     HollowKnight,
     HollowKnightAes,
@@ -66,6 +70,12 @@ pub enum Layer {
     /// Palworld récent (« PlM ») : compression Oodle. On sait la lire mais pas la produire : à l'écriture,
     /// le fichier est enregistré au format « PlZ » (zlib), que le jeu relit.
     PalOodle,
+    /// Conteneur `[taille_décompressée u32 LE][flux zlib]` (Switch / Unreal / jeux portés).
+    Len32Zlib(u8),
+    /// Conteneur `[taille_décompressée u32 BE][flux zlib]` (consoles / Unity).
+    Len32BeZlib(u8),
+    /// Tampon texte de taille fixe rempli de zéros en fin de fichier (ex. Outer Wilds `.owsave` 128 Ko).
+    NullPad(usize),
 }
 
 impl Layer {
@@ -77,7 +87,10 @@ impl Layer {
             Layer::Zlib(h) if h == 0x9c => "zlib".into(),
             Layer::Zlib(h) => format!("zlib:{h:02x}"),
             Layer::Zstd => "zstd".into(),
+            Layer::Lz4Frame => "lz4".into(),
             Layer::Deflate => "deflate".into(),
+            Layer::Hex { uppercase: true } => "hex:upper".into(),
+            Layer::Hex { uppercase: false } => "hex".into(),
             Layer::Base64(st) if st == B64Style::default() => "base64".into(),
             Layer::Base64(st) => {
                 let mut f = Vec::new();
@@ -113,6 +126,11 @@ impl Layer {
             Layer::Utf8Bom => "utf8bom".into(),
             Layer::PalSav(k) => format!("palworld:{k:02x}"),
             Layer::PalOodle => "palworld_oodle".into(),
+            Layer::Len32Zlib(h) if h == 0x9c => "len32_zlib".into(),
+            Layer::Len32Zlib(h) => format!("len32_zlib:{h:02x}"),
+            Layer::Len32BeZlib(h) if h == 0x9c => "len32_be_zlib".into(),
+            Layer::Len32BeZlib(h) => format!("len32_be_zlib:{h:02x}"),
+            Layer::NullPad(n) => format!("nullpad:{n}"),
         }
     }
 
@@ -122,7 +140,9 @@ impl Layer {
             "gzip" => Some(Layer::Gzip),
             "zlib" => Some(Layer::Zlib(u8::from_str_radix(arg, 16).unwrap_or(0x9c))),
             "zstd" => Some(Layer::Zstd),
+            "lz4" => Some(Layer::Lz4Frame),
             "deflate" => Some(Layer::Deflate),
+            "hex" => Some(Layer::Hex { uppercase: arg == "upper" }),
             "url" => Some(Layer::UrlEncoded),
             "fallout_shelter" => Some(Layer::FalloutShelter),
             "hollow_knight" => Some(Layer::HollowKnight),
@@ -151,6 +171,9 @@ impl Layer {
             "utf8bom" => Some(Layer::Utf8Bom),
             "palworld" => Some(Layer::PalSav(if arg == "32" { 0x32 } else { 0x31 })),
             "palworld_oodle" => Some(Layer::PalOodle),
+            "len32_zlib" => Some(Layer::Len32Zlib(u8::from_str_radix(arg, 16).unwrap_or(0x9c))),
+            "len32_be_zlib" => Some(Layer::Len32BeZlib(u8::from_str_radix(arg, 16).unwrap_or(0x9c))),
+            "nullpad" => arg.parse().ok().map(Layer::NullPad),
             _ => None,
         }
     }
@@ -239,9 +262,10 @@ fn b64_encode(bytes: &[u8], st: B64Style) -> Vec<u8> {
 /// On n'accepte une couche base64 que si ce qu'elle contient est reconnaissable.
 fn plausible(dec: &[u8]) -> bool {
     let has = |p: &[u8]| dec.len() >= p.len() && &dec[..p.len()] == p;
-    // Gzip, zlib, zstd
+    // Gzip, zlib, zstd, lz4
     if has(&[0x1f, 0x8b])
         || has(&[0x28, 0xB5, 0x2F, 0xFD])
+        || has(&[0x04, 0x22, 0x4D, 0x18])
         || (dec.len() >= 2 && dec[0] == 0x78 && matches!(dec[1], 0x01 | 0x5e | 0x9c | 0xda))
     {
         return true;
@@ -272,6 +296,19 @@ fn plausible(dec: &[u8]) -> bool {
         let t = s.trim_start();
         t.starts_with('{') || t.starts_with('[') || t.starts_with('<')
     })
+}
+
+fn decode_hex_str(t: &str) -> Option<(Vec<u8>, bool)> {
+    let clean: String = t.chars().filter(|c| !c.is_whitespace()).collect();
+    if clean.len() < 16 || clean.len() % 2 != 0 || !clean.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let mut out = Vec::with_capacity(clean.len() / 2);
+    for i in (0..clean.len()).step_by(2) {
+        out.push(u8::from_str_radix(&clean[i..i + 2], 16).ok()?);
+    }
+    let uppercase = clean.chars().any(|c| matches!(c, 'A'..='F'));
+    Some((out, uppercase))
 }
 
 fn hex_val(b: u8) -> Option<u8> {
@@ -476,11 +513,56 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
                 }
             }
         }
+        if cur.starts_with(&[0x04, 0x22, 0x4D, 0x18]) {
+            if let Ok(out) = crate::crypto::lz4_frame_decompress(&cur) {
+                if !out.is_empty() {
+                    layers.push(Layer::Lz4Frame);
+                    cur = out;
+                    continue;
+                }
+            }
+        }
         if cur.len() >= 2 && cur[0] == 0x78 && matches!(cur[1], 0x01 | 0x5e | 0x9c | 0xda) {
             if let Ok(out) = read_limited(ZlibDecoder::new(&cur[..])) {
                 layers.push(Layer::Zlib(cur[1]));
                 cur = out;
                 continue;
+            }
+        }
+        if cur.len() >= 6 && cur[4] == 0x78 && matches!(cur[5], 0x01 | 0x5e | 0x9c | 0xda) {
+            let ulen_le = u32::from_le_bytes([cur[0], cur[1], cur[2], cur[3]]) as u64;
+            let ulen_be = u32::from_be_bytes([cur[0], cur[1], cur[2], cur[3]]) as u64;
+            if (ulen_le > 0 && ulen_le <= MAX_OUT) || (ulen_be > 0 && ulen_be <= MAX_OUT) {
+                if let Ok(out) = read_limited(ZlibDecoder::new(&cur[4..])) {
+                    if out.len() as u64 == ulen_le {
+                        layers.push(Layer::Len32Zlib(cur[5]));
+                        cur = out;
+                        continue;
+                    }
+                    if out.len() as u64 == ulen_be {
+                        layers.push(Layer::Len32BeZlib(cur[5]));
+                        cur = out;
+                        continue;
+                    }
+                }
+            }
+        }
+        // Tampon de zéros en fin de texte structuré (ex. sauvegardes JSON de taille fixe 128 Ko)
+        if cur.len() >= 8 && cur.ends_with(&[0, 0, 0, 0]) {
+            let trimmed_zero = cur.iter().rposition(|&b| b != 0).map_or(0, |i| i + 1);
+            if trimmed_zero >= 2 && trimmed_zero < cur.len() {
+                if let Some(t) = text_of(&cur[..trimmed_zero]) {
+                    let ts = t.trim_start();
+                    if ts.starts_with('{')
+                        || ts.starts_with('[')
+                        || ts.starts_with('<')
+                        || ts.starts_with("Windows Registry Editor")
+                    {
+                        layers.push(Layer::NullPad(cur.len()));
+                        cur.truncate(trimmed_zero);
+                        continue;
+                    }
+                }
             }
         }
         if let Some(json_bytes) = crate::crypto::try_unwrap_hollow_knight(&cur) {
@@ -526,6 +608,14 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
                             continue;
                         }
                     }
+                }
+            }
+
+            if let Some((dec, uppercase)) = decode_hex_str(t) {
+                if plausible(&dec) {
+                    layers.push(Layer::Hex { uppercase });
+                    cur = dec;
+                    continue;
                 }
             }
 
@@ -590,12 +680,24 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             }
             Layer::Zlib(h) => zlib_bytes(&cur, zlib_compression(h))?,
             Layer::Zstd => zstd::stream::encode_all(&cur[..], 3)?,
+            Layer::Lz4Frame => crate::crypto::lz4_frame_wrap_uncompressed(&cur),
             Layer::Deflate => {
                 let mut enc = DeflateEncoder::new(Vec::new(), Compression::default());
                 enc.write_all(&cur)?;
                 enc.finish()?
             }
             Layer::Base64(st) => b64_encode(&cur, st),
+            Layer::Hex { uppercase } => {
+                let mut s = String::with_capacity(cur.len() * 2);
+                for b in &cur {
+                    if uppercase {
+                        s.push_str(&format!("{b:02X}"));
+                    } else {
+                        s.push_str(&format!("{b:02x}"));
+                    }
+                }
+                s.into_bytes()
+            }
             Layer::FalloutShelter => crate::crypto::encrypt_fallout_shelter(&cur)?,
             Layer::HollowKnight => crate::crypto::wrap_hollow_knight(&cur)?,
             Layer::HollowKnightAes => crate::crypto::encrypt_hollow_knight_aes(&cur)?,
@@ -641,6 +743,28 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
                 out.push(kind);
                 out.extend_from_slice(&body);
                 out
+            }
+            Layer::Len32Zlib(h) => {
+                let ulen = u32::try_from(cur.len()).map_err(|_| AppError::Msg("Données trop volumineuses.".into()))?;
+                let comp = zlib_bytes(&cur, zlib_compression(h))?;
+                let mut out = Vec::with_capacity(4 + comp.len());
+                out.extend_from_slice(&ulen.to_le_bytes());
+                out.extend_from_slice(&comp);
+                out
+            }
+            Layer::Len32BeZlib(h) => {
+                let ulen = u32::try_from(cur.len()).map_err(|_| AppError::Msg("Données trop volumineuses.".into()))?;
+                let comp = zlib_bytes(&cur, zlib_compression(h))?;
+                let mut out = Vec::with_capacity(4 + comp.len());
+                out.extend_from_slice(&ulen.to_be_bytes());
+                out.extend_from_slice(&comp);
+                out
+            }
+            Layer::NullPad(target_len) => {
+                if cur.len() < target_len {
+                    cur.resize(target_len, 0);
+                }
+                cur
             }
         };
     }
@@ -744,9 +868,14 @@ mod tests {
             Layer::Zlib(0x9c),
             Layer::Zlib(0xda),
             Layer::Zstd,
+            Layer::Lz4Frame,
             Layer::Deflate,
             Layer::Base64(B64Style::default()),
             Layer::Base64(B64Style { url_safe: true, pad: false, wrap: 76, crlf: true, trailing_newline: true }),
+            Layer::Hex { uppercase: false },
+            Layer::Hex { uppercase: true },
+            Layer::Len32Zlib(0x9c),
+            Layer::Len32BeZlib(0x9c),
             Layer::FalloutShelter,
             Layer::LzBase64,
             Layer::UrlEncoded,
@@ -823,6 +952,32 @@ mod tests {
         let (layers2, inner2) = unwrap(&rewrapped).unwrap();
         assert_eq!(layers2, vec![Layer::Zstd]);
         assert_eq!(inner2, payload);
+    }
+
+    #[test]
+    fn lz4_hex_et_len32_be_aller_retour() {
+        let payload = br#"{"gold":555,"player":"Hunter","flag":true}"#;
+        // LZ4 Frame round-trip
+        let lz4 = crate::crypto::lz4_frame_wrap_uncompressed(payload);
+        let (l_lz4, out_lz4) = unwrap(&lz4).unwrap();
+        assert_eq!(l_lz4, vec![Layer::Lz4Frame]);
+        assert_eq!(out_lz4, payload);
+        let re_lz4 = wrap(&l_lz4, out_lz4).unwrap();
+        assert_eq!(unwrap(&re_lz4).unwrap().1, payload);
+
+        // Hex + Zlib round-trip
+        let z = zlib_bytes(payload, Compression::default()).unwrap();
+        let hex_up: String = z.iter().map(|b| format!("{b:02X}")).collect();
+        let (l_hex, out_hex) = roundtrip(hex_up.as_bytes());
+        assert_eq!(l_hex, vec![Layer::Hex { uppercase: true }, Layer::Zlib(0x9c)]);
+        assert_eq!(out_hex, payload);
+
+        // Len32BeZlib round-trip
+        let mut be = (payload.len() as u32).to_be_bytes().to_vec();
+        be.extend_from_slice(&z);
+        let (l_be, out_be) = roundtrip(&be);
+        assert_eq!(l_be, vec![Layer::Len32BeZlib(0x9c)]);
+        assert_eq!(out_be, payload);
     }
 
     #[test]

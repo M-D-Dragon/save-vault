@@ -71,8 +71,9 @@ function isRpgMakerSave(fields: api.Field[]): boolean {
 const keyOf = (path: string[]) => JSON.stringify(path);
 const KEY_RE = /gold|money|cash|coin|credit|argent|gem|health|\bhp\b|mana|level|niveau|\bxp\b|exp|score|souls|currency|points?/i;
 const LAYER_LABEL: Record<string, string> = {
-  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", deflate: "Deflate", url: "URL", base64: "Base64", fallout_shelter: "Fallout Shelter (AES)", hollow_knight: "Hollow Knight", hollow_knight_aes: "Hollow Knight (AES)", koei_aot2: "Koei AOT2 (LCG + sum16)", guigu_cache: "Tale of Immortal (.cache)", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
+  gzip: "GZIP", zlib: "ZLIB", zstd: "ZSTD", lz4: "LZ4", deflate: "Deflate", url: "URL", base64: "Base64", hex: "Hex", fallout_shelter: "Fallout Shelter (AES)", hollow_knight: "Hollow Knight", hollow_knight_aes: "Hollow Knight (AES)", koei_aot2: "Koei AOT2 (LCG + sum16)", guigu_cache: "Tale of Immortal (.cache)", lzstring: "LZString", unity_binary: "Unity Binary", unity_pipes: "Unity Pipes",
   utf16le: "UTF-16", utf16le_nobom: "UTF-16", utf16be: "UTF-16 BE", utf8bom: "UTF-8 BOM", palworld: "PlZ", palworld_oodle: "PlM (Oodle)",
+  len32_zlib: "Len32+ZLIB", len32_be_zlib: "Len32-BE+ZLIB", nullpad: "Zero-Padded",
 };
 type Tab = "quick" | "rpgmaker" | "inspector" | "sqlite" | "fields" | "raw" | "changes" | "scanner" | "hex";
 type FilterKind = "all" | "number" | "string" | "boolean" | "modified";
@@ -245,9 +246,33 @@ export default function Editor() {
   const load = useCallback(async (f: api.EditableFile, specOverride?: api.DecryptSpec | null) => {
     try {
       const effectiveSpec = specOverride !== undefined ? specOverride : activeDecryptSpec;
-      const d = effectiveSpec
-        ? (await api.decryptSavePreview(f.path, effectiveSpec)).document
-        : await api.readSaveFile(f.path);
+      let d: api.SaveDocument;
+      if (effectiveSpec) {
+        d = (await api.decryptSavePreview(f.path, effectiveSpec)).document;
+      } else {
+        d = await api.readSaveFile(f.path);
+        // Si aucun profil n'est actif mais qu'un profil mémorisé existe dans le trousseau pour ce jeu/fichier, le tenter si binaire
+        if (d.format === "binary") {
+          const baseName = f.relative.split("/").pop() ?? f.relative;
+          const savedSpec =
+            settings.savedCryptoSpecs?.[`${game?.id ?? ""}:${baseName}`] ??
+            settings.savedCryptoSpecs?.[`${game?.id ?? ""}:${f.relative}`] ??
+            settings.savedCryptoSpecs?.[baseName];
+          if (savedSpec) {
+            try {
+              const prev = await api.decryptSavePreview(f.path, savedSpec);
+              if (prev.document.format !== "binary") {
+                d = prev.document;
+                setActiveDecryptSpec(savedSpec);
+              }
+            } catch {}
+          }
+        }
+        if (d.autoDecrypt) {
+          setActiveDecryptSpec(d.autoDecrypt.spec);
+          toast.success(t("decrypt.autoUnlockedToast", { method: d.autoDecrypt.title, format: d.format.toUpperCase() }));
+        }
+      }
       setDoc(d);
       setRawText(d.rawText ?? "");
       resetEditsHistory();
@@ -260,7 +285,7 @@ export default function Editor() {
       toast.error(tr("editor.unreadable"), { description: errMsg(e) });
       return null;
     }
-  }, [activeDecryptSpec, resetEditsHistory]);
+  }, [activeDecryptSpec, game?.id, resetEditsHistory, settings.savedCryptoSpecs, t]);
 
   const select = useCallback(async (f: api.EditableFile) => {
     setFile(f); setQuery(""); setBackupId(""); setBackupDiff(null); setSnapshot(null); setFilterKind("all");
@@ -605,6 +630,9 @@ export default function Editor() {
     if (doc.format === "redengine") return t("editor.engine.redengine");
     if (doc.format === "aot2") return t("editor.engine.aot2");
     if (doc.format === "esf") return t("editor.engine.esf");
+    if (doc.format === "reengine") return t("editor.engine.reengine");
+    if (doc.format === "northlight") return t("editor.engine.northlight");
+    if (doc.format === "gtasa_de") return t("editor.engine.gtasa_de");
     if (layerNames.includes("unity_binary")) return t("editor.engine.unityBinary");
     if (layerNames.includes("unity_pipes")) return "Unity Pipes";
     if (layerNames.includes("lzstring")) return t("editor.engine.rpgmaker");

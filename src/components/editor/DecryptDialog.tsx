@@ -73,8 +73,12 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
     setCribCandidates([]);
     setAutoAllCandidates([]);
     try {
-      const res = await api.analyzeSaveEncryption(path);
+      const [res, found] = await Promise.all([
+        api.analyzeSaveEncryption(path),
+        api.autoDecryptAll(path).catch(() => [] as api.AutoCandidate[]),
+      ]);
       setAnalysis(res);
+      setAutoAllCandidates(found);
     } catch (e) {
       setAnalysis(null);
       setErrorText(errMsg(e));
@@ -214,7 +218,7 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
     toast.success(t("decrypt.keychainSaved", { name: keychainKey }));
   };
 
-  const needsKey = !["headerOnly", "bitNot", "byteShift"].includes(spec.algorithm);
+  const needsKey = !["headerOnly", "bitNot", "byteShift", "rotateBits", "byteSwap"].includes(spec.algorithm);
   const needsIv = ["aesCbc", "aesCtr", "aesCfb", "chaCha20", "xteaCbc", "desCbc", "tripleDesCbc", "blowfishCbc"].includes(spec.algorithm);
   const needsPadding = ["aesEcb", "aesCbc", "xteaCbc", "desCbc", "tripleDesCbc", "blowfishEcb", "blowfishCbc"].includes(spec.algorithm);
 
@@ -505,6 +509,8 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
                 <option value="rollingXor">Rolling XOR (Key + Offset Counter)</option>
                 <option value="rc4">RC4 Stream Cipher</option>
                 <option value="headerOnly">Header Skip Only (Unreal/Unity Prefix)</option>
+                <option value="rotateBits">Bitwise Rotation (ROR / ROL)</option>
+                <option value="byteSwap">Byte Swap (16 / 32-bit Endian)</option>
                 <option value="byteShift">Byte Shift (ROT / Caesar)</option>
                 <option value="bitNot">Bitwise NOT (0xFF)</option>
               </select>
@@ -595,7 +601,7 @@ export function DecryptDialog({ open, onOpenChange, filePath, fileName, gameId, 
               />
             </div>
 
-            {spec.algorithm === "byteShift" && (
+            {(spec.algorithm === "byteShift" || spec.algorithm === "rotateBits" || spec.algorithm === "byteSwap") && (
               <div>
                 <label className="mb-1 block text-xs font-medium text-fg-muted">{t("decrypt.shift")}</label>
                 <input

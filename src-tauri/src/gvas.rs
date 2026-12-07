@@ -9,8 +9,12 @@
 
 use crate::editor::{Field, FieldChange};
 use crate::error::{msg, AppError, Result};
+use flate2::read::{GzDecoder, ZlibDecoder};
+use flate2::write::{GzEncoder, ZlibEncoder};
+use flate2::Compression;
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::io::{Read, Write};
 
 pub const GVAS_MAGIC: &[u8; 4] = b"GVAS";
 const MAX_LEAVES: usize = 60_000;
@@ -44,6 +48,19 @@ pub struct GvasProperty {
     pub prop_type: GvasType,
     /// Offsets des champs `Size` (i32) qui englobent cette valeur : à corriger si sa taille change.
     pub size_fields: Vec<usize>,
+    pub blob_index: Option<usize>,
+}
+
+#[derive(Debug, Clone)]
+pub struct EmbeddedBlob {
+    pub prefix: Vec<String>,
+    pub count_offset: usize,
+    pub comp_offset: usize,
+    pub comp_len: usize,
+    pub size_fields: Vec<usize>,
+    pub zlib_hdr: Option<u8>,
+    pub is_gzip: bool,
+    pub inner_raw: Vec<u8>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -54,6 +71,7 @@ pub struct GvasMeta {
     pub save_class: String,
     /// Vrai si la lecture s'est arrêtée avant la fin (structure inconnue) : le résultat est partiel.
     pub partial: bool,
+    pub embedded: Vec<EmbeddedBlob>,
 }
 
 pub fn is_gvas(bytes: &[u8]) -> bool {
@@ -135,6 +153,8 @@ struct Parser<'a> {
     rd: Rd<'a>,
     out: Vec<GvasProperty>,
     truncated: bool,
+    embedded: Vec<EmbeddedBlob>,
+    in_blob: bool,
 }
 
 /// Structs natifs stockés en binaire (pas en liste de propriétés) : nom et composantes.
@@ -164,6 +184,7 @@ impl<'a> Parser<'a> {
             val_size: size,
             prop_type: ty,
             size_fields: sf.to_vec(),
+            blob_index: None,
         });
     }
 
@@ -413,12 +434,68 @@ impl<'a> Parser<'a> {
         if is_set {
             let _removed = self.rd.i32()?;
         }
+        let count_offset = self.rd.off;
         let count = self.rd.i32()?;
         if count < 0 || count as usize > end {
             return None;
         }
         let count = count as usize;
         let expose = count <= MAX_ITEMS_EXPOSED;
+        if inner == "ByteProperty" && !is_set && count >= 16 && !self.in_blob {
+            let start = self.rd.off;
+            if let Some(blob) = self.rd.b.get(start..start + count) {
+                let is_gzip = blob.starts_with(&[0x1f, 0x8b]);
+                let zlib_hdr = (blob.len() >= 2 && blob[0] == 0x78 && matches!(blob[1], 0x01 | 0x5e | 0x9c | 0xda)).then_some(blob[1]);
+                if is_gzip || zlib_hdr.is_some() {
+                    let mut inner_bytes = Vec::new();
+                    let ok = if is_gzip {
+                        GzDecoder::new(blob).take(64 * 1024 * 1024 + 1).read_to_end(&mut inner_bytes).is_ok()
+                    } else {
+                        ZlibDecoder::new(blob).take(64 * 1024 * 1024 + 1).read_to_end(&mut inner_bytes).is_ok()
+                    };
+                    if ok && inner_bytes.len() <= 64 * 1024 * 1024 {
+                        let mut sub = Parser {
+                            rd: Rd { b: &inner_bytes, off: 0 },
+                            out: Vec::new(),
+                            truncated: false,
+                            embedded: Vec::new(),
+                            in_blob: true,
+                        };
+                        if sub.props(inner_bytes.len(), &mut Vec::new(), &mut Vec::new(), 0).is_some() && !sub.out.is_empty() {
+                            let sub_out = sub.out;
+                            let sub_truncated = sub.truncated;
+                            let blob_idx = self.embedded.len();
+                            self.embedded.push(EmbeddedBlob {
+                                prefix: path.to_vec(),
+                                count_offset,
+                                comp_offset: start,
+                                comp_len: count,
+                                size_fields: sf.to_vec(),
+                                zlib_hdr,
+                                is_gzip,
+                                inner_raw: inner_bytes,
+                            });
+                            for mut leaf in sub_out {
+                                if self.out.len() >= MAX_LEAVES {
+                                    self.truncated = true;
+                                    break;
+                                }
+                                let mut full_path = path.to_vec();
+                                full_path.extend(leaf.path);
+                                leaf.path = full_path;
+                                leaf.blob_index = Some(blob_idx);
+                                self.out.push(leaf);
+                            }
+                            if sub_truncated {
+                                self.truncated = true;
+                            }
+                            self.rd.off = start + count;
+                            return Some(());
+                        }
+                    }
+                }
+            }
+        }
         if inner == "StructProperty" && !is_set {
             // Tag interne : nom, type, taille, index, nom du struct, GUID, flag.
             let _n = self.rd.fstring()?;
@@ -450,6 +527,7 @@ impl<'a> Parser<'a> {
         for i in 0..count {
             path.push(format!("[{i}]"));
             let start = self.rd.off;
+            let item_expose = (expose || self.in_blob) && i < MAX_ITEMS_EXPOSED && self.out.len() < MAX_LEAVES;
             if let Some(comps) = native_struct(st) {
                 // Taille d'un élément inconnue : déduite de la place restante.
                 let remaining = end.checked_sub(start)?;
@@ -458,7 +536,7 @@ impl<'a> Parser<'a> {
                     path.pop();
                     return None;
                 }
-                if expose {
+                if item_expose {
                     self.struct_body(st, start, start + each, path, sf, depth);
                 }
                 self.rd.off = start + each;
@@ -470,7 +548,7 @@ impl<'a> Parser<'a> {
                     path.pop();
                     return None;
                 }
-                if !expose {
+                if !item_expose {
                     self.out.truncate(before);
                 }
             }
@@ -597,25 +675,32 @@ pub fn parse_gvas(bytes: &[u8]) -> Option<(Vec<GvasProperty>, GvasMeta)> {
         let Some((mut meta, first)) = parse_gvas_header(bytes, skip_ue5) else {
             continue;
         };
-        let mut best: Option<(Vec<GvasProperty>, bool)> = None;
+        let mut best: Option<(Vec<GvasProperty>, bool, Vec<EmbeddedBlob>)> = None;
         for delta in [0isize, -4, 4, 8, -8, 12, 16, 20, 24, 32] {
             let Some(start) = first.checked_add_signed(delta) else { continue };
             if start >= bytes.len() {
                 continue;
             }
-            let mut p = Parser { rd: Rd { b: bytes, off: start }, out: Vec::new(), truncated: false };
+            let mut p = Parser {
+                rd: Rd { b: bytes, off: start },
+                out: Vec::new(),
+                truncated: false,
+                embedded: Vec::new(),
+                in_blob: false,
+            };
             let ok = p.props(bytes.len(), &mut Vec::new(), &mut Vec::new(), 0).is_some();
-            let better = best.as_ref().map_or(true, |(b, _)| p.out.len() > b.len());
+            let better = best.as_ref().map_or(true, |(b, _, _)| p.out.len() > b.len());
             if ok {
-                best = Some((p.out, p.truncated));
+                best = Some((p.out, p.truncated, p.embedded));
                 break;
             }
             if better && !p.out.is_empty() {
-                best = Some((p.out, true));
+                best = Some((p.out, true, p.embedded));
             }
         }
-        if let Some((props, partial)) = best {
+        if let Some((props, partial, embedded)) = best {
             meta.partial = partial;
+            meta.embedded = embedded;
             return Some((props, meta));
         }
     }
@@ -666,15 +751,34 @@ fn int_in_range(v: &Value, lo: i128, hi: i128, name: &str) -> Result<i128> {
 
 /// Applique les modifications et renvoie le nouveau contenu. Vérifie que le résultat se relit.
 pub fn apply_gvas_changes(raw: &[u8], props: &[GvasProperty], changes: &[FieldChange]) -> Result<Vec<u8>> {
+    apply_gvas_changes_with_meta(raw, props, &GvasMeta::default(), changes)
+}
+
+pub fn apply_gvas_changes_with_meta(
+    raw: &[u8],
+    props: &[GvasProperty],
+    meta: &GvasMeta,
+    changes: &[FieldChange],
+) -> Result<Vec<u8>> {
     let index: HashMap<&Vec<String>, usize> = props.iter().enumerate().map(|(i, p)| (&p.path, i)).collect();
     // (offset, taille d'origine, nouveaux octets, champs Size à corriger)
-    let mut edits: Vec<(usize, usize, Vec<u8>, &[usize])> = Vec::new();
+    let mut edits: Vec<(usize, usize, Vec<u8>, Vec<usize>)> = Vec::new();
+    let mut blob_changes: HashMap<usize, Vec<FieldChange>> = HashMap::new();
+
     for ch in changes {
         let label = ch.path.join(" › ");
         let Some(&i) = index.get(&ch.path) else {
             return msg(format!("Propriété Unreal « {label} » introuvable."));
         };
         let p = &props[i];
+        if let Some(bi) = p.blob_index {
+            let Some(blob) = meta.embedded.get(bi) else {
+                return msg(format!("Conteneur compressé introuvable pour « {label} »."));
+            };
+            let stripped = ch.path.get(blob.prefix.len()..).unwrap_or(&ch.path).to_vec();
+            blob_changes.entry(bi).or_default().push(FieldChange { path: stripped, value: ch.value.clone() });
+            continue;
+        }
         let bytes: Vec<u8> = match p.prop_type {
             GvasType::Bool => {
                 let b = ch.value.as_bool().ok_or_else(|| AppError::Msg(format!("« {label} » attend un booléen.")))?;
@@ -701,8 +805,85 @@ pub fn apply_gvas_changes(raw: &[u8], props: &[GvasProperty], changes: &[FieldCh
                 fstring_bytes(s)
             }
         };
-        edits.push((p.val_offset, p.val_size, bytes, &p.size_fields));
+        edits.push((p.val_offset, p.val_size, bytes, p.size_fields.clone()));
     }
+
+    for (bi, sub_changes) in blob_changes {
+        let blob = &meta.embedded[bi];
+        let mut sub_p = Parser {
+            rd: Rd { b: &blob.inner_raw, off: 0 },
+            out: Vec::new(),
+            truncated: false,
+            embedded: Vec::new(),
+            in_blob: true,
+        };
+        if sub_p.props(blob.inner_raw.len(), &mut Vec::new(), &mut Vec::new(), 0).is_none() {
+            return msg("Impossible de relire le bloc Unreal compressé.");
+        }
+        // Applique les modifications sur les octets internes décompressés.
+        let inner_index: HashMap<&Vec<String>, usize> = sub_p.out.iter().enumerate().map(|(i, p)| (&p.path, i)).collect();
+        let mut inner_edits: Vec<(usize, usize, Vec<u8>, &[usize])> = Vec::new();
+        for sc in &sub_changes {
+            let lbl = sc.path.join(" › ");
+            let Some(&idx) = inner_index.get(&sc.path) else {
+                return msg(format!("Propriété interne « {lbl} » introuvable."));
+            };
+            let ip = &sub_p.out[idx];
+            let b: Vec<u8> = match ip.prop_type {
+                GvasType::Bool => vec![sc.value.as_bool().ok_or_else(|| AppError::Msg(format!("« {lbl} » attend un booléen.")))? as u8],
+                GvasType::Int8 => (int_in_range(&sc.value, i8::MIN as i128, i8::MAX as i128, &lbl)? as i8).to_le_bytes().to_vec(),
+                GvasType::Int16 => (int_in_range(&sc.value, i16::MIN as i128, i16::MAX as i128, &lbl)? as i16).to_le_bytes().to_vec(),
+                GvasType::Int32 => (int_in_range(&sc.value, i32::MIN as i128, i32::MAX as i128, &lbl)? as i32).to_le_bytes().to_vec(),
+                GvasType::Int64 => (int_in_range(&sc.value, i64::MIN as i128, i64::MAX as i128, &lbl)? as i64).to_le_bytes().to_vec(),
+                GvasType::UInt16 => (int_in_range(&sc.value, 0, u16::MAX as i128, &lbl)? as u16).to_le_bytes().to_vec(),
+                GvasType::UInt32 => (int_in_range(&sc.value, 0, u32::MAX as i128, &lbl)? as u32).to_le_bytes().to_vec(),
+                GvasType::UInt64 => (int_in_range(&sc.value, 0, u64::MAX as i128, &lbl)? as u64).to_le_bytes().to_vec(),
+                GvasType::Byte => vec![int_in_range(&sc.value, 0, 255, &lbl)? as u8],
+                GvasType::Float32 => (sc.value.as_f64().ok_or_else(|| AppError::Msg(format!("« {lbl} » attend un nombre.")))? as f32).to_le_bytes().to_vec(),
+                GvasType::Float64 => sc.value.as_f64().ok_or_else(|| AppError::Msg(format!("« {lbl} » attend un nombre.")))?.to_le_bytes().to_vec(),
+                GvasType::Str => fstring_bytes(sc.value.as_str().ok_or_else(|| AppError::Msg(format!("« {lbl} » attend du texte.")))?),
+            };
+            inner_edits.push((ip.val_offset, ip.val_size, b, &ip.size_fields));
+        }
+        inner_edits.sort_by(|a, b| b.0.cmp(&a.0));
+        inner_edits.dedup_by(|a, b| a.0 == b.0);
+        let mut new_inner = blob.inner_raw.clone();
+        for (off, old_len, bytes, sfs) in inner_edits {
+            let delta = bytes.len() as i64 - old_len as i64;
+            new_inner.splice(off..off + old_len, bytes);
+            if delta != 0 {
+                for &sf in sfs {
+                    let cur = i32::from_le_bytes(new_inner[sf..sf + 4].try_into().unwrap());
+                    new_inner[sf..sf + 4].copy_from_slice(&((cur as i64 + delta) as i32).to_le_bytes());
+                }
+            }
+        }
+        let comp = if blob.is_gzip {
+            let mut enc = GzEncoder::new(Vec::new(), Compression::default());
+            enc.write_all(&new_inner)?;
+            enc.finish()?
+        } else {
+            let lvl = match blob.zlib_hdr {
+                Some(0x01) => Compression::fast(),
+                Some(0xda) => Compression::best(),
+                _ => Compression::default(),
+            };
+            let mut enc = ZlibEncoder::new(Vec::new(), lvl);
+            enc.write_all(&new_inner)?;
+            enc.finish()?
+        };
+        let new_len_bytes = (comp.len() as i32).to_le_bytes().to_vec();
+        edits.push((blob.comp_offset, blob.comp_len, comp, blob.size_fields.clone()));
+        edits.push((blob.count_offset, 4, new_len_bytes, Vec::new()));
+        if new_inner.len() != blob.inner_raw.len() {
+            if let Some(up) = props.iter().find(|p| p.blob_index.is_none() && p.path.last().map_or(false, |k| k.starts_with("Uncompressed") && k.ends_with("Size"))) {
+                if up.prop_type == GvasType::UInt32 {
+                    edits.push((up.val_offset, 4, (new_inner.len() as u32).to_le_bytes().to_vec(), Vec::new()));
+                }
+            }
+        }
+    }
+
     // Du dernier octet au premier : un « splice » ne décale jamais les positions encore à traiter.
     edits.sort_by(|a, b| b.0.cmp(&a.0));
     edits.dedup_by(|a, b| a.0 == b.0);
@@ -715,7 +896,7 @@ pub fn apply_gvas_changes(raw: &[u8], props: &[GvasProperty], changes: &[FieldCh
         let delta = bytes.len() as i64 - old_len as i64;
         out.splice(off..end, bytes);
         if delta != 0 {
-            for &sf in size_fields {
+            for sf in size_fields {
                 let cur = i32::from_le_bytes(out[sf..sf + 4].try_into().map_err(|_| AppError::Msg("Champ Size illisible.".into()))?);
                 let new = cur as i64 + delta;
                 if new < 0 || new > i32::MAX as i64 {
