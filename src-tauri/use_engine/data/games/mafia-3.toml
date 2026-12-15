@@ -1,0 +1,17 @@
+name = "Mafia III: Definitive Edition"
+tab = "Money"
+accent = [170, 120, 70]
+kind = "Mafia III save"
+markers = ["/Money/Wallet", "/Money/Stash"]
+subtitle = '''save0.sav to save2.sav from %LOCALAPPDATA%\2K Games\Mafia III\Data\<Steam id>\gamesaves\default\aslot. The money in your wallet and in your stash. The save's CRC is written again for you. Turn Steam Cloud off for the game before editing, and close the game first.'''
+tiles = [
+    ["Wallet", "/Money/Wallet"],
+    ["Stash", "/Money/Stash"],
+]
+
+[[sections]]
+title = "Money"
+rows = [
+    ["Wallet", "/Money/Wallet"],
+    ["Stash", "/Money/Stash"],
+]

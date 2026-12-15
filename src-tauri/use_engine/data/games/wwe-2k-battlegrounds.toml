@@ -1,0 +1,22 @@
+name = "WWE 2K Battlegrounds"
+tab = "Roster"
+accent = [210, 60, 60]
+kind = "Unreal Engine save (WWESaveGame)"
+markers = ["/Data/OnlineData/UnlockedCharacters", "/Data/OfflineData/UnlockedOfflineCharacters"]
+subtitle = '''WWE2KBATTLEGROUNDS.sav from %LOCALAPPDATA%\WWEPlaygrounds\Saved\SaveGames. Whether the campaign is unlocked for each wrestler the save lists. The game keeps what is unlocked as lists (wrestlers, outfits, arenas, power-ups) and has no currency, so those stay in the Tree. Close the game first.'''
+
+[[tables]]
+title = "Wrestlers"
+path = "/Data/OnlineData/UnlockedCharacters"
+name = ["/CharacterID"]
+cols = [
+    ["Campaign unlocked", "/bIsCampaignUnlocked"],
+]
+
+[[tables]]
+title = "Offline wrestlers"
+path = "/Data/OfflineData/UnlockedOfflineCharacters"
+name = ["/CharacterID"]
+cols = [
+    ["Campaign unlocked", "/bIsCampaignUnlocked"],
+]

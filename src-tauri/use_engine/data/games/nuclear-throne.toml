@@ -1,0 +1,33 @@
+name = "Nuclear Throne"
+tab = "Mutants"
+accent = [120, 200, 80]
+markers = ["/options/kbkeyfire", "/stats"]
+subtitle = '''nuclearthrone.sav from %LOCALAPPDATA%\nuclearthrone (not the backup beside it; turn Steam Cloud off for the game or it can restore the old save). Each mutant's runs, wins, deaths and kills. Unlocks and crowns stay in the Tree. Close the game first.'''
+
+[[tables]]
+title = "Mutants"
+path = "/stats"
+cols = [
+    ["Runs", "/ctot_runs"],
+    ["Wins", "/ctot_wins"],
+    ["Deaths", "/ctot_dead"],
+    ["Kills", "/ctot_kill"],
+]
+names = [
+    ["charData_1", "Fish"],
+    ["charData_2", "Crystal"],
+    ["charData_3", "Eyes"],
+    ["charData_4", "Melting"],
+    ["charData_5", "Plant"],
+    ["charData_6", "Y.V."],
+    ["charData_7", "Steroids"],
+    ["charData_8", "Robot"],
+    ["charData_9", "Chicken"],
+    ["charData_10", "Rebel"],
+    ["charData_11", "Horror"],
+    ["charData_12", "Rogue"],
+    ["charData_13", "Big Dog"],
+    ["charData_14", "Skeleton"],
+    ["charData_15", "Frog"],
+    ["charData_16", "Cuz"],
+]

@@ -1,0 +1,51 @@
+name = "Dragon Age: The Veilguard"
+tab = "Rook"
+accent = [70, 150, 140]
+kind = "Dragon Age: The Veilguard save"
+markers = ["/server/contributors/RegisteredPersistence/RegisteredData/Persistence", "/Summary/projdata"]
+subtitle = '''<save>.csav from Documents\BioWare\Dragon Age The Veilguard\save games. Rook's level, experience and skill points and the companions' skill points where the save already holds them, the currencies and crafting materials Rook has, and the level shown in the save list (change it with the level). Numbers and switches are edited in place; text and ids stay read-only, and everything else is in the Tree. Cloud saves (EA app, Steam) can bring back the old file. Close the game first.'''
+tiles = [
+    ["Level", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1576630552/Properties/2062776528:Int32"],
+]
+
+[[sections]]
+title = "Rook"
+rows = [
+    ["Level", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1576630552/Properties/2062776528:Int32"],
+    ["Experience", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 2027853126/Properties/264381177:Int32"],
+    ["Skill points", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1414565872/Properties/2271481620:Uint32"],
+    ["Level shown in the save list", "/Summary/projdata/level"],
+]
+
+[[sections]]
+title = "Companion skill points"
+rows = [
+    ["Bellara", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1567044626/Properties/2271481620:Uint32"],
+    ["Davrin", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 2127371774/Properties/2271481620:Uint32"],
+    ["Emmrich", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1097328601/Properties/2271481620:Uint32"],
+    ["Harding", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1637377456/Properties/2271481620:Uint32"],
+    ["Lucanis", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1969410800/Properties/2271481620:Uint32"],
+    ["Neve", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1218516147/Properties/2271481620:Uint32"],
+    ["Taash", "/server/contributors/RegisteredPersistence/RegisteredData/Persistence/Definition 1151124387/Properties/2271481620:Uint32"],
+]
+
+[[lists]]
+title = "Currencies and materials"
+path = "/server/contributors/RPGPlayerExtent/currencies"
+shape = "array"
+id_key = "currency"
+qty_keys = ["value"]
+names = [
+    ["0", "Gold"],
+    ["1", "Pure Ore"],
+    ["9", "Imperial Weave"],
+    ["12", "Fade-Touched Silk"],
+    ["17", "Heartwood"],
+    ["19", "Vhenadahl's Tears"],
+    ["25", "Flawless Crystal"],
+    ["26", "Fade-Touched Ore"],
+    ["27", "Fade-Touched Crystal"],
+    ["28", "Royal Elfroot"],
+    ["29", "Dragonfire Catalyst"],
+    ["31", "Etheric Remnant"],
+]

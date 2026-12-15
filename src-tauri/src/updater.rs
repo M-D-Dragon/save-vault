@@ -1,6 +1,6 @@
 //! Auto-mise à jour sécurisée inspirée de craft-launcher (`storytold/craft-launcher`) :
 //! - Détection du mode d'installation (`portable`, `nsis`, `msi`) et de la version compilée (`CARGO_PKG_VERSION`).
-//! - Validation stricte des URL GitHub Releases (`https://github.com/MohamedDaboub/save-vault/releases/download/...`)
+//! - Validation stricte des URL GitHub Releases (`https://github.com/M-D-Dragon/save-vault/releases/download/...`)
 //!   et des noms de fichiers (anti-traversée, anti-métacaractères shell).
 //! - Téléchargement vers un fichier temporaire, vérification SHA-256 obligatoire si un condensat est fourni,
 //!   puis installation / remplacement atomique après fermeture propre de l'application.
@@ -10,7 +10,8 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const GITHUB_REPO: &str = "MohamedDaboub/save-vault";
+pub const GITHUB_REPO: &str = "M-D-Dragon/save-vault";
+const LEGACY_GITHUB_REPOS: &[&str] = &["MohamedDaboub/save-vault"];
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -105,8 +106,16 @@ pub fn download_prefix(repo: &str) -> String {
 }
 
 pub fn safe_download_url(url: &str, repo: &str) -> bool {
-    let prefix = download_prefix(repo);
-    let Some(rest) = url.strip_prefix(&prefix) else {
+    let mut rest_opt = url.strip_prefix(&download_prefix(repo));
+    if rest_opt.is_none() && repo == GITHUB_REPO {
+        for legacy in LEGACY_GITHUB_REPOS {
+            if let Some(rest) = url.strip_prefix(&download_prefix(legacy)) {
+                rest_opt = Some(rest);
+                break;
+            }
+        }
+    }
+    let Some(rest) = rest_opt else {
         return false;
     };
     if url.len() > 2000 || rest.is_empty() || rest.contains(['?', '#', '\\']) {
@@ -283,23 +292,27 @@ mod tests {
     #[test]
     fn url_et_nom_fichier_strictement_valides() {
         assert!(safe_download_url(
-            "https://github.com/MohamedDaboub/save-vault/releases/download/v0.1.3/SaveVault_0.1.3_x64-setup.exe",
+            "https://github.com/M-D-Dragon/save-vault/releases/download/v0.2.1/SaveVault_0.2.1_x64-setup.exe",
             GITHUB_REPO
         ));
         assert!(safe_download_url(
-            "https://github.com/MohamedDaboub/save-vault/releases/download/v0.1.3/save-vault.exe",
+            "https://github.com/M-D-Dragon/save-vault/releases/download/v0.2.1/save-vault.exe",
+            GITHUB_REPO
+        ));
+        assert!(safe_download_url(
+            "https://github.com/MohamedDaboub/save-vault/releases/download/v0.1.3/SaveVault_0.1.3_x64-setup.exe",
             GITHUB_REPO
         ));
         assert!(!safe_download_url(
-            "https://evil.example.com/MohamedDaboub/save-vault/releases/download/v0.1.3/save-vault.exe",
+            "https://evil.example.com/M-D-Dragon/save-vault/releases/download/v0.2.1/save-vault.exe",
             GITHUB_REPO
         ));
         assert!(!safe_download_url(
-            "https://github.com/MohamedDaboub/save-vault/releases/download/v0.1.3/..%2Fsave-vault.exe",
+            "https://github.com/M-D-Dragon/save-vault/releases/download/v0.2.1/..%2Fsave-vault.exe",
             GITHUB_REPO
         ));
         assert!(!safe_download_url(
-            "https://github.com/MohamedDaboub/save-vault/releases/download/v0.1.3/save.exe&calc",
+            "https://github.com/M-D-Dragon/save-vault/releases/download/v0.2.1/save.exe&calc",
             GITHUB_REPO
         ));
         assert!(!valid_file_name("CON.exe"));

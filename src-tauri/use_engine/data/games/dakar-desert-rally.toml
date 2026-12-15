@@ -1,0 +1,20 @@
+name = "Dakar Desert Rally"
+tab = "Profile"
+accent = [230, 140, 60]
+kind = "Unreal Engine save (DKProfileSaveGame)"
+markers = ["/SaveData/DakarPoints", "/SaveData/PlayerLevel", "/SaveData/TotalExperiencePoints"]
+subtitle = '''DakarDR<name>Slot.sav from %LOCALAPPDATA%\Dakar2Game\Saved\SaveGames\<Steam id>. Your Dakar Points, level and experience. The career slots (vehicles, teams, parts, stage results) are big and stay in the Tree. The save is over 20 MB, so it needs plenty of free memory to open as a tree. Close the game first.'''
+tiles = [
+    ["Dakar Points", "/SaveData/DakarPoints"],
+    ["Level", "/SaveData/PlayerLevel"],
+    ["Experience", "/SaveData/TotalExperiencePoints"],
+]
+
+[[sections]]
+title = "Profile"
+rows = [
+    ["Player name", "/SaveData/PlayerName"],
+    ["Dakar Points", "/SaveData/DakarPoints"],
+    ["Level", "/SaveData/PlayerLevel"],
+    ["Experience", "/SaveData/TotalExperiencePoints"],
+]

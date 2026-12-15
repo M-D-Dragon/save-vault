@@ -1,0 +1,46 @@
+name = "Bloodborne (PS4, decrypted saves)"
+tab = "Hunter"
+accent = [140, 40, 50]
+kind = "Bloodborne save"
+markers = ["/Hunter/Blood Echoes", "/Attributes/Arcane"]
+subtitle = '''A decrypted PS4 save (decrypt it first) or a shadPS4 save from shadPS4\user\savedata\1\<CUSA id>\SPRJ0005. Blood echoes, insight, level, the six attributes, and the counts of the consumables and materials you carry and have in storage; health and stamina are shown only. The file has no checksum. Close the game first, and do not put an edited save on a PlayStation Network profile you play online with.'''
+tiles = [
+    ["Blood echoes", "/Hunter/Blood Echoes"],
+    ["Insight", "/Hunter/Insight"],
+    ["Level", "/Hunter/Level"],
+]
+
+[[sections]]
+title = "Hunter"
+rows = [
+    ["Name", "/Hunter/Name"],
+    ["Level", "/Hunter/Level"],
+    ["Blood echoes", "/Hunter/Blood Echoes"],
+    ["Insight", "/Hunter/Insight"],
+    ["Health", "/Hunter/Health"],
+    ["Stamina", "/Hunter/Stamina"],
+    ["New Game cycle", "/Hunter/New Game cycle"],
+    ["Play time (hours)", "/Hunter/Play time (hours)"],
+    ["Deaths", "/Hunter/Deaths"],
+]
+
+[[sections]]
+title = "Attributes"
+rows = [
+    ["Vitality", "/Attributes/Vitality"],
+    ["Endurance", "/Attributes/Endurance"],
+    ["Strength", "/Attributes/Strength"],
+    ["Skill", "/Attributes/Skill"],
+    ["Bloodtinge", "/Attributes/Bloodtinge"],
+    ["Arcane", "/Attributes/Arcane"],
+]
+
+[[lists]]
+title = "Items"
+path = "/Items"
+shape = "map"
+
+[[lists]]
+title = "Storage"
+path = "/Storage"
+shape = "map"

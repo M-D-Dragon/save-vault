@@ -1,0 +1,155 @@
+name = "Madden NFL 25 and 26"
+tab = "Roster"
+accent = [70, 120, 190]
+kind = "Madden NFL franchise file"
+markers = ["/Game", "/Players"]
+subtitle = '''CAREER-<name> from Documents\Madden NFL 26\saves (or Madden NFL 25). Players' ratings, age, years pro, jersey number, height and weight; overall is worked out by the game and shown only. Franchise files only (Ultimate Team and online franchises live on EA's servers). Close the game first.'''
+tiles = [
+    ["Game", "/Game"],
+    ["Players", "/Players"],
+]
+
+[[tables]]
+title = "Quarterbacks"
+path = "/Quarterbacks"
+name = ["/Name"]
+cols = [
+    ["Position", "/Position"],
+    ["Overall", "/Overall"],
+    ["Age", "/Age"],
+    ["Awareness", "/Awareness"],
+    ["Throw power", "/Throw power"],
+    ["Throw accuracy short", "/Throw accuracy short"],
+    ["Throw accuracy mid", "/Throw accuracy mid"],
+    ["Throw accuracy deep", "/Throw accuracy deep"],
+    ["Throw on the run", "/Throw on the run"],
+    ["Throw under pressure", "/Throw under pressure"],
+    ["Play action", "/Play action"],
+    ["Break sack", "/Break sack"],
+    ["Speed", "/Speed"],
+]
+
+[[tables]]
+title = "Running backs"
+path = "/Running backs"
+name = ["/Name"]
+cols = [
+    ["Position", "/Position"],
+    ["Overall", "/Overall"],
+    ["Age", "/Age"],
+    ["Speed", "/Speed"],
+    ["Acceleration", "/Acceleration"],
+    ["Agility", "/Agility"],
+    ["Strength", "/Strength"],
+    ["Carrying", "/Carrying"],
+    ["Break tackle", "/Break tackle"],
+    ["Trucking", "/Trucking"],
+    ["Juke move", "/Juke move"],
+    ["Spin move", "/Spin move"],
+    ["Stiff arm", "/Stiff arm"],
+    ["Ball carrier vision", "/Ball carrier vision"],
+]
+
+[[tables]]
+title = "Receivers"
+path = "/Receivers"
+name = ["/Name"]
+cols = [
+    ["Position", "/Position"],
+    ["Overall", "/Overall"],
+    ["Age", "/Age"],
+    ["Speed", "/Speed"],
+    ["Catching", "/Catching"],
+    ["Catch in traffic", "/Catch in traffic"],
+    ["Spectacular catch", "/Spectacular catch"],
+    ["Short route running", "/Short route running"],
+    ["Medium route running", "/Medium route running"],
+    ["Deep route running", "/Deep route running"],
+    ["Release", "/Release"],
+    ["Run block", "/Run block"],
+]
+
+[[tables]]
+title = "Offensive line"
+path = "/Offensive line"
+name = ["/Name"]
+cols = [
+    ["Position", "/Position"],
+    ["Overall", "/Overall"],
+    ["Age", "/Age"],
+    ["Strength", "/Strength"],
+    ["Run block", "/Run block"],
+    ["Run block power", "/Run block power"],
+    ["Run block finesse", "/Run block finesse"],
+    ["Pass block", "/Pass block"],
+    ["Pass block power", "/Pass block power"],
+    ["Pass block finesse", "/Pass block finesse"],
+    ["Impact blocking", "/Impact blocking"],
+]
+
+[[tables]]
+title = "Defensive line"
+path = "/Defensive line"
+name = ["/Name"]
+cols = [
+    ["Position", "/Position"],
+    ["Overall", "/Overall"],
+    ["Age", "/Age"],
+    ["Speed", "/Speed"],
+    ["Strength", "/Strength"],
+    ["Tackle", "/Tackle"],
+    ["Power moves", "/Power moves"],
+    ["Finesse moves", "/Finesse moves"],
+    ["Block shedding", "/Block shedding"],
+    ["Pursuit", "/Pursuit"],
+    ["Play recognition", "/Play recognition"],
+]
+
+[[tables]]
+title = "Linebackers"
+path = "/Linebackers"
+name = ["/Name"]
+cols = [
+    ["Position", "/Position"],
+    ["Overall", "/Overall"],
+    ["Age", "/Age"],
+    ["Speed", "/Speed"],
+    ["Tackle", "/Tackle"],
+    ["Hit power", "/Hit power"],
+    ["Block shedding", "/Block shedding"],
+    ["Pursuit", "/Pursuit"],
+    ["Play recognition", "/Play recognition"],
+    ["Man coverage", "/Man coverage"],
+    ["Zone coverage", "/Zone coverage"],
+]
+
+[[tables]]
+title = "Defensive backs"
+path = "/Defensive backs"
+name = ["/Name"]
+cols = [
+    ["Position", "/Position"],
+    ["Overall", "/Overall"],
+    ["Age", "/Age"],
+    ["Speed", "/Speed"],
+    ["Man coverage", "/Man coverage"],
+    ["Zone coverage", "/Zone coverage"],
+    ["Press", "/Press"],
+    ["Play recognition", "/Play recognition"],
+    ["Catching", "/Catching"],
+    ["Tackle", "/Tackle"],
+    ["Hit power", "/Hit power"],
+]
+
+[[tables]]
+title = "Kickers, punters and snappers"
+path = "/Kickers, punters and snappers"
+name = ["/Name"]
+cols = [
+    ["Position", "/Position"],
+    ["Overall", "/Overall"],
+    ["Age", "/Age"],
+    ["Kick power", "/Kick power"],
+    ["Kick accuracy", "/Kick accuracy"],
+    ["Awareness", "/Awareness"],
+]

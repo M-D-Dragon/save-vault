@@ -1,0 +1,34 @@
+name = "Titan Quest II"
+tab = "Hero"
+accent = [200, 160, 70]
+kind = "Unreal Engine save (GrimSaveGameData)"
+markers = ["/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_CharacterLevel"]
+subtitle = '''<hero>_Data_Player.sav from %LOCALAPPDATA%\TQ2\Saved\SaveGames (Early Access saves; a later game update may change the layout). Level, level progress, the attribute points earned and spent, and the gold and Embers of Night carried. An attribute still at 0 isn't in the save and can't be raised here. Unspent points are the points earned minus the ones spent. After saving, delete Saving.sav in the same folder, or the game may load its .bak copy instead (it writes a new Saving.sav). Skill points are in the hero's _Data_PlayerLocal.sav. Close the game first.'''
+tiles = [
+    ["Level", "/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_CharacterLevel"],
+]
+
+[[sections]]
+title = "Hero"
+rows = [
+    ["Level", "/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_CharacterLevel"],
+    ["Level progress", "/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_CurrentLevelProgress"],
+    ["Attribute points earned", "/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_CharacterAP"],
+]
+
+[[sections]]
+title = "Attribute points spent"
+rows = [
+    ["Might", "/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_AttributePointsMight"],
+    ["Agility", "/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_AttributePointsAgility"],
+    ["Knowledge", "/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_AttributePointsKnowledge"],
+    ["Vigor", "/m_SerializedSaveGameData/DataArray/=TQ2CharacterAttributes/m_AttributePointsVigor"],
+]
+
+[[tables]]
+title = "Currencies"
+path = "/m_SerializedSaveGameData/DataArray/=PlayerState/m_Inventories (3)/ItemsBySlot"
+name = ["/ItemHandle/Item"]
+cols = [["Amount", "/Num"]]
+only = ["da_item_gold", "da_item_embers_of_night"]
+names = [["da_item_gold", "Gold"], ["da_item_embers_of_night", "Embers of Night"]]

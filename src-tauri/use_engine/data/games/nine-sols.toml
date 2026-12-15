@@ -1,0 +1,32 @@
+name = "Nine Sols"
+tab = "Yi"
+accent = [200, 80, 70]
+kind = "Nine Sols save"
+markers = ["/slot/gold", "/slot/level", "/slot/exp"]
+subtitle = '''flags.sav from AppData\LocalLow\RedCandleGames\NineSols\saveslot<n> (the .bak files beside it are the game's own backups). Your gold, level, experience, skill points and death count; gold, level, experience and skill points are changed in both places the game keeps them. The game's flags (doors, items, bosses) stay in the Tree. Close the game first.'''
+tiles = [
+    ["Gold", "/slot/gold"],
+    ["Level", "/slot/level"],
+    ["Experience", "/slot/exp"],
+]
+
+[[sections]]
+title = "Yi"
+rows = [
+    ["Gold", "/slot/gold"],
+    ["Level", "/slot/level"],
+    ["Experience", "/slot/exp"],
+    ["Skill points left", "/slot/skillPointLeft"],
+    ["Total skill level", "/slot/totalSkillLevel"],
+    ["Deaths", "/slot/deathCount"],
+]
+
+[[sections]]
+title = "Story"
+rows = [
+    ["Credits rolled", "/slot/finishedCreditRoll"],
+    ["Second playthrough", "/slot/secondTimePlay"],
+    ["True ending reached", "/slot/trueEndTriggered"],
+    ["Bad ending reached", "/slot/badEndTriggered"],
+    ["Memory mode", "/slot/memoryMode"],
+]

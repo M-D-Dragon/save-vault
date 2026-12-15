@@ -1,0 +1,19 @@
+name = "Civilization IV: Beyond the Sword"
+tab = "Empire"
+accent = [70, 120, 170]
+kind = "Civilization IV save"
+markers = ["/Player/Gold", "/Player/Leader"]
+subtitle = '''<name>.CivBeyondSwordSave from Documents\My Games\Beyond the Sword\Saves (single, auto, pbem ...). The first player's gold (in a single-player game, yours). The game data is packed again and the save's checksum is written again for you. Saves made with a mod or a scenario with its own game data are not opened. Close the game first.'''
+tiles = [
+    ["Gold", "/Player/Gold"],
+]
+
+[[sections]]
+title = "Empire"
+rows = [
+    ["Leader", "/Player/Leader"],
+    ["Civilization", "/Player/Civilization"],
+    ["Gold", "/Player/Gold"],
+    ["Gold per turn", "/Player/Gold per turn"],
+    ["Population", "/Player/Population"],
+]

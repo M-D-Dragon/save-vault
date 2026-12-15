@@ -1,0 +1,31 @@
+name = "Xenonauts"
+tab = "Organisation"
+accent = [70, 140, 90]
+kind = "Xenonauts save"
+markers = ["/Funds", "/Soldiers"]
+subtitle = '''A .sav file from Documents\Xenonauts (the 2014 game; Xenonauts 2 and Community Edition saves are not read). The funds and each soldier's six stats, changed in place. Edit a save made on the Geoscape, not during a ground mission. Close the game first.'''
+tiles = [
+    ["Funds", "/Funds"],
+    ["Game date", "/Game date"],
+]
+
+[[sections]]
+title = "Organisation"
+rows = [
+    ["Funds", "/Funds"],
+    ["Save name", "/Save name"],
+    ["Game date", "/Game date"],
+]
+
+[[tables]]
+title = "Soldiers"
+path = "/Soldiers"
+name = ["/Name"]
+cols = [
+    ["Time units", "/Time units"],
+    ["Health", "/Health"],
+    ["Strength", "/Strength"],
+    ["Accuracy", "/Accuracy"],
+    ["Reflexes", "/Reflexes"],
+    ["Bravery", "/Bravery"],
+]

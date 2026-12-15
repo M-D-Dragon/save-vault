@@ -1,0 +1,80 @@
+name = "Balatro profile"
+tab = "Profile"
+accent = [230, 70, 90]
+kind = "Lua table"
+markers = ["/career_stats", "/high_scores", "/progress"]
+subtitle = '''profile.jkr from the game's profile folder (1, 2 or 3). Career totals, best runs, and each deck's runs and wins at every stake. Edit the numbers that are already in the file; a stake a deck never won is not in it. The game recounts its own progress totals, and the Steam achievements are earned in play: nothing here awards them. Built from the open-source Balatro editor's file description, not yet tried in the game. Close the game first.'''
+tiles = [
+    ["Wins", "/career_stats/c_wins"],
+    ["Losses", "/career_stats/c_losses"],
+    ["Rounds played", "/career_stats/c_rounds"],
+    ["Highest ante", "/high_scores/furthest_ante/amt"],
+]
+
+[[sections]]
+title = "Profile"
+rows = [
+    ["Name", "/name"],
+]
+
+[[sections]]
+title = "Career"
+rows = [
+    ["Wins", "/career_stats/c_wins"],
+    ["Losses", "/career_stats/c_losses"],
+    ["Rounds played", "/career_stats/c_rounds"],
+    ["Hands played", "/career_stats/c_hands_played"],
+    ["Cards played", "/career_stats/c_cards_played"],
+    ["Cards discarded", "/career_stats/c_cards_discarded"],
+    ["Dollars earned", "/career_stats/c_dollars_earned"],
+    ["Dollars spent in shops", "/career_stats/c_shop_dollars_spent"],
+    ["Jokers sold", "/career_stats/c_jokers_sold"],
+    ["Vouchers bought", "/career_stats/c_vouchers_bought"],
+]
+
+[[sections]]
+title = "Best runs"
+rows = [
+    ["Highest ante", "/high_scores/furthest_ante/amt"],
+    ["Highest round", "/high_scores/furthest_round/amt"],
+    ["Best hand score", "/high_scores/hand/amt"],
+    ["Most money", "/high_scores/most_money/amt"],
+    ["Win streak", "/high_scores/win_streak/amt"],
+    ["Boss blind streak", "/high_scores/boss_streak/amt"],
+]
+
+[[tables]]
+title = "Decks"
+path = "/deck_usage"
+cols = [
+    ["Runs", "/count"],
+    ["White stake wins", "/wins/1"],
+    ["Red stake wins", "/wins/2"],
+    ["Green stake wins", "/wins/3"],
+    ["Black stake wins", "/wins/4"],
+    ["Blue stake wins", "/wins/5"],
+    ["Purple stake wins", "/wins/6"],
+    ["Orange stake wins", "/wins/7"],
+    ["Gold stake wins", "/wins/8"],
+]
+
+[[tables]]
+title = "Jokers used"
+path = "/joker_usage"
+cols = [
+    ["Runs", "/count"],
+]
+
+[[tables]]
+title = "Consumables used"
+path = "/consumeable_usage"
+cols = [
+    ["Times used", "/count"],
+]
+
+[[tables]]
+title = "Hands played"
+path = "/hand_usage"
+cols = [
+    ["Times played", "/count"],
+]

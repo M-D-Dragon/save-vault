@@ -1,0 +1,33 @@
+name = "Dragon Ball Xenoverse 2"
+tab = "Characters"
+accent = [240, 150, 40]
+kind = "Dragon Ball Xenoverse 2 save"
+markers = ["/Account/Zeni", "/Account/TP medals"]
+subtitle = '''DBXV2.sav from Steam\userdata\<id>\454650\remote\DBXV2 (the encrypted save of version 1.0; later versions use the same offsets). Zeni, TP medals, and the level, experience, attribute points and six attributes of each custom character. The encryption and the header sums are redone for you. Edit offline only: the online modes check your account. Close the game first.'''
+tiles = [
+    ["Zeni", "/Account/Zeni"],
+    ["TP medals", "/Account/TP medals"],
+]
+
+[[sections]]
+title = "Account"
+rows = [
+    ["Zeni", "/Account/Zeni"],
+    ["TP medals", "/Account/TP medals"],
+]
+
+[[tables]]
+title = "Characters"
+path = "/Characters"
+name = []
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["Attribute points", "/Attribute points"],
+    ["Health", "/Health"],
+    ["Ki", "/Ki"],
+    ["Basic attack", "/Basic attack"],
+    ["Strike supers", "/Strike supers"],
+    ["Ki blast supers", "/Ki blast supers"],
+    ["Stamina", "/Stamina"],
+]

@@ -1,0 +1,37 @@
+name = "BALL x PIT"
+tab = "Homestead"
+accent = [200, 120, 70]
+kind = "BALL x PIT save"
+markers = ["/NumResources/0", "/Chars/0/Lvl", "/CurDay"]
+subtitle = '''meta1.yankai from AppData\LocalLow\Kenny Sun\BALL x PIT (meta1_backup.yankai is the game's second copy; edit both the same way if the game loads it instead). Your homestead's resources, the day, and each character's level and experience. The format changes between updates, so a file the editor can't read is left alone. Close the game first.'''
+tiles = [
+    ["Money", "/NumResources/0"],
+    ["Day", "/CurDay"],
+]
+
+[[sections]]
+title = "Resources"
+rows = [
+    ["Money", "/NumResources/0"],
+    ["Rice", "/NumResources/1"],
+    ["Wood", "/NumResources/2"],
+    ["Stone", "/NumResources/3"],
+]
+
+[[sections]]
+title = "Homestead"
+rows = [
+    ["Day", "/CurDay"],
+    ["Elevator level", "/ElevatorLvl"],
+    ["War room level", "/WarRoomLevel"],
+]
+
+[[tables]]
+title = "Characters"
+path = "/Chars"
+name = ["/Type"]
+cols = [
+    ["Level", "/Lvl"],
+    ["Experience", "/CurXP"],
+    ["Unlocked", "/IsUnlocked"],
+]

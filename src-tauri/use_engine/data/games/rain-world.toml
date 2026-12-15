@@ -1,0 +1,21 @@
+name = "Rain World"
+tab = "Campaigns"
+accent = [120, 170, 150]
+kind = "Rain World save"
+markers = ["/Campaigns/0/Slugcat"]
+subtitle = '''sav from %USERPROFILE%\AppData\LocalLow\Videocult\Rain World. The cycle, food, karma, karma cap and karma flower of every slugcat's campaign; the save's checksum is made again. Only the main copy is changed (the backup copy in the same file keeps the old values). Close the game first.'''
+tiles = [
+    ["Current slugcat", "/Current slugcat"],
+]
+
+[[tables]]
+title = "Campaigns"
+path = "/Campaigns"
+name = ["/Slugcat"]
+cols = [
+    ["Cycle", "/Cycle"],
+    ["Food", "/Food"],
+    ["Karma (0 to 9)", "/Karma (0 to 9)"],
+    ["Karma cap (0 to 9)", "/Karma cap (0 to 9)"],
+    ["Karma flower (0 or 1)", "/Karma flower (0 or 1)"],
+]

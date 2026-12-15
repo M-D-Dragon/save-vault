@@ -1,0 +1,35 @@
+name = "Slay the Spire character record"
+tab = "Record"
+accent = [200, 90, 60]
+markers = ["/TOTAL_FLOORS"]
+subtitle = '''STSDataVagabond (Ironclad), STSDataTheSilent, STSDataDefect or STSDataWatcher from the game's preferences folder (plain JSON; the numbers are stored as text). The highest Ascension unlocked, wins and losses, win streaks, floors climbed and play time. Built from the game's documented keys, not yet tried in the game. Close the game first.'''
+tiles = [
+    ["Highest Ascension unlocked", "/ASCENSION_LEVEL"],
+    ["Wins", "/WIN_COUNT"],
+    ["Losses", "/LOSE_COUNT"],
+    ["Best win streak", "/BEST_WIN_STREAK"],
+]
+
+[[sections]]
+title = "Ascension"
+rows = [
+    ["Highest Ascension unlocked", "/ASCENSION_LEVEL"],
+    ["Last Ascension played", "/LAST_ASCENSION_LEVEL"],
+]
+
+[[sections]]
+title = "Record"
+rows = [
+    ["Wins", "/WIN_COUNT"],
+    ["Losses", "/LOSE_COUNT"],
+    ["Win streak", "/WIN_STREAK"],
+    ["Best win streak", "/BEST_WIN_STREAK"],
+    ["Highest floor", "/HIGHEST_FLOOR"],
+    ["Floors climbed (total)", "/TOTAL_FLOORS"],
+    ["Enemies killed", "/ENEMY_KILL"],
+    ["Bosses killed", "/BOSS_KILL"],
+    ["Highest score", "/HIGHEST_SCORE"],
+    ["Best Daily Climb score", "/HIGHEST_DAILY"],
+    ["Fastest victory (seconds)", "/FAST_VICTORY"],
+    ["Play time (seconds)", "/PLAYTIME"],
+]

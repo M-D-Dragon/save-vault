@@ -1,0 +1,26 @@
+name = "Disgaea PC"
+tab = "Characters"
+accent = [200, 70, 100]
+kind = "Disgaea PC save"
+markers = ["/Characters"]
+subtitle = '''SAVE<n>.DAT from Documents\Disgaea PC. Each character's level, experience, current HP and SP, the eight stats as the character screen shows them (equipment included) and mana. The save is packed again with the game's own codes, so the file can change in size. Close the game first.'''
+
+[[tables]]
+title = "Characters"
+path = "/Characters"
+name = []
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["HP now", "/HP now"],
+    ["SP now", "/SP now"],
+    ["HP", "/HP"],
+    ["SP", "/SP"],
+    ["ATK", "/ATK"],
+    ["DEF", "/DEF"],
+    ["INT", "/INT"],
+    ["SPD", "/SPD"],
+    ["HIT", "/HIT"],
+    ["RES", "/RES"],
+    ["Mana", "/Mana"],
+]

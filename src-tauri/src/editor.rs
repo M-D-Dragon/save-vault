@@ -356,7 +356,13 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
                         || crate::decoders::common::png_find(&b, &[*b"gbAs"]).is_some()
                 })
                 .unwrap_or(false);
-        let known = EDITABLE_EXT.contains(&ext.as_str()) || is_wgs_blob || is_rdr2_save || is_png_save;
+        let catalog_hit = !NOT_SAVE_EXT.contains(&ext.as_str())
+            && use_engine::games::catalog_file_matches(&fname);
+        let known = EDITABLE_EXT.contains(&ext.as_str())
+            || is_wgs_blob
+            || is_rdr2_save
+            || is_png_save
+            || catalog_hit;
         let extensionless_binary = ext.is_empty()
             && !fname.starts_with('.')
             && !fname.eq_ignore_ascii_case("thumbs.db")
@@ -1068,11 +1074,94 @@ fn flatten_tree_doc_walk(
     }
 }
 
-fn flatten_tree_doc(doc: &use_engine::tree::TreeDoc) -> (Vec<Field>, bool) {
+fn spec_field_plan_for_value(kind_name: &str, view: &Value) -> Vec<(Field, String)> {
+    let Some(idx) = use_engine::simple::detect(kind_name, view) else {
+        return Vec::new();
+    };
+    let sv = use_engine::simple::extract_spec_view(idx, view);
     let mut out = Vec::new();
+    let mut used_paths: std::collections::HashSet<Vec<String>> = std::collections::HashSet::new();
+    for sec in sv.sections {
+        for f in sec.fields {
+            let Some(leaf) = view.pointer(&f.pointer) else {
+                continue;
+            };
+            let kind = match leaf {
+                Value::Number(_) => "number",
+                Value::String(_) => "string",
+                Value::Bool(_) => "boolean",
+                _ => "null",
+            };
+            let mut path = vec![sec.title.clone(), f.label.clone()];
+            if used_paths.contains(&path) {
+                let mut n = 2usize;
+                loop {
+                    let cand = vec![sec.title.clone(), format!("{} #{n}", f.label)];
+                    if !used_paths.contains(&cand) {
+                        path = cand;
+                        break;
+                    }
+                    n += 1;
+                }
+            }
+            used_paths.insert(path.clone());
+            out.push((
+                Field {
+                    path,
+                    kind: kind.into(),
+                    value: leaf.clone(),
+                },
+                f.pointer,
+            ));
+        }
+    }
+    out
+}
+
+fn spec_field_plan(doc: &use_engine::tree::TreeDoc) -> Vec<(Field, String)> {
+    spec_field_plan_for_value(&doc.kind_name, &doc.view)
+}
+
+fn merge_spec_and_raw_fields(
+    curated: Vec<(Field, String)>,
+    raw_fields: Vec<Field>,
+) -> (Vec<Field>, bool) {
+    let mut out = Vec::with_capacity(curated.len() + 64);
+    let mut covered_ptrs: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut used_paths: std::collections::HashSet<Vec<String>> = std::collections::HashSet::new();
     let mut truncated = false;
-    flatten_tree_doc_walk(&doc.view, "", &doc.editable, &mut Vec::new(), &mut out, &mut truncated);
+    for (f, ptr) in curated {
+        if out.len() >= MAX_FIELDS {
+            truncated = true;
+            break;
+        }
+        covered_ptrs.insert(ptr);
+        used_paths.insert(f.path.clone());
+        out.push(f);
+    }
+    if !truncated {
+        for f in raw_fields {
+            let ptr = path_to_pointer(&f.path);
+            if covered_ptrs.contains(&ptr) || used_paths.contains(&f.path) {
+                continue;
+            }
+            if out.len() >= MAX_FIELDS {
+                truncated = true;
+                break;
+            }
+            out.push(f);
+        }
+    }
     (out, truncated)
+}
+
+fn flatten_tree_doc(doc: &use_engine::tree::TreeDoc) -> (Vec<Field>, bool) {
+    let curated = spec_field_plan(doc);
+    let mut raw_fields = Vec::new();
+    let mut truncated = false;
+    flatten_tree_doc_walk(&doc.view, "", &doc.editable, &mut Vec::new(), &mut raw_fields, &mut truncated);
+    let (out, truncated2) = merge_spec_and_raw_fields(curated, raw_fields);
+    (out, truncated || truncated2)
 }
 
 fn path_to_pointer(path: &[String]) -> String {
@@ -1089,40 +1178,57 @@ fn path_to_pointer(path: &[String]) -> String {
     }
 }
 
+fn is_generic_tree_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "JSON"
+            | "XML"
+            | "SQLite database"
+            | "MessagePack"
+            | "Lua table"
+            | "RE Engine save"
+            | ".NET BinaryFormatter stream"
+    ) || kind.starts_with("Unreal Engine")
+        || kind.starts_with("Unreal save")
+        || kind.contains("memory card")
+}
+
 /// Indique si le résultat `use_engine` doit remplacer l'analyseur générique SaveVault.
 fn prefer_use_engine(dec: &use_engine::formats::Decoded, native: &Parsed) -> bool {
     match &dec.content {
         use_engine::formats::Content::Tree(doc) => {
             let kind = doc.kind_name.as_str();
+            let has_spec = use_engine::simple::detect(kind, &doc.view).is_some();
             if kind == "INI / config" {
                 return false;
             }
             if kind == "SQLite database" && matches!(native, Parsed::Sqlite) {
-                return false;
+                return has_spec;
             }
             if kind == "XML" && matches!(native, Parsed::Xml(_)) {
-                return doc.view.pointer("/Unlocks").is_some() || !doc.advanced.is_empty();
+                return has_spec || doc.view.pointer("/Unlocks").is_some() || !doc.advanced.is_empty();
             }
             if matches!(native, Parsed::MultiNrbf(_)) && kind == ".NET BinaryFormatter stream" {
-                return false;
+                return has_spec;
             }
             if matches!(native, Parsed::Gvas(..))
                 && (kind.starts_with("Unreal Engine save")
                     || kind.starts_with("Unreal save")
                     || kind.starts_with("Palworld"))
             {
-                return false;
+                return has_spec;
             }
             if matches!(native, Parsed::Json(_)) && dec.layers.is_empty() {
-                return false;
+                return has_spec;
             }
             if matches!(native, Parsed::Reg(_)) {
                 return false;
             }
             true
         }
-        use_engine::formats::Content::Json { .. } => {
-            !dec.layers.is_empty() && matches!(native, Parsed::Binary)
+        use_engine::formats::Content::Json { value, .. } => {
+            use_engine::simple::detect("JSON", value).is_some()
+                || (!dec.layers.is_empty() && matches!(native, Parsed::Binary))
         }
         use_engine::formats::Content::Text(_) | use_engine::formats::Content::Binary(_) => false,
     }
@@ -1141,9 +1247,22 @@ fn use_engine_to_save_doc(
     match &dec.content {
         use_engine::formats::Content::Tree(doc) => {
             let (fields, truncated) = flatten_tree_doc(doc);
-            let note = dec.hint.clone().or_else(|| doc.note.clone());
+            let spec_info = use_engine::simple::detect(&doc.kind_name, &doc.view)
+                .map(|idx| use_engine::simple::extract_spec_view(idx, &doc.view));
+            let display_name = if is_generic_tree_kind(&doc.kind_name) {
+                use_engine::simple::detect_game_name(&doc.kind_name, &doc.view)
+                    .unwrap_or(doc.kind_name.as_str())
+                    .to_string()
+            } else {
+                doc.kind_name.clone()
+            };
+            let note = dec
+                .hint
+                .clone()
+                .or_else(|| doc.note.clone())
+                .or_else(|| spec_info.map(|s| s.subtitle).filter(|s| !s.is_empty()));
             Some(SaveDocument {
-                format: format!("game:{}", doc.kind_name),
+                format: format!("game:{display_name}"),
                 layers,
                 fields,
                 truncated,
@@ -1155,12 +1274,30 @@ fn use_engine_to_save_doc(
             })
         }
         use_engine::formats::Content::Json { value, .. } => {
-            let mut fields = Vec::new();
-            let mut truncated = false;
-            flatten(value, &mut Vec::new(), &mut fields, &mut truncated);
-            let raw_text = serde_json::to_string_pretty(value).ok();
+            let curated = spec_field_plan_for_value("JSON", value);
+            let mut raw_fields = Vec::new();
+            let mut raw_truncated = false;
+            flatten(value, &mut Vec::new(), &mut raw_fields, &mut raw_truncated);
+            let (fields, merged_truncated) = merge_spec_and_raw_fields(curated, raw_fields);
+            let truncated = raw_truncated || merged_truncated;
+            let spec_info = use_engine::simple::detect("JSON", value)
+                .map(|idx| use_engine::simple::extract_spec_view(idx, value));
+            let detected_name = use_engine::simple::detect_game_name("JSON", value);
+            let format = match detected_name {
+                Some(name) => format!("game:{name}"),
+                None => "json".into(),
+            };
+            let raw_text = if detected_name.is_none() {
+                serde_json::to_string_pretty(value).ok()
+            } else {
+                None
+            };
+            let note = dec
+                .hint
+                .clone()
+                .or_else(|| spec_info.map(|s| s.subtitle).filter(|s| !s.is_empty()));
             Some(SaveDocument {
-                format: "json".into(),
+                format,
                 layers,
                 fields,
                 truncated,
@@ -1168,7 +1305,7 @@ fn use_engine_to_save_doc(
                 size_bytes: raw_len,
                 raw_text,
                 auto_decrypt: None,
-                note: dec.hint.clone(),
+                note,
             })
         }
         _ => None,
@@ -1510,13 +1647,59 @@ pub fn write_save_file(path: &str, changes: &[FieldChange], dest: Option<&str>) 
     if prefer_use_engine(&dec, &native_parsed) {
         match &mut dec.content {
             use_engine::formats::Content::Tree(doc) => {
+                let spec_map: HashMap<Vec<String>, String> = spec_field_plan(doc)
+                    .into_iter()
+                    .map(|(f, ptr)| (f.path, ptr))
+                    .collect();
+                let mut edited_ptrs = Vec::with_capacity(changes.len());
                 for ch in changes {
-                    let ptr = path_to_pointer(&ch.path);
+                    let ptr = spec_map
+                        .get(&ch.path)
+                        .cloned()
+                        .unwrap_or_else(|| path_to_pointer(&ch.path));
                     doc.set(&ptr, ch.value.clone()).map_err(AppError::Msg)?;
+                    edited_ptrs.push(ptr);
                 }
+                let kind_name = doc.kind_name.clone();
+                use_engine::simple::sync_mirrors(&kind_name, doc, &edited_ptrs);
             }
             use_engine::formats::Content::Json { value, .. } => {
-                apply_json(value, changes)?;
+                let spec_map: HashMap<Vec<String>, String> = spec_field_plan_for_value("JSON", value)
+                    .into_iter()
+                    .map(|(f, ptr)| (f.path, ptr))
+                    .collect();
+                if spec_map.is_empty() {
+                    apply_json(value, changes)?;
+                } else {
+                    let mut edited_ptrs = Vec::with_capacity(changes.len());
+                    for ch in changes {
+                        let ptr = spec_map
+                            .get(&ch.path)
+                            .cloned()
+                            .unwrap_or_else(|| path_to_pointer(&ch.path));
+                        if let Some(target) = value.pointer_mut(&ptr) {
+                            let label = ch.path.join(" › ");
+                            let new_value = match (&*target, &ch.value) {
+                                (Value::Number(old), Value::Number(new)) if !old.is_f64() && new.is_f64() => {
+                                    match new.as_f64() {
+                                        Some(f) if f.fract() == 0.0 && f.abs() < 9.0e15 => Value::from(f as i64),
+                                        _ => return msg(format!("« {label} » est un entier : une valeur décimale n'est pas acceptée.")),
+                                    }
+                                }
+                                (Value::Number(_), Value::Number(_))
+                                | (Value::String(_), Value::String(_))
+                                | (Value::Bool(_), Value::Bool(_)) => ch.value.clone(),
+                                (Value::Null, v) if !v.is_array() && !v.is_object() => v.clone(),
+                                _ => return msg(format!("Type de valeur incompatible pour « {label} ».")),
+                            };
+                            *target = new_value;
+                            edited_ptrs.push(ptr);
+                        } else {
+                            apply_json(value, std::slice::from_ref(ch))?;
+                        }
+                    }
+                    use_engine::simple::sync_mirrors_value("JSON", value, &edited_ptrs);
+                }
             }
             _ => return msg("Ce format ne supporte pas la modification par champs."),
         }
@@ -2378,6 +2561,55 @@ mod tests {
         assert_eq!(
             doc2.fields.iter().find(|f| f.path == ["Resources", "Wings of Freedom"]).unwrap().value,
             json!(500)
+        );
+    }
+
+    #[test]
+    fn use_engine_catalogue_et_spec_aot3_complet() {
+        assert_eq!(use_engine::games::GAMES.len(), 679);
+        assert!(use_engine::simple::all().len() >= 300);
+
+        let Some(sb) = Sandbox::new("aot3_spec") else { return };
+        let fp = sb.file(
+            "00000007.json",
+            br#"[{"9A4299A5": 5000, "F9F252DF": 120, "Items": {"Materials": {"0": 15}}}]"#,
+        );
+        let doc = read_save_file(&fp).unwrap();
+        assert_eq!(doc.format, "game:Attack on Titan 3");
+        assert_eq!(
+            doc.fields.iter().find(|f| f.path == ["Regiment", "Money"]).unwrap().value,
+            json!(5000)
+        );
+        assert_eq!(
+            doc.fields
+                .iter()
+                .find(|f| f.path == ["Materials", "Iron Bamboo (Fragment) (0)"])
+                .unwrap()
+                .value,
+            json!(15)
+        );
+
+        write_save_file(
+            &fp,
+            &[
+                change(&["Regiment", "Money"], json!(88888)),
+                change(&["Materials", "Iron Bamboo (Fragment) (0)"], json!(999)),
+            ],
+            None,
+        )
+        .unwrap();
+        let doc2 = read_save_file(&fp).unwrap();
+        assert_eq!(
+            doc2.fields.iter().find(|f| f.path == ["Regiment", "Money"]).unwrap().value,
+            json!(88888)
+        );
+        assert_eq!(
+            doc2.fields
+                .iter()
+                .find(|f| f.path == ["Materials", "Iron Bamboo (Fragment) (0)"])
+                .unwrap()
+                .value,
+            json!(999)
         );
     }
 }

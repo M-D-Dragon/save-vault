@@ -1,0 +1,23 @@
+name = "Hyperdimension Neptunia Re;Birth1"
+tab = "Party"
+accent = [150, 100, 220]
+kind = "Hyperdimension Neptunia Re;Birth1 save"
+markers = ["/Party/Credits"]
+subtitle = '''dataNNNN.sav from Documents\Neptunia ReBirth1, with the dataNNNN.savslot next to it. Credits, and each party member's level, experience, HP and SP. The MD5 kept in the .savslot file is written again for you. Close the game first.'''
+
+[[sections]]
+title = "Party"
+rows = [
+    ["Credits", "/Party/Credits"],
+]
+
+[[tables]]
+title = "Characters"
+path = "/Characters"
+name = []
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["HP", "/HP"],
+    ["SP", "/SP"],
+]

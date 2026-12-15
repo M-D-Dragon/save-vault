@@ -1,0 +1,57 @@
+name = "Castlevania: Aria of Sorrow"
+tab = "Soma"
+accent = [150, 40, 60]
+kind = "Castlevania: Aria of Sorrow save"
+markers = ["/Info/Slots in use"]
+subtitle = '''A GBA emulator's .sav save. Per used slot: the level, experience, gold, HP, MP and the four stats; the level and gold are also written to the slot's save preview.'''
+tiles = [
+    ["Slots in use", "/Info/Slots in use"],
+]
+
+[[sections]]
+title = "Slot 1"
+rows = [
+    ["Level", "/Slot 1/Level"],
+    ["Experience", "/Slot 1/Experience"],
+    ["Gold", "/Slot 1/Gold"],
+    ["HP", "/Slot 1/HP"],
+    ["Max HP", "/Slot 1/Max HP"],
+    ["MP", "/Slot 1/MP"],
+    ["Max MP", "/Slot 1/Max MP"],
+    ["Strength", "/Slot 1/Strength"],
+    ["Constitution", "/Slot 1/Constitution"],
+    ["Intelligence", "/Slot 1/Intelligence"],
+    ["Luck", "/Slot 1/Luck"],
+]
+
+[[sections]]
+title = "Slot 2"
+rows = [
+    ["Level", "/Slot 2/Level"],
+    ["Experience", "/Slot 2/Experience"],
+    ["Gold", "/Slot 2/Gold"],
+    ["HP", "/Slot 2/HP"],
+    ["Max HP", "/Slot 2/Max HP"],
+    ["MP", "/Slot 2/MP"],
+    ["Max MP", "/Slot 2/Max MP"],
+    ["Strength", "/Slot 2/Strength"],
+    ["Constitution", "/Slot 2/Constitution"],
+    ["Intelligence", "/Slot 2/Intelligence"],
+    ["Luck", "/Slot 2/Luck"],
+]
+
+[[sections]]
+title = "Slot 3"
+rows = [
+    ["Level", "/Slot 3/Level"],
+    ["Experience", "/Slot 3/Experience"],
+    ["Gold", "/Slot 3/Gold"],
+    ["HP", "/Slot 3/HP"],
+    ["Max HP", "/Slot 3/Max HP"],
+    ["MP", "/Slot 3/MP"],
+    ["Max MP", "/Slot 3/Max MP"],
+    ["Strength", "/Slot 3/Strength"],
+    ["Constitution", "/Slot 3/Constitution"],
+    ["Intelligence", "/Slot 3/Intelligence"],
+    ["Luck", "/Slot 3/Luck"],
+]

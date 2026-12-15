@@ -1,0 +1,77 @@
+name = "Kingdom Come: Deliverance II"
+tab = "Henry"
+accent = [170, 120, 60]
+kind = "Kingdom Come: Deliverance II save"
+markers = ["/Henry/Items carried"]
+subtitle = '''<name>.whs from Saved Games\kingdomcome2\saves\playline<n>. Henry's groschen and everything he carries, by name and in groups; the counts of ammunition, herbs, food and potions and crafting materials can be changed. The save is unpacked, changed and packed again, and its MD5 check is made again. Close the game first.'''
+tiles = [
+    ["Groschen", "/Henry/Groschen"],
+]
+
+[[sections]]
+title = "Henry"
+rows = [
+    ["Groschen", "/Henry/Groschen"],
+    ["Items carried", "/Henry/Items carried"],
+    ["Place", "/Save/Place"],
+]
+
+[[lists]]
+title = "Ammunition"
+path = "/Inventory/Ammunition"
+shape = "map"
+
+[[lists]]
+title = "Herbs"
+path = "/Inventory/Herbs"
+shape = "map"
+
+[[lists]]
+title = "Food and potions"
+path = "/Inventory/Food and potions"
+shape = "map"
+
+[[lists]]
+title = "Crafting materials"
+path = "/Inventory/Crafting materials"
+shape = "map"
+
+[[lists]]
+title = "Melee weapons"
+path = "/Inventory/Melee weapons"
+shape = "map"
+
+[[lists]]
+title = "Ranged weapons"
+path = "/Inventory/Ranged weapons"
+shape = "map"
+
+[[lists]]
+title = "Clothing and armour"
+path = "/Inventory/Clothing and armour"
+shape = "map"
+
+[[lists]]
+title = "Horse gear"
+path = "/Inventory/Horse gear"
+shape = "map"
+
+[[lists]]
+title = "Documents"
+path = "/Inventory/Documents"
+shape = "map"
+
+[[lists]]
+title = "Dice and badges"
+path = "/Inventory/Dice and badges"
+shape = "map"
+
+[[lists]]
+title = "Other items"
+path = "/Inventory/Other items"
+shape = "map"
+
+[[lists]]
+title = "Unknown items"
+path = "/Inventory/Unknown items"
+shape = "map"

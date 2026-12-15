@@ -1,0 +1,21 @@
+name = "Hitman: Blood Money"
+tab = "Agent"
+accent = [190, 40, 40]
+kind = "Hitman: Blood Money profile"
+markers = ["/Slots/Slot 1/Money"]
+subtitle = '''Profile.pro in the profile's folder in the game's install folder (Profiles\<name>). The money kept in each of the four save slots. Close the game first.'''
+tiles = [
+    ["Slot 1 money", "/Slots/Slot 1/Money"],
+    ["Slot 2 money", "/Slots/Slot 2/Money"],
+    ["Slot 3 money", "/Slots/Slot 3/Money"],
+    ["Slot 4 money", "/Slots/Slot 4/Money"],
+]
+
+[[sections]]
+title = "Save slots"
+rows = [
+    ["Slot 1 money", "/Slots/Slot 1/Money"],
+    ["Slot 2 money", "/Slots/Slot 2/Money"],
+    ["Slot 3 money", "/Slots/Slot 3/Money"],
+    ["Slot 4 money", "/Slots/Slot 4/Money"],
+]

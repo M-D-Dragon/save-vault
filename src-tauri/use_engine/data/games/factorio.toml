@@ -1,0 +1,20 @@
+name = "Factorio"
+tab = "Save"
+accent = [200, 130, 50]
+kind = "Factorio save"
+markers = ["/Save/Game version", "/Save/Base mod"]
+subtitle = '''<name>.zip from %APPDATA%\Factorio\saves (Factorio 2.x). Read only: the game version, the scenario and the mods the save was made with. Nothing in the save is changed.'''
+tiles = [
+    ["Game version", "/Save/Game version"],
+]
+
+[[sections]]
+title = "Save"
+rows = [
+    ["Game version", "/Save/Game version"],
+    ["Loaded from", "/Save/Loaded from"],
+    ["Scenario", "/Save/Scenario"],
+    ["Level", "/Save/Level"],
+    ["Base mod", "/Save/Base mod"],
+    ["Mods", "/Save/Mods"],
+]

@@ -1,0 +1,43 @@
+name = "Slay the Spire unlock progress"
+tab = "Unlocks"
+accent = [200, 90, 60]
+markers = ["/IRONCLADProgress"]
+subtitle = '''STSUnlockProgress from the game's preferences folder (plain JSON; the numbers are stored as text). Each character's unlock level and the progress and cost towards the next unlock. Built from the game's documented keys, not yet tried in the game. Close the game first.'''
+tiles = [
+    ["Ironclad unlock level", "/IRONCLADUnlockLevel"],
+    ["The Silent unlock level", "/THE_SILENTUnlockLevel"],
+    ["Defect unlock level", "/DEFECTUnlockLevel"],
+    ["Watcher unlock level", "/WATCHERUnlockLevel"],
+]
+
+[[sections]]
+title = "Ironclad"
+rows = [
+    ["Unlock level", "/IRONCLADUnlockLevel"],
+    ["Progress", "/IRONCLADProgress"],
+    ["Cost of the next unlock", "/IRONCLADCurrentCost"],
+]
+
+[[sections]]
+title = "The Silent"
+rows = [
+    ["Unlock level", "/THE_SILENTUnlockLevel"],
+    ["Progress", "/THE_SILENTProgress"],
+    ["Cost of the next unlock", "/THE_SILENTCurrentCost"],
+]
+
+[[sections]]
+title = "Defect"
+rows = [
+    ["Unlock level", "/DEFECTUnlockLevel"],
+    ["Progress", "/DEFECTProgress"],
+    ["Cost of the next unlock", "/DEFECTCurrentCost"],
+]
+
+[[sections]]
+title = "Watcher"
+rows = [
+    ["Unlock level", "/WATCHERUnlockLevel"],
+    ["Progress", "/WATCHERProgress"],
+    ["Cost of the next unlock", "/WATCHERCurrentCost"],
+]

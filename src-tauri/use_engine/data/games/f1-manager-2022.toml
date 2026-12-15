@@ -1,0 +1,18 @@
+name = "F1 Manager 2022"
+tab = "Team"
+accent = [220, 40, 40]
+kind = "F1 Manager save"
+markers = ["/Career/Money", "/Career/Team"]
+subtitle = '''*.sav in %LOCALAPPDATA%\F1Manager22\Saved\SaveGames. The manager, team and season, and your team's money. The save's packed database is opened, changed and packed again; its two backup copies are left as they are. Close the game first.'''
+tiles = [
+    ["Money", "/Career/Money"],
+]
+
+[[sections]]
+title = "Career"
+rows = [
+    ["Money", "/Career/Money"],
+    ["Team", "/Career/Team"],
+    ["Manager", "/Career/Manager"],
+    ["Season", "/Career/Season"],
+]

@@ -6,11 +6,13 @@
 pub mod apollo;
 pub mod fmt;
 pub mod formats;
+pub mod games;
 pub mod i18n;
 pub mod oodle;
 pub mod par;
 pub mod pickle;
 pub mod renpy_sign;
+pub mod simple;
 pub mod steamid;
 pub mod tree;
 pub mod xgp;
@@ -109,40 +111,16 @@ pub mod platform {
     }
 }
 
-pub mod games {
-    use std::path::{Path, PathBuf};
-
-    pub fn steam_libraries() -> Vec<PathBuf> {
-        let mut out = Vec::new();
-        for ud in crate::platform::steam_userdata_dirs() {
-            if let Some(steam) = ud.parent().map(Path::to_path_buf) {
-                if !out.contains(&steam) {
-                    out.push(steam.clone());
-                }
-                for vdf in [
-                    steam.join("steamapps").join("libraryfolders.vdf"),
-                    steam.join("config").join("libraryfolders.vdf"),
-                ] {
-                    if let Ok(text) = std::fs::read_to_string(vdf) {
-                        for line in text.lines() {
-                            let t = line.trim();
-                            if let Some(rest) = t.strip_prefix("\"path\"") {
-                                let p = rest.trim().trim_matches('"').replace("\\\\", "\\");
-                                let pb = PathBuf::from(p);
-                                if pb.is_dir() && !out.contains(&pb) {
-                                    out.push(pb);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        out
-    }
-}
-
 pub mod game_ui {
+    #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+    pub enum Game {
+        Simple(u16),
+    }
+
+    pub fn detect(kind: &str, root: &serde_json::Value) -> Option<Game> {
+        crate::simple::detect(kind, root).map(Game::Simple)
+    }
+
     pub fn words(key: &str) -> String {
         let mut out = String::new();
         let mut prev_lower = false;

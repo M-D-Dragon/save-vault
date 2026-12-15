@@ -1,0 +1,11 @@
+name = "The Legend of Heroes: Trails of Cold Steel IV"
+tab = "Bag"
+accent = [180, 60, 70]
+kind = "Trails of Cold Steel IV save"
+markers = ["/Items"]
+subtitle = '''saveNNN.dat from Saved Games\FALCOM\ed8_psv4 (autosave00.dat is the autosave). The count of every item already in the bag, by item number: the game's item names are not stored in the save. Close the game first.'''
+
+[[lists]]
+title = "Bag"
+path = "/Items"
+shape = "map"

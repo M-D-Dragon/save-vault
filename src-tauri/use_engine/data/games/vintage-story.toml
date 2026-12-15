@@ -1,0 +1,40 @@
+name = "Vintage Story"
+tab = "Player"
+accent = [150, 110, 60]
+kind = "Vintage Story world"
+markers = ["/Health/Health"]
+subtitle = '''<world>.vcdbs in %APPDATA%\VintagestoryData\Saves. The first player's health and food, and the size of every stack in the hotbar and the backpack with its bags (the game may trim a stack above its own limit). Close the game first.'''
+tiles = [
+    ["Health", "/Health/Health"],
+    ["Saturation", "/Hunger/Saturation"],
+]
+
+[[sections]]
+title = "Health"
+rows = [
+    ["Health", "/Health/Health"],
+    ["Max health", "/Health/Max health"],
+    ["Base max health", "/Health/Base max health"],
+]
+
+[[sections]]
+title = "Hunger"
+rows = [
+    ["Saturation", "/Hunger/Saturation"],
+    ["Max saturation", "/Hunger/Max saturation"],
+    ["Fruit", "/Hunger/Fruit"],
+    ["Vegetables", "/Hunger/Vegetables"],
+    ["Grain", "/Hunger/Grain"],
+    ["Protein", "/Hunger/Protein"],
+    ["Dairy", "/Hunger/Dairy"],
+]
+
+[[lists]]
+title = "Hotbar"
+path = "/Hotbar"
+shape = "map"
+
+[[lists]]
+title = "Backpack"
+path = "/Backpack"
+shape = "map"

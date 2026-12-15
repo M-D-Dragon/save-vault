@@ -1,0 +1,31 @@
+name = "Ni no Kuni: Wrath of the White Witch Remastered"
+tab = "Party"
+accent = [90, 170, 210]
+kind = "Ni no Kuni save"
+markers = ["/Save/Play time", "/Characters"]
+subtitle = '''savedata00 and its slots from Steam\userdata\<account>\798460\remote. Each character's and familiar's level, HP, MP and six stats. Turn Steam Cloud off for the game before editing, and close the game first.'''
+
+[[sections]]
+title = "Save"
+rows = [
+    ["Play time", "/Save/Play time"],
+    ["Location", "/Save/Location"],
+]
+
+[[tables]]
+title = "Characters"
+path = "/Characters"
+name = []
+cols = [
+    ["Level", "/Level"],
+    ["HP", "/HP"],
+    ["Max HP", "/Max HP"],
+    ["MP", "/MP"],
+    ["Max MP", "/Max MP"],
+    ["Physical attack", "/Physical attack"],
+    ["Physical defense", "/Physical defense"],
+    ["Trick", "/Trick"],
+    ["Toughness", "/Toughness"],
+    ["Speed", "/Speed"],
+    ["Skill", "/Skill"],
+]

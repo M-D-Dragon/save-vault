@@ -1,0 +1,85 @@
+name = "Mount & Blade: Warband"
+tab = "Character"
+accent = [170, 120, 60]
+kind = "Mount & Blade: Warband save"
+markers = ["/Player/Gold", "/Player/Skills", "/Companions"]
+subtitle = '''sg00.sav to sg08.sav from Documents\Mount&Blade Warband Savegames\<module>. Your gold, experience, unspent points, attributes, weapon proficiencies and skills, and the same for the heroes in your party (companions are named for the Native module). Every number is changed in place. Singleplayer saves only. Close the game first.'''
+tiles = [
+    ["Gold", "/Player/Gold"],
+    ["Level", "/Player/Level"],
+]
+
+[[sections]]
+title = "Character"
+rows = [
+    ["Gold", "/Player/Gold"],
+    ["Experience", "/Player/Experience"],
+    ["Level", "/Player/Level"],
+    ["Attribute points", "/Player/Attribute points"],
+    ["Skill points", "/Player/Skill points"],
+    ["Weapon points", "/Player/Weapon points"],
+]
+
+[[sections]]
+title = "Attributes"
+rows = [
+    ["Strength", "/Player/Strength"],
+    ["Agility", "/Player/Agility"],
+    ["Intelligence", "/Player/Intelligence"],
+    ["Charisma", "/Player/Charisma"],
+]
+
+[[sections]]
+title = "Weapon proficiencies"
+rows = [
+    ["One-handed weapons", "/Player/Weapon proficiencies/One-handed weapons"],
+    ["Two-handed weapons", "/Player/Weapon proficiencies/Two-handed weapons"],
+    ["Polearms", "/Player/Weapon proficiencies/Polearms"],
+    ["Archery", "/Player/Weapon proficiencies/Archery"],
+    ["Crossbows", "/Player/Weapon proficiencies/Crossbows"],
+    ["Throwing", "/Player/Weapon proficiencies/Throwing"],
+    ["Firearms", "/Player/Weapon proficiencies/Firearms"],
+]
+
+[[sections]]
+title = "Skills (0 to 10)"
+rows = [
+    ["Trade", "/Player/Skills/Trade"],
+    ["Leadership", "/Player/Skills/Leadership"],
+    ["Prisoner Management", "/Player/Skills/Prisoner Management"],
+    ["Persuasion", "/Player/Skills/Persuasion"],
+    ["Engineer", "/Player/Skills/Engineer"],
+    ["First Aid", "/Player/Skills/First Aid"],
+    ["Surgery", "/Player/Skills/Surgery"],
+    ["Wound Treatment", "/Player/Skills/Wound Treatment"],
+    ["Inventory Management", "/Player/Skills/Inventory Management"],
+    ["Spotting", "/Player/Skills/Spotting"],
+    ["Path-finding", "/Player/Skills/Path-finding"],
+    ["Tactics", "/Player/Skills/Tactics"],
+    ["Tracking", "/Player/Skills/Tracking"],
+    ["Trainer", "/Player/Skills/Trainer"],
+    ["Looting", "/Player/Skills/Looting"],
+    ["Horse Archery", "/Player/Skills/Horse Archery"],
+    ["Riding", "/Player/Skills/Riding"],
+    ["Athletics", "/Player/Skills/Athletics"],
+    ["Shield", "/Player/Skills/Shield"],
+    ["Weapon Master", "/Player/Skills/Weapon Master"],
+    ["Power Draw", "/Player/Skills/Power Draw"],
+    ["Power Throw", "/Player/Skills/Power Throw"],
+    ["Power Strike", "/Player/Skills/Power Strike"],
+    ["Ironflesh", "/Player/Skills/Ironflesh"],
+]
+
+[[tables]]
+title = "Companions"
+path = "/Companions"
+name = ["/Name"]
+cols = [
+    ["Experience", "/Experience"],
+    ["Attribute points", "/Attribute points"],
+    ["Skill points", "/Skill points"],
+    ["Strength", "/Strength"],
+    ["Agility", "/Agility"],
+    ["Intelligence", "/Intelligence"],
+    ["Charisma", "/Charisma"],
+]

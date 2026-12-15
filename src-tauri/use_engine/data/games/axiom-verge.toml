@@ -1,0 +1,19 @@
+name = "Axiom Verge"
+tab = "Trace"
+accent = [90, 190, 200]
+kind = "XML"
+markers = ["/THSaveData/mPlayerName", "/THSaveData/mNumDeaths"]
+subtitle = '''Save<n>.sav from Documents\SavedGames\AxiomVerge\Saves\Player1 (the Steam version encrypts it; that is undone and redone for you). Deaths, screens explored, red goo and bricks destroyed. Weapons, tools and health nodes stay in the Tree. Close the game first.'''
+tiles = [
+    ["Deaths", "/THSaveData/mNumDeaths"],
+    ["Screens explored", "/THSaveData/mScreenCount"],
+]
+
+[[sections]]
+title = "Run"
+rows = [
+    ["Deaths", "/THSaveData/mNumDeaths"],
+    ["Screens explored", "/THSaveData/mScreenCount"],
+    ["Red goo destroyed", "/THSaveData/mRedGooDestroyed"],
+    ["Bricks destroyed", "/THSaveData/mBricksDestroyed"],
+]

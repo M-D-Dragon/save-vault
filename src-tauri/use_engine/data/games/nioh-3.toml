@@ -1,0 +1,64 @@
+name = "Nioh 3"
+tab = "Samurai"
+accent = [170, 50, 60]
+kind = "Nioh 3 save"
+markers = ["/Character/Amrita", "/Attributes/Heart"]
+subtitle = '''SAVEDATA.BIN from Documents\KoeiTecmo\NIOH3\Savedata\<id>\SAVEDATA00. Amrita, gold, the seven attributes, and every item by name: the counts of consumables and materials you carry or keep in the storehouse can be changed (1 to 9,999); weapons, armour, soul cores and accessories are listed with their level. Edit offline only, and close the game first.'''
+tiles = [
+    ["Amrita", "/Character/Amrita"],
+    ["Gold", "/Character/Gold"],
+]
+
+[[sections]]
+title = "Samurai"
+rows = [
+    ["Amrita", "/Character/Amrita"],
+    ["Gold", "/Character/Gold"],
+]
+
+[[sections]]
+title = "Attributes"
+rows = [
+    ["Constitution", "/Attributes/Constitution"],
+    ["Heart", "/Attributes/Heart"],
+    ["Stamina", "/Attributes/Stamina"],
+    ["Strength", "/Attributes/Strength"],
+    ["Skill", "/Attributes/Skill"],
+    ["Intellect", "/Attributes/Intellect"],
+    ["Magic", "/Attributes/Magic"],
+]
+
+[[lists]]
+title = "Items"
+path = "/Items/Carried"
+shape = "map"
+
+[[lists]]
+title = "Storehouse"
+path = "/Items/Storehouse"
+shape = "map"
+
+[[lists]]
+title = "Weapons"
+path = "/Gear/Weapons"
+shape = "map"
+
+[[lists]]
+title = "Armour"
+path = "/Gear/Armour"
+shape = "map"
+
+[[lists]]
+title = "Soul cores"
+path = "/Gear/Soul cores"
+shape = "map"
+
+[[lists]]
+title = "Accessories"
+path = "/Gear/Accessories"
+shape = "map"
+
+[[lists]]
+title = "Other gear"
+path = "/Gear/Other gear"
+shape = "map"

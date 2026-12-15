@@ -1,0 +1,35 @@
+name = "Timberborn"
+tab = "Colony"
+accent = [200, 140, 60]
+markers = ["/Singletons/ScienceService/SciencePoints", "/GameVersion"]
+subtitle = '''<settlement>.timber from Documents\Timberborn\Saves\<settlement> (a zip; world.json is edited and the rest is kept). Science points and season lengths in days. Stockpiles, beavers and the map stay in the Tree. Keep the original: a save may not load after a game update. Close the game first.'''
+tiles = [
+    ["Science points", "/Singletons/ScienceService/SciencePoints"],
+]
+
+[[sections]]
+title = "Science"
+rows = [
+    ["Science points", "/Singletons/ScienceService/SciencePoints"],
+]
+
+[[sections]]
+title = "Temperate seasons (days)"
+rows = [
+    ["Minimum", "/Singletons/TemperateWeatherDurationService/MinTemperateWeatherDuration"],
+    ["Maximum", "/Singletons/TemperateWeatherDurationService/MaxTemperateWeatherDuration"],
+]
+
+[[sections]]
+title = "Droughts (days)"
+rows = [
+    ["Minimum", "/Singletons/DroughtWeather/MinDroughtDuration"],
+    ["Maximum", "/Singletons/DroughtWeather/MaxDroughtDuration"],
+]
+
+[[sections]]
+title = "Badtides (days)"
+rows = [
+    ["Minimum", "/Singletons/BadtideWeather/MinBadtideWeatherDuration"],
+    ["Maximum", "/Singletons/BadtideWeather/MaxBadtideWeatherDuration"],
+]

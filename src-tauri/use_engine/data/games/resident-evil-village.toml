@@ -1,0 +1,29 @@
+name = "Resident Evil Village"
+tab = "Ethan"
+accent = [140, 60, 90]
+kind = "RE Engine save"
+markers = ["/#7c416083/SaveList/=74 FD C7 2D BD F7 02 03 15 74 94 9C E9 E5 2C 4A/money", "/#7c416083/SaveList/=74 FD C7 2D BD F7 02 03 15 74 94 9C E9 E5 2C 4A/datas"]
+subtitle = '''data000.bin (the autosave) and dataNNNSlot.bin in Steam\userdata\<account>\1196590\remote\win64_save (CP and clears are in data00-1.bin, which opens on its own screen). The save's own key opens it and its checksum is made again on save; it stays tied to the account that made it. Lei, rank points, records and the stack sizes in the inventory, by the game's item codes. Checked on public saves, not yet tried in the game. Close the game and turn Steam Cloud off for it first.'''
+tiles = [
+    ["Lei", "/#7c416083/SaveList/=74 FD C7 2D BD F7 02 03 15 74 94 9C E9 E5 2C 4A/money"],
+    ["Rank points", "/#7c416083/SaveList/=BD FC E7 3A 2E AE 50 0F 25 52 14 AC 80 CE 1F 02/rankPoint"],
+]
+
+[[sections]]
+title = "Progress"
+rows = [
+    ["Lei", "/#7c416083/SaveList/=74 FD C7 2D BD F7 02 03 15 74 94 9C E9 E5 2C 4A/money"],
+    ["Rank points", "/#7c416083/SaveList/=BD FC E7 3A 2E AE 50 0F 25 52 14 AC 80 CE 1F 02/rankPoint"],
+    ["Health", "/#7c416083/SaveList/=3F FD C7 72 D5 28 41 09 0D 34 F3 40 9A D2 21 60/SaveHealth"],
+    ["Deaths", "/#7c416083/SaveList/=9D 46 5F 87 41 AC 2F 05 08 1C 9F 44 AA CB E0 CE/PlayUnit/CountOfDead"],
+    ["Lei spent", "/#7c416083/SaveList/=9D 46 5F 87 41 AC 2F 05 08 1C 9F 44 AA CB E0 CE/PlayUnit/UsedMoney"],
+    ["Items crafted", "/#7c416083/SaveList/=9D 46 5F 87 41 AC 2F 05 08 1C 9F 44 AA CB E0 CE/PlayUnit/CountOfCompound"],
+]
+
+[[tables]]
+title = "Inventory"
+path = "/#7c416083/SaveList/=74 FD C7 2D BD F7 02 03 15 74 94 9C E9 E5 2C 4A/datas"
+name = ["/work/ItemID"]
+cols = [
+    ["Count", "/work/StackSize"],
+]

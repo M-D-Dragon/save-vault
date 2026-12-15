@@ -1,8 +1,8 @@
 import * as api from "./api";
 
-export const APP_VERSION = "0.1.3";
+export const APP_VERSION = "0.2.1";
 const LAST_CHECK_KEY = "savevault.last_update_check";
-const REPO = "MohamedDaboub/save-vault";
+const REPO = "M-D-Dragon/save-vault";
 
 export interface RunningReleaseInfo {
   version: string;

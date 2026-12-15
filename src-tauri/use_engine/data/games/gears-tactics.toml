@@ -1,0 +1,21 @@
+name = "Gears Tactics"
+tab = "Squad"
+accent = [210, 60, 50]
+kind = "Gears Tactics save"
+markers = ["/Soldiers/0/Health", "/Soldiers/0/Strength"]
+subtitle = '''geargamesavegame_slot_<n> from %LOCALAPPDATA%\GearGame\Saved\SaveGames. Each soldier's health, accuracy (a multiplier: 0.6 is 60%), strength, movement and ability points, and the roster size. Names, skills and gear stay in the Tree. Close the game first.'''
+tiles = [
+    ["Roster size", "/Campaign/SoldierRosterSize"],
+]
+
+[[tables]]
+title = "Soldiers"
+path = "/Soldiers"
+name = ["/Name"]
+cols = [
+    ["Health", "/Health"],
+    ["Accuracy", "/Accuracy"],
+    ["Strength", "/Strength"],
+    ["Movement", "/MovementPoints"],
+    ["Ability points", "/CurrentAbilityPoints"],
+]

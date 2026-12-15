@@ -1,0 +1,93 @@
+name = "Paper Mario: The Thousand-Year Door"
+tab = "Mario"
+accent = [200, 60, 60]
+kind = "Paper Mario: The Thousand-Year Door save"
+markers = ["/Info/Slots in use"]
+subtitle = '''A GameCube .gci save (139,328 bytes). Per used slot: the coins, Shine Sprites, Star Pieces, Mario's level, Star Points, HP, FP, BP and Star Power.'''
+tiles = [
+    ["Slots in use", "/Info/Slots in use"],
+]
+
+[[sections]]
+title = "Slot 1"
+rows = [
+    ["Name", "/Slot 1/Name"],
+    ["Coins", "/Slot 1/Mario/Coins"],
+    ["Shine Sprites", "/Slot 1/Mario/Shine Sprites"],
+    ["Star Pieces", "/Slot 1/Mario/Star Pieces"],
+    ["Level", "/Slot 1/Mario/Level"],
+    ["Star Points", "/Slot 1/Mario/Star Points"],
+    ["HP", "/Slot 1/Mario/HP"],
+    ["Max HP", "/Slot 1/Mario/Max HP"],
+    ["FP", "/Slot 1/Mario/FP"],
+    ["Max FP", "/Slot 1/Mario/Max FP"],
+    ["BP", "/Slot 1/Mario/BP"],
+    ["Max BP", "/Slot 1/Mario/Max BP"],
+    ["Base HP", "/Slot 1/Mario/Base HP"],
+    ["Base FP", "/Slot 1/Mario/Base FP"],
+    ["Star Power", "/Slot 1/Mario/Star Power"],
+    ["Star Power (max)", "/Slot 1/Mario/Star Power (max)"],
+]
+
+[[sections]]
+title = "Slot 2"
+rows = [
+    ["Name", "/Slot 2/Name"],
+    ["Coins", "/Slot 2/Mario/Coins"],
+    ["Shine Sprites", "/Slot 2/Mario/Shine Sprites"],
+    ["Star Pieces", "/Slot 2/Mario/Star Pieces"],
+    ["Level", "/Slot 2/Mario/Level"],
+    ["Star Points", "/Slot 2/Mario/Star Points"],
+    ["HP", "/Slot 2/Mario/HP"],
+    ["Max HP", "/Slot 2/Mario/Max HP"],
+    ["FP", "/Slot 2/Mario/FP"],
+    ["Max FP", "/Slot 2/Mario/Max FP"],
+    ["BP", "/Slot 2/Mario/BP"],
+    ["Max BP", "/Slot 2/Mario/Max BP"],
+    ["Base HP", "/Slot 2/Mario/Base HP"],
+    ["Base FP", "/Slot 2/Mario/Base FP"],
+    ["Star Power", "/Slot 2/Mario/Star Power"],
+    ["Star Power (max)", "/Slot 2/Mario/Star Power (max)"],
+]
+
+[[sections]]
+title = "Slot 3"
+rows = [
+    ["Name", "/Slot 3/Name"],
+    ["Coins", "/Slot 3/Mario/Coins"],
+    ["Shine Sprites", "/Slot 3/Mario/Shine Sprites"],
+    ["Star Pieces", "/Slot 3/Mario/Star Pieces"],
+    ["Level", "/Slot 3/Mario/Level"],
+    ["Star Points", "/Slot 3/Mario/Star Points"],
+    ["HP", "/Slot 3/Mario/HP"],
+    ["Max HP", "/Slot 3/Mario/Max HP"],
+    ["FP", "/Slot 3/Mario/FP"],
+    ["Max FP", "/Slot 3/Mario/Max FP"],
+    ["BP", "/Slot 3/Mario/BP"],
+    ["Max BP", "/Slot 3/Mario/Max BP"],
+    ["Base HP", "/Slot 3/Mario/Base HP"],
+    ["Base FP", "/Slot 3/Mario/Base FP"],
+    ["Star Power", "/Slot 3/Mario/Star Power"],
+    ["Star Power (max)", "/Slot 3/Mario/Star Power (max)"],
+]
+
+[[sections]]
+title = "Slot 4"
+rows = [
+    ["Name", "/Slot 4/Name"],
+    ["Coins", "/Slot 4/Mario/Coins"],
+    ["Shine Sprites", "/Slot 4/Mario/Shine Sprites"],
+    ["Star Pieces", "/Slot 4/Mario/Star Pieces"],
+    ["Level", "/Slot 4/Mario/Level"],
+    ["Star Points", "/Slot 4/Mario/Star Points"],
+    ["HP", "/Slot 4/Mario/HP"],
+    ["Max HP", "/Slot 4/Mario/Max HP"],
+    ["FP", "/Slot 4/Mario/FP"],
+    ["Max FP", "/Slot 4/Mario/Max FP"],
+    ["BP", "/Slot 4/Mario/BP"],
+    ["Max BP", "/Slot 4/Mario/Max BP"],
+    ["Base HP", "/Slot 4/Mario/Base HP"],
+    ["Base FP", "/Slot 4/Mario/Base FP"],
+    ["Star Power", "/Slot 4/Mario/Star Power"],
+    ["Star Power (max)", "/Slot 4/Mario/Star Power (max)"],
+]

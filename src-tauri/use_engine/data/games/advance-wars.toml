@@ -1,0 +1,45 @@
+name = "Advance Wars"
+tab = "Save"
+accent = [200, 90, 40]
+kind = "Advance Wars save"
+markers = ["/Save/Coins", "/COs"]
+subtitle = '''A GBA emulator's .sav save. The newest save's coins and points, the unlocked COs and the unlocked groups of battle maps.'''
+tiles = [
+    ["Coins", "/Save/Coins"],
+    ["Points", "/Save/Points"],
+]
+
+[[sections]]
+title = "Save"
+rows = [
+    ["Name", "/Save/Name"],
+    ["Coins", "/Save/Coins"],
+    ["Points", "/Save/Points"],
+]
+
+[[sections]]
+title = "COs"
+rows = [
+    ["Nell", "/COs/Nell"],
+    ["Andy", "/COs/Andy"],
+    ["Max", "/COs/Max"],
+    ["Olaf", "/COs/Olaf"],
+    ["Sami", "/COs/Sami"],
+    ["Grit", "/COs/Grit"],
+    ["Kanbei", "/COs/Kanbei"],
+    ["Sonja", "/COs/Sonja"],
+    ["Eagle", "/COs/Eagle"],
+    ["Drake", "/COs/Drake"],
+    ["Sturm", "/COs/Sturm"],
+]
+
+[[sections]]
+title = "Battle maps"
+rows = [
+    ["Special maps", "/Battle maps/Special maps"],
+    ["Vs. maps", "/Battle maps/Vs. maps"],
+    ["Pre-deployed maps", "/Battle maps/Pre-deployed maps"],
+    ["3-player maps", "/Battle maps/3-player maps"],
+    ["4-player maps", "/Battle maps/4-player maps"],
+    ["War Room maps", "/Battle maps/War Room maps"],
+]

@@ -1,0 +1,21 @@
+name = "Earth Defense Force 5"
+tab = "Armor"
+accent = [200, 120, 40]
+kind = "Earth Defense Force 5 save"
+markers = ["/Armor/Ranger", "/Armor/Fencer"]
+subtitle = '''MAIN.GST (the saveslot00 folder) from Documents\My Games\EDF5\SAVE_DATA\<Steam id64>. The four armor totals. The save is decrypted and encrypted again and its checksum is written for you; the rest of the file is kept as it is. Close the game first.'''
+tiles = [
+    ["Ranger", "/Armor/Ranger"],
+    ["Wing Diver", "/Armor/Wing Diver"],
+    ["Air Raider", "/Armor/Air Raider"],
+    ["Fencer", "/Armor/Fencer"],
+]
+
+[[sections]]
+title = "Armor"
+rows = [
+    ["Ranger", "/Armor/Ranger"],
+    ["Wing Diver", "/Armor/Wing Diver"],
+    ["Air Raider", "/Armor/Air Raider"],
+    ["Fencer", "/Armor/Fencer"],
+]

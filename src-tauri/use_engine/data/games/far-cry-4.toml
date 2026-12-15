@@ -1,0 +1,17 @@
+name = "Far Cry 4"
+tab = "Ajay"
+accent = [200, 110, 50]
+kind = "Far Cry 4 save"
+markers = ["/Ajay/Money"]
+subtitle = '''Numbered .save files in the Ubisoft Connect save folder (420, 856 or 969). Ajay's money, changed in place; the completion is shown as the save list shows it.'''
+tiles = [
+    ["Money", "/Ajay/Money"],
+    ["Completion (%)", "/Ajay/Completion (%)"],
+]
+
+[[sections]]
+title = "Ajay"
+rows = [
+    ["Money", "/Ajay/Money"],
+    ["Completion (%)", "/Ajay/Completion (%)"],
+]

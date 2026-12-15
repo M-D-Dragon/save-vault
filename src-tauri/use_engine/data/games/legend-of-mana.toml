@@ -1,0 +1,16 @@
+name = "Legend of Mana"
+tab = "Party"
+accent = [110, 170, 90]
+kind = "Legend of Mana save"
+markers = ["/Party/Lucre"]
+subtitle = '''data_000_NNNN.bin from Documents\Legend of Mana\Steam\<Steam id> (the 2021 remaster). Your Lucre. The save's sum is written again for you. Turn Steam Cloud off for the game before editing, and close the game first.'''
+tiles = [
+    ["Lucre", "/Party/Lucre"],
+]
+
+[[sections]]
+title = "Party"
+rows = [
+    ["Lucre", "/Party/Lucre"],
+    ["Hero", "/Party/Hero"],
+]

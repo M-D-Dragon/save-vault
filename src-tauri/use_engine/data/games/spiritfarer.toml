@@ -1,0 +1,20 @@
+name = "Spiritfarer"
+tab = "Boat"
+accent = [236, 170, 90]
+kind = "Spiritfarer save"
+markers = ["/_currency", "/_playerName", "/_boatPosition"]
+subtitle = '''SF_SAVE_GAME<n>.sav from AppData\LocalLow\Thunder Lotus Games\Spiritfarer (SF_SAVE_GAME_BACKUP<n>.sav beside it is the game's own backup). Your Glims, name, play time and quests done. Items, spirits and the rest of the boat sit in the game's own item hashes and nested blocks, so they stay in the Tree, read only. Close the game first.'''
+tiles = [
+    ["Glims", "/_currency"],
+    ["Quests completed", "/_questsCompleted"],
+]
+
+[[sections]]
+title = "Player"
+rows = [
+    ["Name", "/_playerName"],
+    ["Glims", "/_currency"],
+    ["Quests completed", "/_questsCompleted"],
+    ["Play time (seconds)", "/_realPlayedTime"],
+    ["Distance travelled", "/_unitsTraveled"],
+]

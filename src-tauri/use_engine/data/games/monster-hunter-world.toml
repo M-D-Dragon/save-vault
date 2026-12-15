@@ -1,0 +1,127 @@
+name = "Monster Hunter: World"
+tab = "Hunters"
+accent = [200, 150, 70]
+kind = "Monster Hunter: World save"
+markers = ["/Hunters/0/Slot", "/Format"]
+subtitle = '''SAVEDATA1000 from Steam\userdata\<account>\582010\remote, from before Iceborne (decrypted, then encrypted and signed again on save); saves written since Iceborne are not supported yet. The zenny and research points of each hunter, and the stacks in the item, ammo, material and decoration boxes (1 to 9,999). Ranks, pouches, equipment and the rest stay in the Tree. Close the game first and let Steam Cloud finish syncing, or it may put its own copy back. Other players see your hunter online, so keep values the game could give.'''
+tiles = [
+    ["Zenny", "/Hunters/0/Zenny"],
+    ["Research points", "/Hunters/0/Research points"],
+]
+
+[[sections]]
+title = "Hunter 1"
+rows = [
+    ["Name", "/Hunters/0/Name"],
+    ["Hunter rank", "/Hunters/0/Hunter rank"],
+    ["Zenny", "/Hunters/0/Zenny"],
+    ["Research points", "/Hunters/0/Research points"],
+    ["HR points", "/Hunters/0/HR points"],
+    ["Play time (seconds)", "/Hunters/0/Play time (seconds)"],
+]
+
+[[sections]]
+title = "Hunter 2"
+rows = [
+    ["Name", "/Hunters/1/Name"],
+    ["Hunter rank", "/Hunters/1/Hunter rank"],
+    ["Zenny", "/Hunters/1/Zenny"],
+    ["Research points", "/Hunters/1/Research points"],
+    ["HR points", "/Hunters/1/HR points"],
+    ["Play time (seconds)", "/Hunters/1/Play time (seconds)"],
+]
+
+[[sections]]
+title = "Hunter 3"
+rows = [
+    ["Name", "/Hunters/2/Name"],
+    ["Hunter rank", "/Hunters/2/Hunter rank"],
+    ["Zenny", "/Hunters/2/Zenny"],
+    ["Research points", "/Hunters/2/Research points"],
+    ["HR points", "/Hunters/2/HR points"],
+    ["Play time (seconds)", "/Hunters/2/Play time (seconds)"],
+]
+
+[[lists]]
+title = "Item box (hunter 1)"
+path = "/Hunters/0/Item box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Ammo box (hunter 1)"
+path = "/Hunters/0/Ammo box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Material box (hunter 1)"
+path = "/Hunters/0/Material box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Decoration box (hunter 1)"
+path = "/Hunters/0/Decoration box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Item box (hunter 2)"
+path = "/Hunters/1/Item box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Ammo box (hunter 2)"
+path = "/Hunters/1/Ammo box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Material box (hunter 2)"
+path = "/Hunters/1/Material box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Decoration box (hunter 2)"
+path = "/Hunters/1/Decoration box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Item box (hunter 3)"
+path = "/Hunters/2/Item box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Ammo box (hunter 3)"
+path = "/Hunters/2/Ammo box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Material box (hunter 3)"
+path = "/Hunters/2/Material box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+
+[[lists]]
+title = "Decoration box (hunter 3)"
+path = "/Hunters/2/Decoration box"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]

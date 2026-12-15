@@ -1,0 +1,21 @@
+name = "Kingdom Come: Deliverance"
+tab = "Henry"
+accent = [150, 110, 60]
+kind = "Kingdom Come: Deliverance save"
+markers = ["/Skills"]
+subtitle = '''<name>.whs from Saved Games\kingdomcome\saves\playline<n>. Henry's skills as experience, with the level each gives (level 20 is 6,700 experience), and his stats as experience (shown only). The save is unpacked, changed and packed again, and its MD5 check is made again. Close the game first.'''
+
+[[lists]]
+title = "Skills"
+path = "/Skills"
+shape = "map"
+
+[[lists]]
+title = "Skill levels"
+path = "/Skill levels"
+shape = "map"
+
+[[lists]]
+title = "Stats"
+path = "/Stats"
+shape = "map"

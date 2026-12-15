@@ -1,0 +1,17 @@
+name = "Resident Evil Village (system data)"
+tab = "CP"
+accent = [140, 60, 90]
+kind = "RE Engine save"
+markers = ["/#e1d997cd/SystemSaveList/4/CP", "/#e1d997cd/SystemSaveList/2/CountOfGameClears"]
+subtitle = '''data00-1.bin in Steam\userdata\<account>\1196590\remote\win64_save: the CP for the Extra Content shop and the number of clears, shared by every slot. The save's own key opens it and its checksum is made again on save. Checked on public saves, not yet tried in the game. Close the game and turn Steam Cloud off for it first.'''
+tiles = [
+    ["CP", "/#e1d997cd/SystemSaveList/4/CP"],
+    ["Times cleared", "/#e1d997cd/SystemSaveList/2/CountOfGameClears"],
+]
+
+[[sections]]
+title = "Progress"
+rows = [
+    ["CP", "/#e1d997cd/SystemSaveList/4/CP"],
+    ["Times cleared", "/#e1d997cd/SystemSaveList/2/CountOfGameClears"],
+]

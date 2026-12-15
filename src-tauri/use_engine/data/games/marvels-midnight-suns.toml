@@ -1,0 +1,41 @@
+name = "Marvel's Midnight Suns"
+tab = "Abbey"
+accent = [200, 70, 140]
+kind = "Marvel's Midnight Suns save"
+markers = ["/Resources", "/Reagents"]
+subtitle = '''ManualSave_<n>__<name>.sav and the auto saves from Documents\My Games\Marvel's Midnight Suns\Saved_Steam_<Steam id>\SaveGames (UserProfile.sav and NGPDataSaveSlot.sav are separate). Gloss, credits, the three essences, intel and the count of every reagent you have. Both compressed layers and the save's two checksums are made again when you save. Hero levels, friendship and cards are not edited. Close the game first.'''
+tiles = [
+    ["Gloss", "/Resources/Gloss"],
+    ["Credits", "/Resources/Credits"],
+]
+
+[[sections]]
+title = "Resources"
+rows = [
+    ["Gloss", "/Resources/Gloss"],
+    ["Credits", "/Resources/Credits"],
+    ["Attack essence", "/Resources/AttackEssence"],
+    ["Skill essence", "/Resources/SkillEssence"],
+    ["Heroic essence", "/Resources/HeroicEssence"],
+    ["Intel", "/Resources/Intel"],
+]
+
+[[lists]]
+title = "Reagents"
+path = "/Reagents"
+shape = "map"
+names = [
+    ["Reagent_Mushroom_BlackTrumpet", "Black Trumpet"],
+    ["Reagent_Mushroom_Chicken", "Chicken of the Woods"],
+    ["Reagent_Mushroom_DeathCap", "Death Cap"],
+    ["Reagent_Mushroom_DryadsSaddle", "Dryad's Saddle"],
+    ["Reagent_Mushroom_Oyster", "Oyster Mushroom"],
+    ["Reagent_Plant_CorpseFlower", "Corpse Flower"],
+    ["Reagent_Plant_DollEyes", "Doll's Eyes"],
+    ["Reagent_Plant_Everbloom", "Wundagore Everbloom"],
+    ["Reagent_Plant_MoonFlower", "Moonflower"],
+    ["Reagent_Plant_NightShade", "Nightshade"],
+    ["Reagent_Plant_SpiderLily", "Spider Lily"],
+    ["Reagent_Plant_WitchHazel", "Witch Hazel"],
+    ["Reagent_Plant_Wolfsbane", "Wolfsbane"],
+]

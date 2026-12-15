@@ -1,0 +1,25 @@
+name = "S.T.A.L.K.E.R."
+tab = "Stalker"
+accent = [150, 140, 70]
+kind = "S.T.A.L.K.E.R. save"
+markers = ["/Actor/Money", "/Actor/Game"]
+subtitle = '''<name>.sav (Shadow of Chernobyl, Clear Sky) or <name>.scop (Call of Pripyat) from the game's savedgames folder. Your money; the carried items are listed by their game names. The save is unpacked and packed again for you. Close the game first.'''
+tiles = [
+    ["Money", "/Actor/Money"],
+]
+
+[[sections]]
+title = "Stalker"
+rows = [
+    ["Game", "/Actor/Game"],
+    ["Name", "/Actor/Name"],
+    ["Money", "/Actor/Money"],
+    ["Health (%)", "/Actor/Health (%)"],
+    ["Rank", "/Actor/Rank"],
+    ["Reputation", "/Actor/Reputation"],
+]
+
+[[lists]]
+title = "Inventory"
+path = "/Inventory"
+shape = "map"

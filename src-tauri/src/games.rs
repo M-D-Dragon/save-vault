@@ -344,7 +344,10 @@ fn stats(path: &Path) -> Stats {
         }
         let fname = e.file_name().to_string_lossy().to_lowercase();
         let (stem, ext) = split_name(&fname);
-        if EDITABLE_EXT.contains(&ext) || (ext.is_empty() && crate::wgs::is_wgs_blob_name(&fname)) {
+        if EDITABLE_EXT.contains(&ext)
+            || (ext.is_empty() && crate::wgs::is_wgs_blob_name(&fname))
+            || (!NOT_SAVE_EXT.contains(&ext) && use_engine::games::catalog_file_matches(&fname))
+        {
             s.editable += 1;
         }
         if !s.has_useful_content {
@@ -1320,7 +1323,17 @@ struct Entry {
     engine: String,
 }
 
+#[allow(dead_code)]
 fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<DetectedGame> {
+    build_with_catalog(db, extra_paths, roots, false)
+}
+
+fn build_with_catalog(
+    db: &[KnownGame],
+    extra_paths: &[String],
+    roots: &[Root],
+    include_catalog: bool,
+) -> Vec<DetectedGame> {
     let mut entries: Vec<Entry> = Vec::new();
     let mut claimed: Vec<PathBuf> = Vec::new();
     let playnite_db = load_playnite_db();
@@ -1396,6 +1409,46 @@ fn build(db: &[KnownGame], extra_paths: &[String], roots: &[Root]) -> Vec<Detect
             launcher,
             engine,
         });
+    }
+
+    // 2b) Catalogue embarqué de 679 jeux (`use_engine::games`)
+    if include_catalog {
+        for m in use_engine::games::discover_catalog_saves() {
+            if !m.path.is_dir() || overlaps(&claimed, &m.path) {
+                continue;
+            }
+            let st = stats(&m.path);
+            if st.files == 0 || !st.has_useful_content {
+                continue;
+            }
+            claimed.push(m.path.clone());
+            let steam_app_id = m
+                .steam_app_id
+                .or_else(|| extract_steam_app_id(&m.path))
+                .or_else(|| find_known_steam_app_id(db, m.name));
+            let launcher = detect_launcher_full(
+                &m.path,
+                m.name,
+                steam_app_id,
+                playnite_db.as_deref(),
+                Some(&epic_cloud_folders),
+                Some(&steam_index),
+                Some(&epic_installed),
+            )
+            .to_string();
+            let engine = detect_engine(&m.path, &st.sample_files).to_string();
+            entries.push(Entry {
+                id_base: m.name.to_string(),
+                name: m.name.to_string(),
+                label: None,
+                path: m.path,
+                source: "known",
+                st,
+                steam_app_id,
+                launcher,
+                engine,
+            });
+        }
     }
 
     // 3) Heuristique
@@ -1613,7 +1666,7 @@ pub fn running_game_hints() -> Vec<String> {
 /// Scanne les emplacements standards + les dossiers ajoutés par l'utilisateur.
 pub fn scan(extra_paths: &[String]) -> Result<Vec<DetectedGame>> {
     let db = PARSED_KNOWN_DB.get_or_init(|| serde_json::from_str(KNOWN_DB).unwrap_or_default());
-    Ok(build(db, extra_paths, &default_roots()))
+    Ok(build_with_catalog(db, extra_paths, &default_roots(), true))
 }
 
 #[cfg(test)]

@@ -1,0 +1,32 @@
+name = "Journey to the Savage Planet"
+tab = "Stash"
+accent = [240, 150, 40]
+kind = "Unreal Engine save (TowersPlayerSaveGame)"
+markers = ["/SaveGameData/LootStashInventoryItems"]
+subtitle = 'PlayerSave_N.sav from %LOCALAPPDATA%\Towers\Saved\SaveGames\<id>. The resources in the stash and the items in the bag. Close the game first.'
+
+[[sections]]
+title = "Progress"
+rows = [
+    ["Completion (%)", "/SaveGameData/PlayerStats/TotalCompletion"],
+]
+
+[[lists]]
+title = "Stash"
+path = "/SaveGameData/LootStashInventoryItems"
+shape = "array"
+id_key = "LootId"
+qty_keys = ["AmountInInventory"]
+names = [
+    ["Base_Carbon", "Carbon"],
+    ["Base_Silicon", "Silicon"],
+    ["Base_Aluminium", "Aluminium"],
+    ["Rare_AlienAlloy", "Alien alloy"],
+]
+
+[[lists]]
+title = "Bag"
+path = "/SaveGameData/LootBagInventoryItems"
+shape = "array"
+id_key = "LootId"
+qty_keys = ["AmountInInventory"]

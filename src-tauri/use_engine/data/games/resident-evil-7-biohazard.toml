@@ -1,0 +1,40 @@
+name = "Resident Evil 7: Biohazard"
+tab = "Ethan"
+accent = [120, 110, 80]
+kind = "RE Engine save"
+markers = ["/#05114cb5/RestartCount", "/#05114cb5/InventorySaveDataDicList/Table"]
+subtitle = '''data000.bin (the autosave) and dataNNNslot.bin in Steam\userdata\<account>\418370\remote\win64_save. The save's own key opens it and its checksum is made again on save; it stays tied to the account that made it. Rank points, restarts and Ethan's health, and the counts of the items Ethan and Mia carry and of the item box, by the game's item names. Checked on public saves, not yet tried in the game. Close the game and turn Steam Cloud off for it first.'''
+tiles = [
+    ["Rank points", "/#05114cb5/RankPoint"],
+    ["Restarts", "/#05114cb5/RestartCount"],
+]
+
+[[sections]]
+title = "Progress"
+rows = [
+    ["Play time", "/#05114cb5/PlayTime"],
+    ["Rank points", "/#05114cb5/RankPoint"],
+    ["Restarts", "/#05114cb5/RestartCount"],
+    ["Health", "/#05114cb5/PlayerSaveDataDicList/Table/=0/Value/Health"],
+]
+
+[[lists]]
+title = "Inventory"
+path = "/#05114cb5/InventorySaveDataDicList/Table/=0/Value/Items"
+shape = "array"
+id_key = "ItemDataID"
+qty_keys = ["Num"]
+
+[[lists]]
+title = "Item box"
+path = "/#05114cb5/InventorySaveDataDicList/Table/=0/Value/ItemBoxItems"
+shape = "array"
+id_key = "ItemDataID"
+qty_keys = ["Num"]
+
+[[lists]]
+title = "Mia"
+path = "/#05114cb5/InventorySaveDataDicList/Table/=2/Value/Items"
+shape = "array"
+id_key = "ItemDataID"
+qty_keys = ["Num"]

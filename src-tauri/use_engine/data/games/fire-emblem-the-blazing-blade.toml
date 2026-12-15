@@ -1,0 +1,72 @@
+name = "Fire Emblem: The Blazing Blade"
+tab = "Army"
+accent = [60, 100, 190]
+kind = "Fire Emblem: The Blazing Blade save"
+markers = ["/Info/Slots in use"]
+subtitle = '''A GBA emulator's .sav save. Per used slot: the funds and each unit's level, experience, maximum HP and stats. A suspended chapter keeps its own copy of the units: restart the chapter to see the changes.'''
+tiles = [
+    ["Slots in use", "/Info/Slots in use"],
+]
+
+[[sections]]
+title = "Slot 1"
+rows = [
+    ["Funds", "/Slot 1/Funds"],
+]
+
+[[sections]]
+title = "Slot 2"
+rows = [
+    ["Funds", "/Slot 2/Funds"],
+]
+
+[[sections]]
+title = "Slot 3"
+rows = [
+    ["Funds", "/Slot 3/Funds"],
+]
+
+[[tables]]
+title = "Slot 1 units"
+path = "/Slot 1/Party"
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["Max HP", "/Max HP"],
+    ["Strength / Magic", "/Strength / Magic"],
+    ["Skill", "/Skill"],
+    ["Speed", "/Speed"],
+    ["Luck", "/Luck"],
+    ["Defense", "/Defense"],
+    ["Resistance", "/Resistance"],
+]
+
+[[tables]]
+title = "Slot 2 units"
+path = "/Slot 2/Party"
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["Max HP", "/Max HP"],
+    ["Strength / Magic", "/Strength / Magic"],
+    ["Skill", "/Skill"],
+    ["Speed", "/Speed"],
+    ["Luck", "/Luck"],
+    ["Defense", "/Defense"],
+    ["Resistance", "/Resistance"],
+]
+
+[[tables]]
+title = "Slot 3 units"
+path = "/Slot 3/Party"
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["Max HP", "/Max HP"],
+    ["Strength / Magic", "/Strength / Magic"],
+    ["Skill", "/Skill"],
+    ["Speed", "/Speed"],
+    ["Luck", "/Luck"],
+    ["Defense", "/Defense"],
+    ["Resistance", "/Resistance"],
+]

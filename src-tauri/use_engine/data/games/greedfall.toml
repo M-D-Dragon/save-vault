@@ -1,0 +1,114 @@
+name = "GreedFall"
+tab = "De Sardet"
+accent = [190, 150, 80]
+kind = "GreedFall save"
+markers = ["/Party/Gold", "/Player/Experience"]
+subtitle = '''Save files (.fsav) from Documents\GreedFall. Gold, experience, attribute levels and skill points of the hero and each companion, and the stack sizes of the party's and the hero's inventories. The file's two gzip blocks and header are rewritten when you save. Close the game first and keep the backup. Not yet tried in the game; changing experience may not give the points a level-up gives.'''
+tiles = [
+    ["Gold", "/Party/Gold"],
+    ["Experience", "/Player/Experience"],
+]
+
+[[sections]]
+title = "Party"
+rows = [
+    ["Gold", "/Party/Gold"],
+    ["Area", "/Party/Area"],
+    ["Play time", "/Party/Play time"],
+]
+
+[[sections]]
+title = "Hero"
+rows = [
+    ["Experience", "/Player/Experience"],
+    ["Strength", "/Player/Strength"],
+    ["Endurance", "/Player/Endurance"],
+    ["Agility", "/Player/Agility"],
+    ["Mind", "/Player/Mind"],
+    ["Intellect", "/Player/Intellect"],
+    ["Willpower", "/Player/Willpower"],
+    ["Skill points", "/Player/Skill points"],
+    ["Skill points spent", "/Player/Skill points spent"],
+]
+
+[[sections]]
+title = "Constantin"
+rows = [
+    ["Experience", "/Companions/Constantin/Experience"],
+    ["Strength", "/Companions/Constantin/Strength"],
+    ["Endurance", "/Companions/Constantin/Endurance"],
+    ["Agility", "/Companions/Constantin/Agility"],
+    ["Mind", "/Companions/Constantin/Mind"],
+    ["Intellect", "/Companions/Constantin/Intellect"],
+    ["Willpower", "/Companions/Constantin/Willpower"],
+]
+
+[[sections]]
+title = "Petrus"
+rows = [
+    ["Experience", "/Companions/Petrus/Experience"],
+    ["Strength", "/Companions/Petrus/Strength"],
+    ["Endurance", "/Companions/Petrus/Endurance"],
+    ["Agility", "/Companions/Petrus/Agility"],
+    ["Mind", "/Companions/Petrus/Mind"],
+    ["Intellect", "/Companions/Petrus/Intellect"],
+    ["Willpower", "/Companions/Petrus/Willpower"],
+]
+
+[[sections]]
+title = "Aphra"
+rows = [
+    ["Experience", "/Companions/Aphra/Experience"],
+    ["Strength", "/Companions/Aphra/Strength"],
+    ["Endurance", "/Companions/Aphra/Endurance"],
+    ["Agility", "/Companions/Aphra/Agility"],
+    ["Mind", "/Companions/Aphra/Mind"],
+    ["Intellect", "/Companions/Aphra/Intellect"],
+    ["Willpower", "/Companions/Aphra/Willpower"],
+]
+
+[[sections]]
+title = "Siora"
+rows = [
+    ["Experience", "/Companions/Siora/Experience"],
+    ["Strength", "/Companions/Siora/Strength"],
+    ["Endurance", "/Companions/Siora/Endurance"],
+    ["Agility", "/Companions/Siora/Agility"],
+    ["Mind", "/Companions/Siora/Mind"],
+    ["Intellect", "/Companions/Siora/Intellect"],
+    ["Willpower", "/Companions/Siora/Willpower"],
+]
+
+[[sections]]
+title = "Kurt"
+rows = [
+    ["Experience", "/Companions/Kurt/Experience"],
+    ["Strength", "/Companions/Kurt/Strength"],
+    ["Endurance", "/Companions/Kurt/Endurance"],
+    ["Agility", "/Companions/Kurt/Agility"],
+    ["Mind", "/Companions/Kurt/Mind"],
+    ["Intellect", "/Companions/Kurt/Intellect"],
+    ["Willpower", "/Companions/Kurt/Willpower"],
+]
+
+[[sections]]
+title = "Vasco"
+rows = [
+    ["Experience", "/Companions/Vasco/Experience"],
+    ["Strength", "/Companions/Vasco/Strength"],
+    ["Endurance", "/Companions/Vasco/Endurance"],
+    ["Agility", "/Companions/Vasco/Agility"],
+    ["Mind", "/Companions/Vasco/Mind"],
+    ["Intellect", "/Companions/Vasco/Intellect"],
+    ["Willpower", "/Companions/Vasco/Willpower"],
+]
+
+[[lists]]
+title = "Party inventory"
+path = "/Party inventory"
+shape = "map"
+
+[[lists]]
+title = "Inventory"
+path = "/Inventory"
+shape = "map"

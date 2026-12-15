@@ -1,0 +1,35 @@
+name = "Ghostrunner"
+tab = "Levels"
+accent = [60, 200, 220]
+kind = "Unreal Engine save (GhostrunnerSaveGameBase)"
+markers = ["/Levels/List", "/Skills/List", "/Swords/UnlockedList"]
+subtitle = '''Ghostrunner.sav from %LOCALAPPDATA%\Ghostrunner\Saved\SaveGames\<Steam id> (the settings and achievements files beside it are separate). The best deaths and times of each level and part, and which abilities are unlocked. The game has no currency. Upgrades, swords and collectibles stay in the Tree. Close the game first.'''
+
+[[tables]]
+title = "Levels"
+path = "/Levels/List"
+name = ["/ID"]
+cols = [
+    ["Least deaths", "/LeastDeaths"],
+    ["Best time", "/BestTime"],
+    ["Deaths this run", "/CurrDeaths"],
+    ["Time this run", "/CurrTime"],
+]
+
+[[tables]]
+title = "Parts"
+path = "/PartLevels/List"
+name = ["/Name"]
+cols = [
+    ["Deaths", "/Deaths"],
+    ["Time", "/Time"],
+]
+
+[[tables]]
+title = "Abilities"
+path = "/Skills/List"
+name = ["/Type"]
+cols = [
+    ["Unlocked", "/bIsUnlocked"],
+    ["Can select", "/bCanSelect"],
+]

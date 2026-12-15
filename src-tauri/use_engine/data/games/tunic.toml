@@ -1,0 +1,60 @@
+name = "TUNIC"
+tab = "Fox"
+accent = [230, 140, 50]
+kind = "TUNIC save"
+markers = ["/inventory quantity MoneySmall", "/playtime"]
+subtitle = '''A .tunic file from AppData\LocalLow\Andrew Shouldice\Secret Legend\SAVES. Your money and the stacks you carry, the health and magic lost since the last rest and the bloodstain. Every flag the game keeps (chests, doors, pages) stays in the Tree. Close the game first.'''
+tiles = [
+    ["Money", "/inventory quantity MoneySmall"],
+    ["Play time (seconds)", "/playtime"],
+]
+
+[[sections]]
+title = "Fox"
+rows = [
+    ["Money", "/inventory quantity MoneySmall"],
+    ["Money in the bloodstain", "/bloodstain quantity MoneySmall"],
+    ["Health lost", "/hp_lost"],
+    ["Magic lost", "/mp_lost"],
+    ["Play time (seconds)", "/playtime"],
+]
+
+[[sections]]
+title = "Consumables"
+rows = [
+    ["Health flasks", "/inventory quantity Flask"],
+    ["Flask containers", "/inventory quantity Flask Container"],
+    ["Flask shards", "/inventory quantity Flask Shard"],
+    ["Health berries", "/inventory quantity Berry_HP"],
+    ["Magic berries", "/inventory quantity Berry_MP"],
+    ["Antidotes", "/inventory quantity Antidote"],
+    ["Peppers", "/inventory quantity Pepper"],
+    ["Ivy", "/inventory quantity Ivy"],
+    ["Bait", "/inventory quantity Bait"],
+]
+
+[[sections]]
+title = "Bombs and keys"
+rows = [
+    ["Firecrackers", "/inventory quantity Firecracker"],
+    ["Firebombs", "/inventory quantity Firebomb"],
+    ["Ice bombs", "/inventory quantity Ice Bomb"],
+    ["Keys", "/inventory quantity Key"],
+    ["House keys", "/inventory quantity Key (House)"],
+    ["Red vault keys", "/inventory quantity Vault Key (Red)"],
+    ["Red hexagons", "/inventory quantity Hexagon Red"],
+    ["Green hexagons", "/inventory quantity Hexagon Green"],
+    ["Blue hexagons", "/inventory quantity Hexagon Blue"],
+    ["Coins", "/inventory quantity Trinket Coin"],
+]
+
+[[sections]]
+title = "Offerings"
+rows = [
+    ["Potion efficiency (Ash)", "/inventory quantity Upgrade Offering - PotionEfficiency Swig - Ash"],
+    ["Health (Flower)", "/inventory quantity Upgrade Offering - Health HP - Flower"],
+    ["Attack (Tooth)", "/inventory quantity Upgrade Offering - Attack - Tooth"],
+    ["Defence (Effigy)", "/inventory quantity Upgrade Offering - DamageResist - Effigy"],
+    ["Stamina (Feather)", "/inventory quantity Upgrade Offering - Stamina SP - Feather"],
+    ["Magic (Mushroom)", "/inventory quantity Upgrade Offering - Magic MP - Mushroom"],
+]

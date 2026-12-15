@@ -1,0 +1,17 @@
+name = "Devil May Cry 5"
+tab = "Orbs"
+accent = [180, 30, 40]
+kind = "RE Engine save"
+markers = ["/#05114cb5/RedOrbCount", "/#05114cb5/GoldOrbCount"]
+subtitle = '''data000.bin in Steam\userdata\<account>\601150\remote\win64_save. The save's own key opens it and its checksum is made again on save; it stays tied to the account that made it. Red and gold orbs. The game has online features (orbs sold in its store, Bloody Palace rankings): edit offline and keep edited saves away from them. Checked on a public save, not yet tried in the game. Close the game and turn Steam Cloud off for it first.'''
+tiles = [
+    ["Red orbs", "/#05114cb5/RedOrbCount"],
+    ["Gold orbs", "/#05114cb5/GoldOrbCount"],
+]
+
+[[sections]]
+title = "Orbs"
+rows = [
+    ["Red orbs", "/#05114cb5/RedOrbCount"],
+    ["Gold orbs", "/#05114cb5/GoldOrbCount"],
+]

@@ -1,0 +1,53 @@
+name = "Kingdom Hearts: Chain of Memories"
+tab = "Riku / Sora"
+accent = [70, 110, 190]
+kind = "Kingdom Hearts: Chain of Memories save"
+markers = ["/Info/Slots in use"]
+subtitle = '''A GBA emulator's .sav save (Kingdom Hearts: Chain of Memories). Per used slot: the level, experience, HP, and Sora's CP and Moogle Points or Riku's Attack and Dark Points; the level is also written to the save preview.'''
+tiles = [
+    ["Slots in use", "/Info/Slots in use"],
+]
+
+[[sections]]
+title = "Riku 1"
+rows = [
+    ["Level", "/Riku 1/Level"],
+    ["Experience", "/Riku 1/Experience"],
+    ["HP", "/Riku 1/HP"],
+    ["Max HP", "/Riku 1/Max HP"],
+    ["Attack Points", "/Riku 1/Attack Points"],
+    ["Dark Points", "/Riku 1/Dark Points"],
+]
+
+[[sections]]
+title = "Riku 2"
+rows = [
+    ["Level", "/Riku 2/Level"],
+    ["Experience", "/Riku 2/Experience"],
+    ["HP", "/Riku 2/HP"],
+    ["Max HP", "/Riku 2/Max HP"],
+    ["Attack Points", "/Riku 2/Attack Points"],
+    ["Dark Points", "/Riku 2/Dark Points"],
+]
+
+[[sections]]
+title = "Sora 1"
+rows = [
+    ["Level", "/Sora 1/Level"],
+    ["Experience", "/Sora 1/Experience"],
+    ["HP", "/Sora 1/HP"],
+    ["Max HP", "/Sora 1/Max HP"],
+    ["Max CP", "/Sora 1/Max CP"],
+    ["Moogle Points", "/Sora 1/Moogle Points"],
+]
+
+[[sections]]
+title = "Sora 2"
+rows = [
+    ["Level", "/Sora 2/Level"],
+    ["Experience", "/Sora 2/Experience"],
+    ["HP", "/Sora 2/HP"],
+    ["Max HP", "/Sora 2/Max HP"],
+    ["Max CP", "/Sora 2/Max CP"],
+    ["Moogle Points", "/Sora 2/Moogle Points"],
+]

@@ -1,0 +1,20 @@
+name = "Bayonetta"
+tab = "Bayonetta"
+accent = [150, 60, 170]
+kind = "Bayonetta save"
+markers = ["/Bayonetta/Halos", "/Items"]
+subtitle = '''data00 (and the other data files) from Steam\userdata\<account>\460790\remote. Your halos and how many of each item you carry (up to 99). The save's check word is written again for you. Turn Steam Cloud off for the game before editing, and close the game first.'''
+tiles = [
+    ["Halos", "/Bayonetta/Halos"],
+]
+
+[[sections]]
+title = "Bayonetta"
+rows = [
+    ["Halos", "/Bayonetta/Halos"],
+]
+
+[[lists]]
+title = "Items"
+path = "/Items"
+shape = "map"

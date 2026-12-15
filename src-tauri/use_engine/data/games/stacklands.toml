@@ -1,0 +1,39 @@
+name = "Stacklands"
+tab = "Run"
+accent = [90, 170, 90]
+markers = ["/LastPlayedRound/CurrentMonth", "/FoundCardIds"]
+subtitle = '''save_0.sav from AppData\LocalLow\sokpop\Stacklands. The current run's moon, quests and difficulty options, and the run counters. The cards on the board (a coin is one gold card), the found cards and the achievements stay in the Tree. Close the game first.'''
+tiles = [
+    ["Moon", "/LastPlayedRound/CurrentMonth"],
+    ["Quests completed", "/LastPlayedRound/QuestsCompleted"],
+    ["New cards found", "/LastPlayedRound/NewCardsFound"],
+]
+
+[[sections]]
+title = "Run"
+rows = [
+    ["Moon", "/LastPlayedRound/CurrentMonth"],
+    ["Seconds into the moon", "/LastPlayedRound/MonthTimer"],
+    ["Quests completed", "/LastPlayedRound/QuestsCompleted"],
+    ["New cards found", "/LastPlayedRound/NewCardsFound"],
+]
+
+[[sections]]
+title = "Options"
+rows = [
+    ["Moon length", "/LastPlayedRound/RunOptions/MoonLength"],
+    ["Peaceful mode", "/LastPlayedRound/RunOptions/IsPeacefulMode"],
+]
+
+[[sections]]
+title = "Counters"
+rows = [
+    ["Crabs killed", "/LastPlayedRound/RunVariables/CrabsKilled"],
+    ["Pirate boats bribed", "/LastPlayedRound/RunVariables/PirateBoatsBribed"],
+    ["Pirate boats spawned", "/LastPlayedRound/RunVariables/PirateBoatsSpawned"],
+    ["Strange portal spawns", "/LastPlayedRound/RunVariables/StrangePortalSpawns"],
+    ["Forest wave", "/LastPlayedRound/RunVariables/ForestWave"],
+    ["Island months", "/LastPlayedRound/RunVariables/IslandMonths"],
+    ["Visited the island", "/LastPlayedRound/RunVariables/VisitedIsland"],
+    ["Visited the forest", "/LastPlayedRound/RunVariables/VisitedForest"],
+]

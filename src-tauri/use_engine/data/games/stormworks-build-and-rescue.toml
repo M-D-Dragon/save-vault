@@ -1,0 +1,55 @@
+name = "Stormworks: Build and Rescue"
+tab = "Career"
+accent = [60, 140, 200]
+kind = "XML"
+markers = ["/scene/game_data/@currency", "/scene/game_data/difficulty_settings/@starting_currency"]
+subtitle = '''scene.xml from %APPDATA%\Stormworks\saves\<save name>. Your money, the mission counts, the date and time, and the difficulty and game mode switches. Vehicles, unlocked components and missions stay in the Tree (the file can be large). Close the game first.'''
+tiles = [
+    ["Money", "/scene/game_data/@currency"],
+    ["Missions completed", "/scene/game_data/@total_missions_completed"],
+    ["Year", "/scene/game_data/@year"],
+]
+
+[[sections]]
+title = "Career"
+rows = [
+    ["Money", "/scene/game_data/@currency"],
+    ["Missions completed", "/scene/game_data/@total_missions_completed"],
+    ["Missions failed", "/scene/game_data/@total_missions_failed"],
+    ["Loot found", "/scene/game_data/@total_loot_found"],
+]
+
+[[sections]]
+title = "Date and time"
+rows = [
+    ["Year", "/scene/game_data/@year"],
+    ["Month", "/scene/game_data/@month"],
+    ["Day", "/scene/game_data/@day"],
+    ["Hour", "/scene/game_data/@hour"],
+    ["Minute", "/scene/game_data/@minute"],
+]
+
+[[sections]]
+title = "Difficulty"
+rows = [
+    ["Starting money", "/scene/game_data/difficulty_settings/@starting_currency"],
+    ["First person", "/scene/game_data/difficulty_settings/@first_person"],
+    ["First person in vehicles", "/scene/game_data/difficulty_settings/@first_person_vehicle"],
+    ["Advanced vehicles", "/scene/game_data/difficulty_settings/@advanced_vehicles"],
+    ["Vehicle damage", "/scene/game_data/difficulty_settings/@vehicle_damage"],
+    ["Player damage", "/scene/game_data/difficulty_settings/@player_damage"],
+    ["NPC damage", "/scene/game_data/difficulty_settings/@npc_damage"],
+    ["Sharks", "/scene/game_data/difficulty_settings/@sharks"],
+    ["Fast travel", "/scene/game_data/difficulty_settings/@fast_travel"],
+    ["Teleport vehicle", "/scene/game_data/difficulty_settings/@teleport_vehicle"],
+    ["Limited fuel", "/scene/game_data/difficulty_settings/@limited_fuel"],
+]
+
+[[sections]]
+title = "Game mode"
+rows = [
+    ["Unlock all components", "/scene/game_data/game_mode_settings/@unlock_all_components"],
+    ["Infinite stock", "/scene/game_data/game_mode_settings/@infinite_stock"],
+    ["Creative menu", "/scene/game_data/game_mode_settings/@creative_menu"],
+    ["Unlock all islands", "/scene/game_data/game_mode_settings/@unlock_all_islands"],
+]

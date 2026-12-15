@@ -1,0 +1,63 @@
+name = "Geometry Dash"
+tab = "Profile"
+accent = [240, 200, 60]
+kind = "Geometry Dash save"
+markers = ["/GS_value/6", "/GS_value/14"]
+subtitle = '''CCGameManager.dat from %LOCALAPPDATA%\GeometryDash (the XOR, base64 and gzip layers are undone and redone for you). Stars, moons, coins, orbs, diamonds, keys, shards and play counts. Edits are offline only: your online account keeps its own numbers, saving or loading your account in the game's settings can overwrite these values, and leaderboards may remove accounts with changed stars or coins. Close the game first.'''
+tiles = [
+    ["Stars", "/GS_value/6"],
+    ["Orbs", "/GS_value/14"],
+    ["Diamonds", "/GS_value/13"],
+]
+
+[[sections]]
+title = "Progress"
+rows = [
+    ["Stars", "/GS_value/6"],
+    ["Moons", "/GS_value/28"],
+    ["Secret coins", "/GS_value/8"],
+    ["User coins", "/GS_value/12"],
+    ["Official levels completed", "/GS_value/3"],
+    ["Online levels completed", "/GS_value/4"],
+    ["Demons completed", "/GS_value/5"],
+    ["Insane levels completed", "/GS_value/42"],
+    ["Daily levels completed", "/GS_value/15"],
+    ["Map packs completed", "/GS_value/7"],
+    ["Gauntlets completed", "/GS_value/40"],
+]
+
+[[sections]]
+title = "Currency"
+rows = [
+    ["Orbs", "/GS_value/14"],
+    ["Total orbs collected", "/GS_value/22"],
+    ["Diamonds", "/GS_value/13"],
+    ["Demon keys", "/GS_value/21"],
+    ["Gold keys", "/GS_value/43"],
+]
+
+[[sections]]
+title = "Shards"
+rows = [
+    ["Fire shards", "/GS_value/16"],
+    ["Ice shards", "/GS_value/17"],
+    ["Poison shards", "/GS_value/18"],
+    ["Shadow shards", "/GS_value/19"],
+    ["Lava shards", "/GS_value/20"],
+    ["Earth shards", "/GS_value/23"],
+    ["Blood shards", "/GS_value/24"],
+    ["Metal shards", "/GS_value/25"],
+    ["Light shards", "/GS_value/26"],
+    ["Soul shards", "/GS_value/27"],
+    ["Diamond shards", "/GS_value/29"],
+]
+
+[[sections]]
+title = "Statistics"
+rows = [
+    ["Jumps", "/GS_value/1"],
+    ["Attempts", "/GS_value/2"],
+    ["Liked levels", "/GS_value/10"],
+    ["Rated levels", "/GS_value/11"],
+    ["Players destroyed", "/GS_value/9"],
+]

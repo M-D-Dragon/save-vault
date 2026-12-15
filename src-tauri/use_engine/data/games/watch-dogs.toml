@@ -1,0 +1,19 @@
+name = "Watch Dogs"
+tab = "Aiden"
+accent = [70, 140, 200]
+kind = "Watch Dogs save"
+markers = ["/Aiden/Money"]
+subtitle = '''Numbered .save files in the Ubisoft Connect save folder (274, or 541 and the other regional numbers). Money, unspent skill points and experience.'''
+tiles = [
+    ["Money", "/Aiden/Money"],
+    ["Skill points", "/Aiden/Skill points"],
+    ["Experience", "/Aiden/Experience"],
+]
+
+[[sections]]
+title = "Aiden"
+rows = [
+    ["Money", "/Aiden/Money"],
+    ["Skill points", "/Aiden/Skill points"],
+    ["Experience", "/Aiden/Experience"],
+]

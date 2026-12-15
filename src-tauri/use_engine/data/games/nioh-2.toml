@@ -1,0 +1,96 @@
+name = "Nioh 2"
+tab = "Samurai"
+accent = [190, 60, 50]
+kind = "Nioh 2 save"
+markers = ["/Character/Amrita", "/Attributes/Heart"]
+subtitle = '''SAVEDATA.BIN from Documents\KoeiTecmo\NIOH2\Savedata\<id>\SAVEDATA00. Amrita, gold, level, the eight attributes, the experience of each weapon, ninjutsu and onmyo proficiency, and every item by name: the counts of consumables, smithing materials and ammunition can be changed (1 to 9,999); weapons, armour, soul cores and other items are listed. Edit offline only, and close the game first.'''
+tiles = [
+    ["Amrita", "/Character/Amrita"],
+    ["Gold", "/Character/Gold"],
+    ["Level", "/Character/Level"],
+]
+
+[[sections]]
+title = "Samurai"
+rows = [
+    ["Amrita", "/Character/Amrita"],
+    ["Gold", "/Character/Gold"],
+    ["Level", "/Character/Level"],
+]
+
+[[sections]]
+title = "Attributes"
+rows = [
+    ["Constitution", "/Attributes/Constitution"],
+    ["Heart", "/Attributes/Heart"],
+    ["Stamina", "/Attributes/Stamina"],
+    ["Strength", "/Attributes/Strength"],
+    ["Skill", "/Attributes/Skill"],
+    ["Dexterity", "/Attributes/Dexterity"],
+    ["Magic", "/Attributes/Magic"],
+    ["Courage", "/Attributes/Courage"],
+]
+
+[[sections]]
+title = "Proficiency experience"
+rows = [
+    ["Sword", "/Proficiency experience/Sword"],
+    ["Dual swords", "/Proficiency experience/Dual swords"],
+    ["Axe", "/Proficiency experience/Axe"],
+    ["Kusarigama", "/Proficiency experience/Kusarigama"],
+    ["Odachi", "/Proficiency experience/Odachi"],
+    ["Tonfa", "/Proficiency experience/Tonfa"],
+    ["Hatchet", "/Proficiency experience/Hatchet"],
+    ["Ninjutsu", "/Proficiency experience/Ninjutsu"],
+    ["Onmyo magic", "/Proficiency experience/Onmyo magic"],
+]
+
+[[lists]]
+title = "Consumables"
+path = "/Items/Consumables"
+shape = "map"
+
+[[lists]]
+title = "Smithing materials"
+path = "/Items/Smithing materials"
+shape = "map"
+
+[[lists]]
+title = "Ammunition"
+path = "/Items/Ammunition"
+shape = "map"
+
+[[lists]]
+title = "Weapons"
+path = "/Items/Weapons"
+shape = "map"
+
+[[lists]]
+title = "Armour"
+path = "/Items/Armour"
+shape = "map"
+
+[[lists]]
+title = "Soul cores"
+path = "/Items/Soul cores"
+shape = "map"
+
+[[lists]]
+title = "Accessories"
+path = "/Items/Accessories"
+shape = "map"
+
+[[lists]]
+title = "Tea sets"
+path = "/Items/Tea sets"
+shape = "map"
+
+[[lists]]
+title = "Key items"
+path = "/Items/Key items"
+shape = "map"
+
+[[lists]]
+title = "Other items"
+path = "/Items/Other items"
+shape = "map"

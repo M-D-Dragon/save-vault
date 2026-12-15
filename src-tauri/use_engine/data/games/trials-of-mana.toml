@@ -1,0 +1,32 @@
+name = "Trials of Mana"
+tab = "Party"
+accent = [90, 170, 90]
+kind = "Unreal Engine save (G00SaveDataBase)"
+markers = ["/InventoryListInfo/InventoryList/623/Num", "/CharacterInfo/CharacterParamList"]
+subtitle = '''SDAT<nn>.sav from %LOCALAPPDATA%\Mana\Saved\SaveGames. Lucre, and each party member's level and total experience. The other stats are not recalculated from the level. Close the game first.'''
+tiles = [
+    ["Lucre", "/InventoryListInfo/InventoryList/623/Num"],
+]
+
+[[sections]]
+title = "Party"
+rows = [
+    ["Lucre", "/InventoryListInfo/InventoryList/623/Num"],
+]
+
+[[tables]]
+title = "Characters"
+path = "/CharacterInfo/CharacterParamList"
+name = ["/CharactorParam/Name"]
+names = [
+    ["PC_DURAN", "Duran"],
+    ["PC_ANGELA", "Angela"],
+    ["PC_KEVIN", "Kevin"],
+    ["PC_SHARLOTTE", "Charlotte"],
+    ["PC_HAWKEYE", "Hawkeye"],
+    ["PC_RIESZ", "Riesz"],
+]
+cols = [
+    ["Level", "/CharactorParam/Level"],
+    ["Total experience", "/PlayerParam/TotalExp"],
+]

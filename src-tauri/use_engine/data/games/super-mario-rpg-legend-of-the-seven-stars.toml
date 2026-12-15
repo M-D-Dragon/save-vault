@@ -1,0 +1,113 @@
+name = "Super Mario RPG: Legend of the Seven Stars"
+tab = "Mario"
+accent = [210, 50, 40]
+kind = "Super Mario RPG save"
+markers = ["/Info/Slots in use"]
+subtitle = '''A SNES emulator's .srm / .sav save. Per used slot: the coins, Frog Coins, flower points and Star Pieces, and each party member's level, experience, HP and stats.'''
+tiles = [
+    ["Slots in use", "/Info/Slots in use"],
+]
+
+[[sections]]
+title = "Slot 1"
+rows = [
+    ["Coins", "/Slot 1/Coins"],
+    ["Frog Coins", "/Slot 1/Frog Coins"],
+    ["Flower points", "/Slot 1/Flower points"],
+    ["Flower points (max)", "/Slot 1/Flower points (max)"],
+    ["Star Pieces", "/Slot 1/Star Pieces"],
+    ["Name", "/Slot 1/Name"],
+]
+
+[[sections]]
+title = "Slot 2"
+rows = [
+    ["Coins", "/Slot 2/Coins"],
+    ["Frog Coins", "/Slot 2/Frog Coins"],
+    ["Flower points", "/Slot 2/Flower points"],
+    ["Flower points (max)", "/Slot 2/Flower points (max)"],
+    ["Star Pieces", "/Slot 2/Star Pieces"],
+    ["Name", "/Slot 2/Name"],
+]
+
+[[sections]]
+title = "Slot 3"
+rows = [
+    ["Coins", "/Slot 3/Coins"],
+    ["Frog Coins", "/Slot 3/Frog Coins"],
+    ["Flower points", "/Slot 3/Flower points"],
+    ["Flower points (max)", "/Slot 3/Flower points (max)"],
+    ["Star Pieces", "/Slot 3/Star Pieces"],
+    ["Name", "/Slot 3/Name"],
+]
+
+[[sections]]
+title = "Slot 4"
+rows = [
+    ["Coins", "/Slot 4/Coins"],
+    ["Frog Coins", "/Slot 4/Frog Coins"],
+    ["Flower points", "/Slot 4/Flower points"],
+    ["Flower points (max)", "/Slot 4/Flower points (max)"],
+    ["Star Pieces", "/Slot 4/Star Pieces"],
+    ["Name", "/Slot 4/Name"],
+]
+
+[[tables]]
+title = "Slot 1 party"
+path = "/Slot 1/Party"
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["HP", "/HP"],
+    ["Max HP", "/Max HP"],
+    ["Speed", "/Speed"],
+    ["Attack", "/Attack"],
+    ["Defense", "/Defense"],
+    ["Magic Attack", "/Magic Attack"],
+    ["Magic Defense", "/Magic Defense"],
+]
+
+[[tables]]
+title = "Slot 2 party"
+path = "/Slot 2/Party"
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["HP", "/HP"],
+    ["Max HP", "/Max HP"],
+    ["Speed", "/Speed"],
+    ["Attack", "/Attack"],
+    ["Defense", "/Defense"],
+    ["Magic Attack", "/Magic Attack"],
+    ["Magic Defense", "/Magic Defense"],
+]
+
+[[tables]]
+title = "Slot 3 party"
+path = "/Slot 3/Party"
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["HP", "/HP"],
+    ["Max HP", "/Max HP"],
+    ["Speed", "/Speed"],
+    ["Attack", "/Attack"],
+    ["Defense", "/Defense"],
+    ["Magic Attack", "/Magic Attack"],
+    ["Magic Defense", "/Magic Defense"],
+]
+
+[[tables]]
+title = "Slot 4 party"
+path = "/Slot 4/Party"
+cols = [
+    ["Level", "/Level"],
+    ["Experience", "/Experience"],
+    ["HP", "/HP"],
+    ["Max HP", "/Max HP"],
+    ["Speed", "/Speed"],
+    ["Attack", "/Attack"],
+    ["Defense", "/Defense"],
+    ["Magic Attack", "/Magic Attack"],
+    ["Magic Defense", "/Magic Defense"],
+]

@@ -1,0 +1,17 @@
+name = "Dragon's Dogma 2"
+tab = "Arisen"
+accent = [170, 120, 70]
+kind = "RE Engine save"
+markers = ["/**/MoneySave/_Gold", "/**/MoneySave/_Rim"]
+subtitle = '''data000.bin (the last save) or data001Slot.bin (the inn save) from Steam\userdata\<account>\2054970\remote\win64_save (opened with your Steam account and encrypted again on save). Gold and Rift Crystals. Close the game and turn Steam Cloud off for the game first.'''
+tiles = [
+    ["Gold", "/**/MoneySave/_Gold"],
+    ["Rift Crystals", "/**/MoneySave/_Rim"],
+]
+
+[[sections]]
+title = "Wallet"
+rows = [
+    ["Gold", "/**/MoneySave/_Gold"],
+    ["Rift Crystals", "/**/MoneySave/_Rim"],
+]

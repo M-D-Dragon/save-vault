@@ -1,0 +1,64 @@
+name = "Resident Evil 3 (2020)"
+tab = "Records"
+accent = [60, 110, 170]
+kind = "RE Engine save"
+markers = ["/#7c416083/GameSaveDataList/@3746915109/SaveTimes", "/#7c416083/GameSaveDataList/@3066583330/NemesisDownCount"]
+subtitle = '''data000.bin (the autosave) and dataNNNSlot.bin in Steam\userdata\<account>\952060\remote\win64_save. The save's own key opens it and its checksum is made again on save; it stays tied to the account that made it. Records, rank and play time, and the counts in the inventory and the item box. Items are listed by the game's codes (item, then weapon). Checked on public saves, not yet tried in the game. Close the game and turn Steam Cloud off for it first.'''
+tiles = [
+    ["Times saved", "/#7c416083/GameSaveDataList/@3746915109/SaveTimes"],
+    ["Enemies killed", "/#7c416083/GameSaveDataList/@1201561610/TotalEnemyKillCount"],
+    ["Rank points", "/#7c416083/GameSaveDataList/@199474462/RankPoint"],
+]
+
+[[sections]]
+title = "Progress"
+rows = [
+    ["Times saved", "/#7c416083/GameSaveDataList/@3746915109/SaveTimes"],
+    ["Game time (microseconds)", "/#7c416083/GameSaveDataList/@3540344843/_GameElapsedTime"],
+    ["Rank", "/#7c416083/GameSaveDataList/@199474462/GameRank"],
+    ["Rank points", "/#7c416083/GameSaveDataList/@199474462/RankPoint"],
+]
+
+[[sections]]
+title = "Records"
+rows = [
+    ["Enemies killed", "/#7c416083/GameSaveDataList/@1201561610/TotalEnemyKillCount"],
+    ["Shots fired", "/#7c416083/GameSaveDataList/@3746915109/Accuracy/FireCount"],
+    ["Shots that hit", "/#7c416083/GameSaveDataList/@3746915109/Accuracy/ContactCount"],
+    ["Item box opened", "/#7c416083/GameSaveDataList/@3066583330/OpenItemBox"],
+    ["Healing items used", "/#7c416083/GameSaveDataList/@3066583330/UseHealItem"],
+    ["Special weapons used", "/#7c416083/GameSaveDataList/@3066583330/UseSpecialWeapon"],
+    ["Times hurt", "/#7c416083/GameSaveDataList/@3471129104/DamagedNumber"],
+    ["Counterattacks", "/#7c416083/GameSaveDataList/@3471129104/CounterAttackNumber"],
+    ["Steps", "/#7c416083/GameSaveDataList/@3471129104/Pedometer"],
+    ["Nemesis downed", "/#7c416083/GameSaveDataList/@3066583330/NemesisDownCount"],
+    ["Emergency dodges", "/#7c416083/GameSaveDataList/@3066583330/EmergencyAvoidanceCount"],
+    ["Deaths", "/#7c416083/GameSaveDataList/@3746915109/DeadCount"],
+]
+
+[[tables]]
+title = "Inventory 1"
+path = "/#7c416083/GameSaveDataList/@4249498766/DataLists/0/Stocks"
+name = ["/DefaultItem/ItemId", "/DefaultItem/WeaponId"]
+only = ["!0 -1"]
+cols = [
+    ["Count", "/DefaultItem/Count"],
+]
+
+[[tables]]
+title = "Inventory 2"
+path = "/#7c416083/GameSaveDataList/@4249498766/DataLists/1/Stocks"
+name = ["/DefaultItem/ItemId", "/DefaultItem/WeaponId"]
+only = ["!0 -1"]
+cols = [
+    ["Count", "/DefaultItem/Count"],
+]
+
+[[tables]]
+title = "Item box"
+path = "/#7c416083/GameSaveDataList/@2989408382/SaveData/_Items"
+name = ["/DefaultItem/ItemId", "/DefaultItem/WeaponId"]
+only = ["!0 -1"]
+cols = [
+    ["Count", "/DefaultItem/Count"],
+]

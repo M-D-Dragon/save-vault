@@ -1,0 +1,32 @@
+name = "7 Days to Die"
+tab = "Player"
+accent = [170, 60, 40]
+kind = "7 Days to Die player"
+markers = ["/Progression/Level", "/Progression/Skill points", "/Skills"]
+subtitle = '''<id>.ttp from %APPDATA%\7DaysToDie\Saves\<world>\<save>\Player (on a server, in its Saves folder). The player level, unspent skill points and the five attributes (1 to 10), read from the progression block; checked on player files of versions 1.0 to 2.x (file versions 55 and 57). Perks, books, inventory and the rest stay in the Tree. Close the game or stop the server first; on servers that use EasyAntiCheat, change only your own worlds.'''
+tiles = [
+    ["Level", "/Progression/Level"],
+    ["Skill points", "/Progression/Skill points"],
+]
+
+[[sections]]
+title = "Progression"
+rows = [
+    ["Level", "/Progression/Level"],
+    ["Skill points", "/Progression/Skill points"],
+    ["Experience to next level", "/Progression/Experience to next level"],
+]
+
+[[tables]]
+title = "Attributes"
+path = "/Skills"
+name = ["/Name"]
+cols = [["Level", "/Level"]]
+only = ["attperception", "attstrength", "attfortitude", "attagility", "attintellect"]
+names = [
+    ["attperception", "Perception"],
+    ["attstrength", "Strength"],
+    ["attfortitude", "Fortitude"],
+    ["attagility", "Agility"],
+    ["attintellect", "Intellect"],
+]

@@ -1,0 +1,24 @@
+name = "Necesse"
+tab = "Player"
+accent = [120, 150, 70]
+kind = "Necesse player"
+markers = ["/PLAYER/MOB/health", "/PLAYER/MOB/INVENTORY"]
+subtitle = '''players/<steam id>.dat inside a world's save folder. The character's health and mana and the amount of every stack in the main inventory (stack limits differ per item, so keep to what the game allows). Close the game first.'''
+tiles = [
+    ["Health", "/PLAYER/MOB/health"],
+    ["Mana", "/PLAYER/MOB/mana"],
+]
+
+[[sections]]
+title = "Player"
+rows = [
+    ["Health", "/PLAYER/MOB/health"],
+    ["Mana", "/PLAYER/MOB/mana"],
+]
+
+[[lists]]
+title = "Inventory"
+path = "/PLAYER/MOB/INVENTORY/MAIN/ITEM"
+shape = "array"
+id_key = "stringID"
+qty_keys = ["amount"]

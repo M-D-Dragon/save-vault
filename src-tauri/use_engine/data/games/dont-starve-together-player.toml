@@ -1,0 +1,63 @@
+name = "Don't Starve Together (player)"
+tab = "Survivor"
+accent = [190, 140, 70]
+kind = "Don't Starve Together player"
+markers = ["/prefab", "/Inventory"]
+subtitle = '''The newest numbered file in a player's folder inside Documents\Klei\DoNotStarveTogether\<id>\Cluster_N\Master\save\session\<session id> (Caves when the player is in the caves). Health, hunger, sanity, temperature and wetness, and the count of every stack in the pockets and in a worn backpack. The text is changed in place and the file's length field is written again. Stop the server (or the game) first.'''
+tiles = [
+    ["Health", "/data/health/health"],
+    ["Hunger", "/data/hunger/hunger"],
+    ["Sanity", "/data/sanity/current"],
+]
+
+[[sections]]
+title = "Survivor"
+rows = [
+    ["Health", "/data/health/health"],
+    ["Hunger", "/data/hunger/hunger"],
+    ["Sanity", "/data/sanity/current"],
+    ["Temperature", "/data/temperature/current"],
+    ["Wetness", "/data/moisture/moisture"],
+    ["Time alive (seconds)", "/data/age/age"],
+]
+
+[[lists]]
+title = "Inventory"
+path = "/Inventory"
+shape = "array"
+id_key = "Item"
+qty_keys = ["Count"]
+names = [
+    ["ash", "Ashes"],
+    ["berries", "Berries"],
+    ["berries_juicy", "Juicy Berries"],
+    ["boards", "Boards"],
+    ["charcoal", "Charcoal"],
+    ["cutgrass", "Cut Grass"],
+    ["cutreeds", "Cut Reeds"],
+    ["cutstone", "Cut Stone"],
+    ["dug_berrybush", "Berry Bush"],
+    ["flint", "Flint"],
+    ["goldnugget", "Gold Nugget"],
+    ["guano", "Guano"],
+    ["lightbulb", "Light Bulb"],
+    ["log", "Log"],
+    ["meat", "Meat"],
+    ["monstermeat", "Monster Meat"],
+    ["nitre", "Nitre"],
+    ["petals", "Petals"],
+    ["pigskin", "Pig Skin"],
+    ["pinecone", "Pine Cone"],
+    ["poop", "Manure"],
+    ["rocks", "Rocks"],
+    ["rope", "Rope"],
+    ["seeds", "Seeds"],
+    ["silk", "Silk"],
+    ["smallmeat", "Morsel"],
+    ["spidergland", "Spider Gland"],
+    ["spoiled_food", "Rot"],
+    ["stinger", "Stinger"],
+    ["transistor", "Electrical Doodad"],
+    ["twigs", "Twigs"],
+    ["wagpunk_bits", "Scrap"],
+]

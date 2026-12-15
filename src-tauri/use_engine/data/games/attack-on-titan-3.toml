@@ -1,0 +1,282 @@
+name = "Attack on Titan 3"
+tab = "Regiment"
+accent = [170, 120, 60]
+markers = ["/0/9A4299A5", "/0/F9F252DF", "/0/Items"]
+subtitle = '''00000005.bin in a SAVEDATA folder from %LOCALAPPDATA%\KoeiTecmo\AOT3\<Steam id> (the save's encryption is undone and redone for you). Money, renown and the count of every item by name. Renown only moves your rank and skill capacity: the combat arts and improvements a real rank-up gives are not granted. Items we have not named show as Item N under Other items. Not yet tried in the game. Close the game first.'''
+tiles = [
+    ["Money", "/0/9A4299A5"],
+    ["Renown", "/0/F9F252DF"],
+]
+
+[[sections]]
+title = "Regiment"
+rows = [
+    ["Money", "/0/9A4299A5"],
+    ["Renown", "/0/F9F252DF"],
+]
+
+[[lists]]
+title = "Materials"
+path = "/0/Items/Materials"
+shape = "map"
+names = [
+    ["0", "Iron Bamboo (Fragment)"],
+    ["1", "Iron Bamboo (Low Grade)"],
+    ["2", "Iron Bamboo (High Grade)"],
+    ["3", "Iron Bamboo (Top Grade)"],
+    ["4", "Timber (Small)"],
+    ["5", "Timber (Large)"],
+    ["6", "Hardwood Timber (Small)"],
+    ["7", "Hardwood Timber (Large)"],
+    ["8", "Giant Tree Timber (Small)"],
+    ["9", "Giant Tree Timber (Large)"],
+    ["10", "Black Ore (Poor)"],
+    ["11", "Black Ore (Average)"],
+    ["12", "Black Ore (Fine)"],
+    ["13", "Black Ore (Premium)"],
+    ["14", "Black Crystal (Fragment)"],
+    ["15", "Black Crystal (Low Grade)"],
+    ["16", "Black Crystal (High Grade)"],
+    ["17", "Black Crystal (Top Grade)"],
+    ["18", "Hide (Poor)"],
+    ["19", "Hide (Average)"],
+    ["20", "Hide (Fine)"],
+    ["21", "Hide (Premium)"],
+    ["22", "White Crystal"],
+    ["23", "White Resin"],
+    ["24", "Transparent Crystal"],
+    ["25", "Platinum Ore (Powdered)"],
+    ["26", "Shining Shell Fragment"],
+    ["27", "Amber Scales"],
+    ["28", "Reinforcement Component (Poor)"],
+    ["29", "Reinforcement Component (Average)"],
+    ["30", "Reinforcement Component (Fine)"],
+    ["31", "Reinforcement Component (Premium)"],
+    ["60", "Rare Metal (Poor)"],
+    ["61", "Common Metal (Poor)"],
+    ["62", "Light Metal (Poor)"],
+    ["63", "Rare Metal (Average)"],
+    ["64", "Common Metal (Average)"],
+    ["65", "Light Metal (Average)"],
+    ["66", "Rare Metal (Premium)"],
+    ["67", "Common Metal (Premium)"],
+    ["68", "Light Metal (Premium)"],
+    ["69", "Rare Metal (Premium) [2]"],
+    ["70", "Common Metal (Premium) [2]"],
+    ["71", "Light Metal (Premium) [2]"],
+    ["72", "Bright Crystal"],
+    ["73", "Glowing Crystal"],
+    ["74", "Black Resin"],
+    ["75", "Rainbow Crystal (Fragment)"],
+    ["76", "Rainbow Crystal (Low Grade)"],
+    ["77", "Rainbow Crystal (High Grade)"],
+    ["78", "Rainbow Crystal (Top Grade)"],
+    ["80", "Amber Crystal (Fragment)"],
+    ["81", "Amber Crystal"],
+    ["82", "Aromatic Timber (Fragment)"],
+    ["83", "Aromatic Timber"],
+    ["84", "Golden Ore (Powder)"],
+    ["85", "Golden Ore"],
+    ["86", "Platinum Ore (Fragment)"],
+    ["87", "Platinum Ore"],
+    ["88", "Dark Green Crystal"],
+    ["89", "Crimson Crystal"],
+    ["90", "Verdant Crystal"],
+    ["91", "Clear Crystal"],
+]
+
+[lists.max]
+ids = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77", "78", "80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "90", "91"]
+cap = 999
+label = "Max all"
+about = "Sets every named item in this tab to 999, the most the game keeps of one item. Key items and items we have not named are left alone."
+
+[[lists]]
+title = "Ingredients"
+path = "/0/Items/Ingredients"
+shape = "map"
+names = [
+    ["100", "Wheat Flour"],
+    ["101", "Eggs"],
+    ["102", "Potatoes"],
+    ["103", "Vegetables"],
+    ["104", "Mushrooms"],
+    ["105", "Reared Meat"],
+    ["106", "Salt"],
+    ["107", "Seasoning"],
+    ["108", "Dairy Product"],
+    ["109", "Hunted Meat"],
+    ["110", "Marbled Meat"],
+    ["111", "Seafood"],
+    ["112", "Tea Leaves"],
+]
+
+[lists.max]
+ids = ["100", "101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "111", "112"]
+cap = 999
+label = "Max all"
+about = "Sets every named item in this tab to 999, the most the game keeps of one item. Key items and items we have not named are left alone."
+
+[[lists]]
+title = "Recon squad supplies"
+path = "/0/Items/Recon squad supplies"
+shape = "map"
+names = [
+    ["45", "Info-Gathering Memo"],
+    ["46", "Info-Gathering Report"],
+    ["47", "Info-Gathering Log"],
+    ["48", "Supply Management Memo"],
+    ["49", "Supply Management Report"],
+    ["50", "Supply Management Log"],
+    ["51", "Exterior Activities Memo"],
+    ["52", "Exterior Activities Report"],
+    ["53", "Exterior Activities Log"],
+    ["54", "New Recruit Insignia"],
+    ["55", "Veteran Insignia"],
+    ["56", "Hero's Insignia"],
+    ["58", "Lost Property Search Strategy"],
+    ["59", "Lost Document Recovery Plan"],
+]
+
+[lists.max]
+ids = ["45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "58", "59"]
+cap = 999
+label = "Max all"
+about = "Sets every named item in this tab to 999, the most the game keeps of one item. Key items and items we have not named are left alone."
+
+[[lists]]
+title = "Training manuals"
+path = "/0/Items/Training manuals"
+shape = "map"
+names = [
+    ["210", "Military Combat Textbook: Beginner"],
+    ["211", "Military Combat Textbook: Intermediate"],
+    ["212", "Military Combat Textbook: Advanced"],
+    ["213", "Military Theory Textbook: Beginner"],
+    ["214", "Military Theory Textbook: Intermediate"],
+    ["215", "Military Theory Textbook: Advanced"],
+    ["216", "Military Ethics Textbook: Beginner"],
+    ["217", "Military Ethics Textbook: Intermediate"],
+    ["218", "Military Ethics Textbook: Advanced"],
+]
+
+[lists.max]
+ids = ["210", "211", "212", "213", "214", "215", "216", "217", "218"]
+cap = 999
+label = "Max all"
+about = "Sets every named item in this tab to 999, the most the game keeps of one item. Key items and items we have not named are left alone."
+
+[[lists]]
+title = "Gifts"
+path = "/0/Items/Gifts"
+shape = "map"
+names = [
+    ["150", "Anti-Titan Combat Guide"],
+    ["151", "Training Gear"],
+    ["152", "Centennial History of the Walls"],
+    ["153", "Beautiful Seashell"],
+    ["154", "Soldier Handbook"],
+    ["155", "Luxury Bedding"],
+    ["156", "Comfortable Hoodie"],
+    ["157", "Winning the Game of Love"],
+    ["158", "Seven Essential Hunting Tools"],
+    ["159", "Disguise Set"],
+    ["160", "Horse Grooming Brush"],
+    ["161", "Simple Barrette"],
+    ["162", "Ultimate Cleaning Set"],
+    ["163", "Ultimate Tea Set"],
+    ["164", "Unidentified Fossil"],
+    ["165", "Quill"],
+    ["166", "Baseball Set"],
+    ["167", "Thick Carpet"],
+    ["168", "Military Jacket"],
+    ["169", "Stylish Hat"],
+    ["170", "Expensive Liquor"],
+    ["171", "Chess Set"],
+    ["172", "Leather Bookmark"],
+    ["173", "Survival Kit"],
+    ["174", "Captain's Portrait"],
+    ["175", "Revolutionary's Handbook"],
+    ["176", "Assortment of Sweets"],
+    ["177", "Fresh Milk"],
+    ["178", "Hairbrush"],
+    ["179", "Elegant Handkerchief"],
+    ["180", "Silk Tie"],
+    ["181", "Weapon Crafting Secrets"],
+    ["182", "Miniature Titan"],
+    ["183", "Relaxation Kit"],
+    ["184", "Marleyan Seasoning Set"],
+    ["185", "Marleyan Wine"],
+    ["186", "Hair Conditioner"],
+    ["187", "Ultimate Coffee Set"],
+    ["188", "Curious Fragment"],
+    ["189", "First Aid Kit"],
+    ["190", "Letter Set"],
+    ["191", "Dubious Drink"],
+    ["192", "Leather Burnishing Set"],
+    ["193", "Traditional Hizuru Outfit"],
+    ["194", "Hizuru Picture"],
+    ["195", "VME Service Kit"],
+    ["196", "High-Quality Towel"],
+    ["197", "Fresh Fruit Assortment"],
+    ["198", "Wings of Freedom Brooch"],
+    ["199", "Good Luck Charm"],
+    ["200", "Box of Cakes from Jean"],
+    ["201", "Mind-Soothing Tonic"],
+    ["202", "Invigorating Elixir"],
+    ["203", "Sweet Dream Tonic"],
+]
+
+[lists.max]
+ids = ["150", "151", "152", "153", "154", "155", "156", "157", "158", "159", "160", "161", "162", "163", "164", "165", "166", "167", "168", "169", "170", "171", "172", "173", "174", "175", "176", "177", "178", "179", "180", "181", "182", "183", "184", "185", "186", "187", "188", "189", "190", "191", "192", "193", "194", "195", "196", "197", "198", "199", "200", "201", "202", "203"]
+cap = 999
+label = "Max all"
+about = "Sets every named item in this tab to 999, the most the game keeps of one item. Key items and items we have not named are left alone."
+
+[[lists]]
+title = "Key items"
+path = "/0/Items/Key items"
+shape = "map"
+names = [
+    ["250", "Family Portrait"],
+    ["251", "Soldier's Heirloom"],
+    ["252", "Soft Toy"],
+    ["253", "Bulging Gunnysack"],
+    ["254", "Wall Repair Materials"],
+    ["255", "Late Soldier's Felicitations"],
+    ["256", "Shining Crystal"],
+    ["257", "Polished Bracelet"],
+    ["258", "Aromatic Spices"],
+    ["259", "Mysterious Plant"],
+    ["260", "Girl's Ribbon"],
+    ["261", "Spare Telescope Parts"],
+    ["262", "Doctor's Tonic"],
+    ["263", "Old Textbook"],
+    ["264", "Eerily Glowing Jewel"],
+    ["265", "Big Lump of Ore"],
+    ["266", "Rare Tea Leaves"],
+    ["267", "Crate of Fruit"],
+    ["268", "\"Out of the Birdcage\""],
+    ["269", "Comrade's Photograph"],
+    ["270", "Ragged Picture Book"],
+    ["271", "Alloyed Bamboo"],
+    ["272", "Sweet Scented Fruit"],
+    ["273", "Exterior Resources"],
+    ["274", "Stolen Pendant"],
+    ["280", "Memory Crystal: The Attack Titan"],
+    ["281", "Memory Crystal: The Female Titan"],
+    ["282", "Memory Crystal: The Armored Titan"],
+    ["283", "Memory Crystal: Ymir"],
+    ["284", "Memory Crystal: The Colossus Titan"],
+    ["285", "Memory Crystal: The War Hammer Titan"],
+    ["286", "Memory Crystal: The Beast Titan"],
+    ["287", "Memory Crystal: The Cart Titan"],
+    ["288", "Memory Crystal: The Jaw Titan"],
+    ["289", "Memory Crystal: Past Warriors"],
+    ["290", "Memory Crystal: Brothers"],
+]
+
+[[lists]]
+title = "Other items"
+path = "/0/Items/Other items"
+shape = "map"

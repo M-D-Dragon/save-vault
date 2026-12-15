@@ -1,0 +1,37 @@
+name = "CrossCode"
+tab = "Lea"
+accent = [80, 170, 230]
+markers = ["/autoSlot/player/credit", "/lastSlot"]
+subtitle = '''cc.save from %LOCALAPPDATA%\CrossCode (each save slot's encryption is undone and redone for you; slots you don't change keep their bytes). Credits, level, experience and skill points of the auto save the game continues from, and credits, level and experience of every save slot. Close the game first.'''
+tiles = [
+    ["Credits", "/autoSlot/player/credit"],
+    ["Level", "/autoSlot/player/level"],
+]
+
+[[sections]]
+title = "Auto save"
+rows = [
+    ["Credits", "/autoSlot/player/credit"],
+    ["Level", "/autoSlot/player/level"],
+    ["Experience (1,000 per level)", "/autoSlot/player/exp"],
+]
+
+[[sections]]
+title = "Skill points"
+rows = [
+    ["Neutral", "/autoSlot/player/skillPoints/0"],
+    ["Heat", "/autoSlot/player/skillPoints/1"],
+    ["Cold", "/autoSlot/player/skillPoints/2"],
+    ["Shock", "/autoSlot/player/skillPoints/3"],
+    ["Wave", "/autoSlot/player/skillPoints/4"],
+]
+
+[[tables]]
+title = "Save slots"
+path = "/slots"
+name = ["/area/en_US", "/map"]
+cols = [
+    ["Credits", "/player/credit"],
+    ["Level", "/player/level"],
+    ["Experience", "/player/exp"],
+]
