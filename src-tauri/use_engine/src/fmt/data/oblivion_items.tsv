@@ -1,0 +1,2435 @@
+00000A	Lockpick	misc
+00000C	Repair Hammer	misc
+000015	Pants	clothing
+000016	Shoes	clothing
+000017	Shirt	clothing
+000191	Welkynd Stone	misc
+000192	Black Soul Gem	soulgem
+000194	Varla Stone	misc
+000857	Huntsman Leather Pants	clothing
+000883	Huntsman Vest	clothing
+000B86	Burgundy Linen Shirt	clothing
+000BEA	Thick Cowhide Shoes	clothing
+000C09	Blades Helmet	armor
+000C0C	Iron Longsword	weapon
+000C0D	Iron Shortsword	weapon
+000C4F	Retort (Novice)	misc
+000D7F	Iron Battle Axe	weapon
+000D81	Iron War Axe	weapon
+000D82	Iron Mace	weapon
+0018C6	Potion of Meepage	potion
+00295D	Mine Key	key
+002DAB	Draconis Gift List	quest
+002DD1	Necromancer's Moon	quest
+002DDF	Hrormir's Icestaff	quest
+0034E1	Magul House Key	key
+0034E2	Gharz House Key	key
+0034E3	Aldos Othran's Key	key
+0034E4	Llevana Nedaren's Key	key
+0034E5	Newlands Lodge Key	key
+0034E6	Cheydinhal Bridge Inn Key	key
+0034E7	Borba's Goods Key	key
+0034E8	Mach-Na's Key	key
+0034E9	The March Rider Key	key
+0034EA	Cheydinhal Chapel Key	key
+0034EB	Cheydinhal Castle	key
+0034EC	Cheydinhal Castle Interior	key
+0034ED	Willow Bank Key	key
+0034EE	Bralin's Key	key
+0034EF	Orum House Key	key
+0034F0	Riverview Key	key
+0034F1	Ohtimbar's Key	key
+0034F2	Ganredhel's Key	key
+0034F3	Abandoned House Key	key
+003949	Stone of St. Alessia	quest
+003968	Traitor's Diary	book
+003A93	Red Velvet Garment	clothing
+003A94	Red Velvet Blouse	clothing
+003A97	Benirus Manor Key	quest
+003A99	Skeletal Hand	quest
+003A9B	Scrap from Lorgren's Diary	quest
+003AA3	Tome of Unlife	book
+00510D	Fingers of the Mountain	quest
+00525D	Sleeping Mare Key	key
+005297	Arch-Mage's Key	key
+005519	Robe of Deflection	clothing
+00551C	Robe of Warding	clothing
+005527	Robe of Protection	clothing
+005529	Robe of Defense	clothing
+00552C	Aegis Robe	clothing
+00552D	Fortify Magicka Pants	clothing
+005530	Vest of Warding	clothing
+005599	Mysterium Xarxes	quest
+0055AB	Sharpened Cutlass	weapon
+0055D7	Cheydinhal Dungeon Key	key
+007E9C	Colossal Black Soul Gem	quest
+007E9D	Filled Colossal Black Soul Gem	quest
+008032	Llathasa's Bust	quest
+00844C	Russet Felt Shirt of Blade Turning	clothing
+00844D	Chameleon Robe	clothing
+00844E	Resist Cold Pants	clothing
+0084D3	Well Key	quest
+008A76	Pit Cuirass	armor
+008A77	Pit Greaves	armor
+008A78	Pit Boots	armor
+008A79	Pit Gauntlets	armor
+008A7A	Pit Helmet	armor
+009182	Vampire Dust	ingredient
+00920C	Poison of Burden (Weak)	potion
+00920D	Poison of Burden (Strong)	potion
+00920E	Potion of Cure Disease	potion
+00920F	Potion of Cure Poison	potion
+00922E	Potion of Cure Paralysis	potion
+00922F	Potion of Detect Life (Weak)	potion
+009230	Potion of Detect Life (Strong)	potion
+00927B	Potion of Dispel	potion
+00927C	Poison of Fumbling	potion
+00927D	Poison of Debilitation	potion
+00927E	Poison of Weariness	potion
+00927F	Poison of Sickness	potion
+009280	Poison of Feeblemind	potion
+009281	Poison of Catastrophe	potion
+009282	Poison of Repulsion	potion
+009283	Poison of Apathy	potion
+009284	Poison of Separation	potion
+009285	Poison of Frailty	potion
+0092BA	Bandit Key	key
+0092E6	Potion of Feather	potion
+0092E7	Potion of Fire Shield	potion
+0092E8	Potion of Agility (Weak)	potion
+0092E9	Potion of Agility (Strong)	potion
+0092EA	Potion of Endurance (Weak)	potion
+0092EB	Potion of Endurance (Strong)	potion
+0092EC	Potion of Fatigue (Weak)	potion
+0092ED	Potion of Fatigue (Strong)	potion
+0092EE	Potion of Health (Weak)	potion
+0092EF	Potion of Health (Strong)	potion
+0092F0	Potion of Intelligence (Weak)	potion
+0092F1	Potion of Intelligence (Strong)	potion
+0092F2	Potion of Luck (Weak)	potion
+0092F3	Potion of Luck (Strong)	potion
+0092F4	Potion of Personality (Weak)	potion
+0092F5	Potion of Personality (Strong)	potion
+0092F6	Potion of Speed (Weak)	potion
+0092F7	Potion of Speed (Strong)	potion
+0092F8	Potion of Magicka (Weak)	potion
+0092F9	Potion of Magicka (Strong)	potion
+0092FA	Potion of Strength (Weak)	potion
+0092FB	Potion of Strength (Strong)	potion
+0092FE	Potion of Frost Shield	potion
+0092FF	Potion of Invisibility	potion
+009300	Potion of Light	potion
+009301	Potion of Nighteye	potion
+009302	Poison of Paralysis	potion
+009303	Potion of Reflection	potion
+009304	Potion of Resistance	potion
+009305	Potion of Insulation	potion
+009306	Potion of Warmth	potion
+009307	Potion of Disbelief	potion
+009308	Potion of Antivenom	potion
+009309	Potion of Grounding	potion
+00930A	Potion of Grace (Weak)	potion
+00930B	Potion of Grace (Strong)	potion
+00930C	Potion of Fortitude (Weak)	potion
+00930D	Potion of Fortitude (Strong)	potion
+00930E	Potion of Respite (Weak)	potion
+00930F	Potion of Respite (Strong)	potion
+009310	Potion of Healing (Weak)	potion
+009311	Potion of Healing (Strong)	potion
+009312	Potion of Insight (Weak)	potion
+009313	Potion of Insight (Strong)	potion
+009314	Potion of Fortune (Weak)	potion
+009315	Potion of Fortune (Strong)	potion
+009316	Potion of Charisma (Weak)	potion
+009317	Potion of Charisma (Strong)	potion
+009318	Potion of Alacrity (Weak)	potion
+009319	Potion of Alacrity (Strong)	potion
+00931A	Potion of Sorcery (Weak)	potion
+00931B	Potion of Sorcery (Strong)	potion
+00931C	Potion of Might (Weak)	potion
+00931D	Potion of Might (Strong)	potion
+009320	Poison of Silence	potion
+009321	Potion of Absorption	potion
+009324	Potion of the Sea (Weak)	potion
+009325	Potion of the Sea (Strong)	potion
+009326	Potion of Seastride (Weak)	potion
+009327	Potion of Seastride (Strong)	potion
+009AE0	Potion of Shock Shield (Weak)	potion
+009AE3	Potion of Shock Shield	potion
+009AE4	Potion of Shock Shield (Strong)	potion
+00A073	Bravil Castle Key	key
+00A074	Castle Bravil Interior Key	key
+00A075	The Fair Deal Key	key
+00A076	A Warlock's Luck Key	key
+00A077	Archer's Paradox Key	key
+00A078	Bravil Chapel Key	key
+00A079	Varon Vamori's Key	key
+00A07A	Carandial's Key	key
+00A07B	Ungolim's Key	key
+00A07C	S'krivva's Key	key
+00A07D	City-Swimmer's Key	key
+00A07E	Ranaline's Key	key
+00A07F	Luciana Galena's Key	key
+00A080	Andragil's Key	key
+00A081	Loche's House Key	key
+00A113	Bravil Dungeon Key	key
+00A23F	Sancre Tor Key	quest
+00A25E	Lighthouse Key	key
+00A25F	Lelles' Quality Mercandise Key	key
+00A260	Varel Morvayn's Key	key
+00A261	Anvil Chapel Key	key
+00A262	Castle Anvil Key	key
+00A263	Castle Anvil Interior Key	key
+00A264	Anvil Dungeon Key	key
+00A265	Mirabelle Monet's Key	key
+00A266	Oaken-Hull's Key	key
+00A267	Inventius' Key	key
+00A268	Bradus' Key	key
+00A269	Newheim's Key	key
+00A26A	Arvena Thelas' Key	key
+00A26B	Quill-Weave's Key	key
+00A26D	Jesan Sextius' Key	key
+00A26E	Serpent's Wake Key	quest
+00A2B3	Glories and Laments	book
+00A307	Umbra's Ebony Boots	armor
+00A308	Umbra's Ebony Cuirass	armor
+00A309	Umbra's Ebony Gauntlets	armor
+00A30A	Umbra's Ebony Greaves	armor
+00A30B	Umbra's Ebony Helmet	armor
+00A30C	Umbra's Ebony Shield	armor
+00A30D	Umbra's Ebony Boots	armor
+00A30E	Umbra's Ebony Cuirass	armor
+00A30F	Umbra's Ebony Gauntlets	armor
+00A310	Umbra's Ebony Greaves	armor
+00A311	Umbra's Ebony Helmet	armor
+00A312	Umbra's Ebony Shield	armor
+00A95A	Caminalda's Key	key
+00A9D7	Jewelry Box Key	key
+00B258	Sanctuary Well Key	quest
+00BC2D	Emperor's Robe	clothing
+00BC68	Fo'c's'le Key	key
+00BF8C	Lost Histories of Tamriel	quest
+00C026	Jearl's Orders	quest
+00C04A	List of Candidates	quest
+00C0F4	Baeralorn's Key	key
+00C1D6	Leather Cuirass	armor
+00C1FC	Storage Room Key	quest
+00C1FD	Top Deck Key	quest
+00C1FE	Ormil's Cabin Key	quest
+00C229	Forged List of Candidates	quest
+00C22A	Sealed Forged List of Candidates	quest
+00C329	Orthe's Key	quest
+00C32A	Medrike's Key	quest
+00C4D5	Emperor's Robe	armor
+00C585	Catacombs Key	key
+00C59E	Blue Collar Shirt	clothing
+00CBDC	Faregyl Inn Key	key
+00CBEC	Whitmond Farm Key	key
+00CF1F	Rockshatter	quest
+00CF21	Kalthar's Key	quest
+01047C	Burgundy Linens	clothing
+01057D	Calcinator (Novice)	misc
+0105E3	Mortar & Pestle (Novice)	misc
+010604	Alembic (Novice)	misc
+014706	Savilla's Stone	quest
+014740	Instructions: the Gray Cowl	quest
+01482C	Key-Shaped Arrowhead	quest
+0148D4	Boots of Springheel Jak	quest
+014D63	The First Key of Dark Hate	key
+014D64	The Second Key of Dark Hate	key
+014EC6	Rockshatter	quest
+0150BA	Ancient Elven Helm	quest
+0152FC	Diary of Springheel Jak	book
+0152FD	Imbel Genealogy	book
+0152FF	Imbel Family Crypt Key	quest
+015B8B	Common Soul Gem	soulgem
+015B8C	Greater Soul Gem	soulgem
+015B8E	Grand Soul Gem	soulgem
+015EAF	Imperial Watch Key	key
+01648F	Echo Cave Key	quest
+017775	Iniel Sintav's House Key	key
+017776	Lorkmir's House Key	key
+017779	Dul gro-Shug's Key	key
+01777A	Adrian Decanius' House	key
+01777C	Irene Metric's House Key	key
+0177D3	Dovyn Aren's Key	key
+0177EE	Ida Vlinorman's House Key	key
+0177EF	Marinus Catiotus' House	key
+0177F0	Othrelos' House Key	key
+0177F1	Tertius Favonius' House Key	key
+0177F2	Herminia Cinna's House Key	key
+0177F3	Ra'jhan's House Key	key
+017816	Roderic Pierrane's Key	key
+017817	Kastus Sintav's House Key	key
+017819	Jastia Sintav's House Key	key
+01781A	Fathis Ules' Key	key
+01781C	Cyronin Sintav's House Key	key
+017829	Iron Arrow	arrow
+017833	Lorkmir's House Key	key
+019171	Iron Dagger	weapon
+019172	Iron Warhammer	weapon
+01BB36	Brush of Truepaint	quest
+01BC2C	Rythe's Studio Key	quest
+01C14B	Rohssan's Cutlass	quest
+01C161	Ruined Akaviri Shield	armor
+01C162	Akaviri Diary Translation	quest
+01C16C	Messenger's Diary	book
+01C172	Draconian Madstone	quest
+01C173	Akaviri Orders	quest
+01C17C	Akaviri Fort Key	quest
+01C6CD	Iron Claymore	weapon
+01C6CE	Iron Helmet	armor
+01C6CF	Iron Boots	armor
+01C6D0	Iron Greaves	armor
+01C6D1	Iron Cuirass	armor
+01C6D2	Iron Gauntlets	armor
+01C6D3	Chainmail Cuirass	armor
+01C6D4	Chainmail Boots	armor
+01C6D5	Chainmail Greaves	armor
+01C6D6	Chainmail Gauntlets	armor
+01C6D7	Chainmail Helmet	armor
+01C6D8	Steel Gauntlets	armor
+01C82B	Huntsman Moccasin	clothing
+01C82C	Coarse Linens	clothing
+01C82E	Coarse Linen Shirt	clothing
+01C82F	Oiled Linen Shoes	clothing
+01C830	Tan Linens	clothing
+01C831	Quilted Doublet	clothing
+01C883	Doeskin Shoes	clothing
+01C884	Blue & Green Outfit	clothing
+01C886	Quilted Shoes	clothing
+01C887	Black & Burgundy Outfit	clothing
+01C888	Gold Trimmed Shoes	clothing
+01D046	Macabre Manifest	quest
+01D0AF	Agarmir's Shovel	quest
+01D152	Rindir's Staffs Key	key
+01D153	The Main Ingredient Key	key
+01D154	The Copious Coinpurse Key	key
+01D155	First Edition Key	key
+01D156	Stonewall Shields Key	key
+01D157	Fighting Chance Key	key
+01D1FE	Mystic Emporium Key	key
+01D1FF	Bit and Bridle Key	key
+01D200	Slash 'N Smash Key	key
+01D201	Jensine's Merchandise	key
+01D202	The Gilded Carafe Key	key
+01D203	Warehouse Key	key
+01D204	The Best Defense Key	key
+01D205	Divine Elegance Key	key
+01D206	Three Brothers Trade Goods Key	key
+01D359	Stantus Varrid's House Key	key
+01D35A	Trenus Duronius' House Key	key
+01D35B	Hastrel Ottus' House Key	key
+01D35C	Algot's House Key	key
+01D35D	Graman's House Key	key
+01D35E	Gilen Norvalo's Key	key
+01D5B2	Curtis' House Key	key
+01D5B3	Pennus Mallius' House Key	key
+01DA89	Allectus' Key	key
+01DA8B	Salomon Geonette's House Key	key
+01DA8E	Seridur's House Key	key
+01DA8F	Luronk's House Key	key
+01DA91	Grey Throat's House Key	key
+01DA92	Ruslan's House Key	key
+01DA94	Hagaer's House Key	key
+01DA96	Marana Rian's House Key	key
+01DA98	Surius Afranius' House Key	key
+01DB08	Jenseric's House Key	key
+01DC48	Glarthir's Key	key
+01DC4B	Skingrad Cuirass	armor
+01E084	Love Letter from Relfina	quest
+01E702	Baurus' Key	quest
+01E7FF	Monk Robe	clothing
+01E861	Llathasa's Bust	quest
+01EB7E	Wumeek's Key	key
+01EB81	Geem Jasaiin's Key	key
+01EBE8	Glow Dust	ingredient
+01EBFE	Ectoplasm	ingredient
+01EBFF	Bonemeal	ingredient
+01EC14	Black Soul Gem	quest
+01EC18	Orb of Vaermina	quest
+01EC41	Tarnished Ogre Cage Key	key
+01EC48	Shiny Ogre Cage Key	key
+01EC5B	Unicorn Horn	quest
+01EC8F	Daedra Heart	ingredient
+01EFD3	Daedric Arrow	arrow
+01EFD4	Silver Arrow	arrow
+01EFD5	Ebony Arrow	arrow
+01F112	Thief of Virtue	book
+01F113	Myth or Menace?	book
+01F14C	Shrine of Dagon Key	quest
+01FB51	History of Lock Picking	book
+01FB52	Hiding with the Shadow	book
+01FB53	Beggar Prince	book
+01FECE	Emperor's Boots	armor
+01FECF	Armor of Tiber Septim	quest
+01FED0	Emperor's Gauntlets	armor
+01FED1	Emperor's Greaves	armor
+01FED2	Emperor's Helmet	armor
+01FEEE	Fort Grief Door Key	quest
+01FEF0	Fort Grief Real Key	quest
+02007F	Jearl's Key	key
+0220A8	Battle Axe of Cold	weapon
+0220F6	Bow of Cold	weapon
+02224D	Claymore of Cold	weapon
+02229B	Venison	ingredient
+02229C	Mages Guild Key	quest
+02229E	Fighters Guild Key	key
+02257F	Dagger of Cold	weapon
+022580	Longsword of Cold	weapon
+02258C	Mace of Cold	weapon
+02259C	Shortsword of Cold	weapon
+0225B4	War Axe of Cold	weapon
+0225D8	Warhammer of Cold	weapon
+0225D9	Battle Axe of Freezing	weapon
+0225DA	Bow of Freezing	weapon
+0225F6	Claymore of Freezing	weapon
+0225FC	Dagger of Freezing	weapon
+02263D	Long Sword of Freezing	weapon
+022642	Mace of Freezing	weapon
+022643	Shortsword of Freezing	weapon
+022647	War Axe of Freezing	weapon
+022650	Warhammer of Freezing	weapon
+022738	Battle Axe of the Glacier	weapon
+022854	Bow of the Glacier	weapon
+0228E2	Wolf Pelt	misc
+0228E3	Bear Pelt	misc
+0228E4	Lion Pelt	misc
+0228F1	Oghma Infinium	quest
+02299C	Elven Cuirass	armor
+02299D	Elven Greaves	armor
+02299E	Elven Gauntlets	armor
+02299F	Elven Boots	armor
+0229A0	Elven Shield	armor
+0229A1	Elven Helmet	armor
+0229A2	Steel Cuirass	armor
+0229A3	Steel Greaves	armor
+0229A4	Steel Helmet	armor
+0229A5	Steel Boots	armor
+0229A6	Blacksmith's Apron	clothing
+0229A7	Blacksmith's Pants	clothing
+0229A8	Rough Leather Shoes	clothing
+0229A9	Leather Bracer	armor
+0229AA	Dark Green Shirt	clothing
+0229AB	Laced Leather Pants	clothing
+0229AC	Stitched Leather Shoes	clothing
+0229AD	Brown Shirt	clothing
+0229AE	Light Brown Linens	clothing
+0229AF	Pigskin Shoes	clothing
+0229B0	Green Brocade Doublet	clothing
+0229B1	Green Silk Garment	clothing
+0229B2	Green Velvet Shoes	clothing
+0229B3	Elven Long Sword	weapon
+0229B6	Steel Battle Axe	weapon
+0229B7	Steel Bow	weapon
+0229B8	Steel Claymore	weapon
+0229B9	Steel Dagger	weapon
+0229BA	Steel Longsword	weapon
+0229BB	Steel Mace	weapon
+0229BC	Steel Shortsword	weapon
+0229BD	Steel War Axe	weapon
+0229BE	Steel Warhammer	weapon
+0229BF	Elven Bow	weapon
+0229C0	Elven Arrow	arrow
+0229C1	Steel Arrow	arrow
+022A2B	Claymore of the Glacier	weapon
+022A2C	Dagger of the Glacier	weapon
+022A2E	Longsword of the Glacier	weapon
+022A2F	Mace of the Glacier	weapon
+022A71	Feed Bag Key	key
+022A72	Edgar's Discount Spells	key
+022B06	Mystic Dawn Commentaries 3	quest
+022B07	Mystic Dawn Commentaries 4	quest
+022B17	Dwemer History and Culture	book
+022B6E	King and Queen Tavern Key	key
+022BA8	Blade of Woe	quest
+022BAF	Severius Atius' Key	key
+022BB0	Helvo Atius' Key	key
+022BB2	Angelie's House Key	key
+022BB4	Bantien's Key	key
+022BB6	Agarmir's House Key	key
+022BB9	Athram House Key	key
+022BBA	Ontus Vanin's Key	key
+022BBB	Matthias' House Key	key
+022BBF	Dynari Amnis' Key	key
+022BC0	Thamriel's House Key	key
+022BC1	Ra'jiradh's House Key	key
+022BC3	Astinia Atius' Key	key
+022BC4	Usheeja's House Key	key
+022BC5	S'rathad's House Key	key
+022BC6	Dorian's House Key	key
+022BC8	Jakben Imbel's House Key	key
+022BDE	Claudius Arcadia's House Key	key
+022BDF	Aredil's House Key	key
+022BE0	J'mhad's House Key	key
+022BE1	Glass Arrow	arrow
+022BE2	Dwarven Arrow	arrow
+022DB0	Elder Scroll	quest
+022DB4	Plan for the Big Heist	quest
+022DB5	Arrow of Extrication	quest
+022E5B	Frost Salts	ingredient
+022E65	Knightfall	quest
+022E6D	Wedding Ring	quest
+022EBD	Shortsword of the Glacier	weapon
+022F1A	Refined Frost Salts	quest
+022F20	Blades Boots	armor
+022F65	Blades Cuirass	armor
+022F6F	Blades Gauntlets	armor
+022F70	Blades Greaves	armor
+022F71	Blades Helmet	armor
+022F7F	Blades Shield	armor
+023003	War Axe of the Glacier	weapon
+023087	Warhammer of the Glacier	weapon
+02308B	Battle Axe of Blizzards	weapon
+02308D	Bow of Blizzards	weapon
+023095	Claymore of Blizzards	weapon
+023098	Dagger of Blizzards	weapon
+0230A6	Longsword of Blizzards	weapon
+0230AB	Mace of Blizzards	weapon
+0230AC	Shortsword of Blizzards	weapon
+0230AD	War Axe of Blizzards	weapon
+0230D3	Warhammer of Blizzards	weapon
+0230D9	Battle Axe of Winter	weapon
+0230DD	Bow of Winter	weapon
+0230DE	Claymore of Winter	weapon
+0230DF	Dagger of Winter	weapon
+0230E0	Longsword of Winter	weapon
+0230E1	Mace of Winter	weapon
+0230E2	Shortsword of Winter	weapon
+0230E3	War Axe of Winter	weapon
+0230E4	Warhammer of Winter	weapon
+023198	Leather Greaves	armor
+023199	Leather Gauntlets	armor
+02319A	Leather Cuirass	armor
+02319B	Leather Boots	armor
+02319C	Leather Helmet	armor
+02319D	Blue Velvet Outfit	clothing
+02319E	Blue Suede Shoes	clothing
+023318	Blades Cuirass	armor
+023329	Blades Greaves	armor
+02391C	Blades Gauntlets	armor
+023921	Blades Boots	armor
+023922	Blades Shield	armor
+023923	Steel Shield	armor
+023D33	Emperor's Robe	clothing
+023D53	Emperor's Shoes	clothing
+023D67	Petty Soul Gem	soulgem
+023D69	Lesser Soul Gem	soulgem
+023D89	Bread Loaf	ingredient
+023FFD	Prison Cell Key	key
+0242B2	Chorrol Castle Private Area	quest
+0242B5	Chanel's Key	key
+0242B6	Arriana Valga's Key	key
+0243D3	2920, Sun's Dusk	book
+0243D7	2920, First Seed	book
+0243DB	2920, Evening Star	book
+0243DD	Palla, volume 2	book
+0243E7	Feyfolken I	book
+0243ED	Feyfolken II	book
+0243F1	Feyfolken III	book
+0243F3	The Third Door	book
+0243FF	The Seed	book
+02453A	More Than Mortal	book
+02453B	Azura and the Box	book
+024543	Aevar Stone-Singer	book
+024544	Fall of the Snow Prince	book
+024550	Biography of Barenziah, v 1	book
+024551	Biography of Barenziah, v 2	book
+024552	Biography of Barenziah, v 3	book
+024553	Biography of Barenziah, v 3	book
+024554	Brief History of the Empire, v 1	book
+024555	Brief History of the Empire, v 2	book
+024556	Brief History of the Empire, v 3	book
+024557	Brief History of the Empire, v 4	book
+024558	Report: Disaster at Ionith	book
+024559	The Argonian Account, Book 2	book
+02455A	The Argonian Account, Book 4	book
+02455B	Guide to Anvil	book
+02455C	Guide to Skingrad	book
+02455D	Guide to Chorrol	book
+02455E	Guide to Bruma	book
+02455F	Guide to Bravil	book
+024560	Guide to Leyawiin	book
+024561	Guide to Cheydinhal	book
+024562	Guide to the Imperial City	book
+024563	The Book of Daedra	book
+024564	Darkest Darkness	book
+024565	The Eastern Provinces	book
+024566	Frontier, Conquest	book
+024567	Fundaments of Alchemy	book
+024568	Galerion The Mystic	book
+024569	A Less Rude Song	book
+02456A	Manual of Arms	book
+02456B	Manual of Spellcraft	book
+02456C	Mixed Unit Tactics	book
+02456D	On Morrowind	book
+02456E	Mysterious Akavir	book
+02456F	Gods and Worship	book
+024570	The Real Barenziah, v 1	book
+024571	The Real Barenziah, v 2	book
+024572	The Real Barenziah, v 3	book
+024573	The Real Barenziah, v 4	book
+024574	The Real Barenziah, v 5	book
+024575	Ruins of Kemel-Ze	book
+024576	A Children's Anuad	book
+024577	Ten Commands: Nine Divines	book
+024578	The Amulet of Kings	book
+024579	Trials of St. Alessia	book
+02457A	Tamrielic Lore	book
+02457B	The Firmament	book
+02457C	Varieties of Daedra	book
+02457D	The Madness of Pelagius	book
+02457E	On Oblivion	book
+02457F	Provinces of Tamriel	book
+024580	Mystery of Talara, v 5	book
+024581	The Wolf Queen, v 8	book
+024582	Spirit of the Daedra	book
+024583	The Legendary Scourge	book
+024584	Arcana Restored	book
+024585	The Posting of the Hunt	book
+024586	The Brothers of Darkness	book
+024587	Children of the Sky	book
+024588	Five Songs of King Wulfharth	book
+024589	Fragment: On Artaeum	book
+02458A	Hanging Gardens	book
+02458B	Mysticism	book
+02458C	Nerevar Moon and Star	book
+02458D	N'Gasta! Kvata! Kvakis!	book
+02458E	The Old Ways	book
+02458F	Origin of the Mages Guild	book
+024590	The Pig Children	book
+024591	The Red Book of Riddles	book
+024592	The True Nature of Orcs	book
+024593	The Waters of Oblivion	book
+024594	The Wild Elves	book
+024595	Followers of the Gray Fox	book
+024596	The Five Tenets	book
+024764	Fur Greaves	armor
+024765	Fur Gauntlets	armor
+024766	Fur Cuirass	armor
+024767	Fur Boots	armor
+024768	Fur Helmet	armor
+024DCA	Akaviri Katana	weapon
+024DE2	Mythic Dawn Robe	clothing
+024FE9	A Rusty Key	key
+025039	Dragon's Tongue	ingredient
+02503A	Redwort Flower	ingredient
+025056	Fur Shield	armor
+025058	Leather Shield	armor
+025067	Teekeeus' Key	key
+025099	Storeroom Key	key
+0250A0	Amulet of Kings	quest
+02521F	Silver Longsword	weapon
+025220	Silver Shortsword	weapon
+025221	Silver BattleAxe	weapon
+025222	Silver War Axe	weapon
+025223	Silver Mace	weapon
+025224	Silver Dagger	weapon
+025225	Silver Warhammer	weapon
+025226	Silver Claymore	weapon
+025227	Silver Bow	weapon
+025231	Iron Bow	weapon
+025B33	Garridan's Tear	quest
+026085	Southern Books Key	quest
+026089	Waterfront Sewers Key	quest
+026263	Bound Shield	armor
+02626A	Bound Boots	armor
+02626B	Bound Cuirass	armor
+02626C	Bound Gauntlets	armor
+026270	Bound Greaves	armor
+026272	Bound Helmet	armor
+026836	Wariel's Key	key
+026AC9	Eye of Nocturnal	quest
+026B08	Rat Poison	ingredient
+026B1D	Modern Heretics	book
+026B22	Umbra	quest
+026B25	Statuette of a Dog	quest
+026B5C	Troll Fat	ingredient
+026CD5	Roebeck Bridge Room Key	key
+026D8B	Mages Guild Charter	book
+027318	Sack Cloth Pants	clothing
+027319	Sack Cloth Shirt	clothing
+02731A	Sack Cloth Sandals	clothing
+027477	Imperial Sewer Key	quest
+0274F5	Sewer Gate Key	key
+02766D	Anvil Cuirass	armor
+027673	Bravil Cuirass	armor
+027677	Bruma Cuirass	armor
+027678	Cheydinhal Cuirass	armor
+027679	Chorrol Cuirass	armor
+02767A	Kvatch Cuirass	armor
+02767B	Leyawiin Cuirass	armor
+02767C	Guard Helmet	armor
+0277AE	Earana's Notes	quest
+0280A9	Dar-Ma's Diary	book
+028276	Languorwine Antidote	quest
+028277	Languorwine Blade	quest
+028587	Breeches	clothing
+02858B	Shirt with Suspenders	clothing
+02858E	Clogs	clothing
+028731	Green Felt Linens	clothing
+028732	Collared Shirt	clothing
+028733	Buckled Shoes	clothing
+028ADE	Legion Boots	armor
+028ADF	Legion Cuirass	armor
+028AE0	Legion Gauntlets	armor
+028AE1	Legion Greaves	armor
+028AE2	Legion Helmet	armor
+028B7B	Hackdirt Key	key
+028BA0	Honorblade of Chorrol	quest
+028EDE	Escape Route Key	key
+02917B	Flanau Hlaalu's Key	key
+02917D	Chorrol Dungeon Key	key
+029184	Canne's Key	key
+029185	Bernadette Peneles' Key	key
+029186	Gunder's Key	key
+029187	Agnete's Key	key
+029188	Reman Broder's Key	key
+029189	Salmo's Key	key
+02918A	Shameer's Key	key
+02918B	Surilie's House Key	key
+02918C	Tamika's Key	key
+02918D	Toutius Sextius' Key	key
+02918E	Undena Orethi's Key	key
+02918F	Uuras' Key	key
+029190	Lazare Milvan's Key	key
+029211	Seed-Neeus' Key	key
+029212	Estelle Renoit's Key	key
+029213	Rasheda's Key	key
+029214	Chorrol Chapel Undercroft Key	key
+029216	Rimalus Bruiant's Key	key
+029217	Vilena Donton's Key	key
+029218	Francois Motierre's Key	key
+029219	Jirolin Doran's Key	key
+02921A	Alberic Litte's Key	key
+02921B	Eugal Belette's Key	key
+02921C	Casta Scribonia's Key	key
+02921D	Reynald Jemane's Key	key
+02921E	Murgakh gro-Ushag's Key	key
+02921F	Valus Odiil's Key	key
+029220	Modryn Oreyn's Key	key
+02996A	The Grey Aegis	armor
+02A577	Brenus Astis' Journal	quest
+02AD2A	Chorrol Jail Key	key
+02AD85	Ebony Cuirass	armor
+02ADAC	Skingrad Guardhouse Key	key
+02ADCE	Ogre Skin Shield	clothing
+02ADCF	Lightning Strider Shield	clothing
+02ADD0	Spellbinder Greaves	clothing
+02ADD1	Seastrider's Helmet	clothing
+02AF03	Carved Panel	quest
+02AF06	High Fane Key	quest
+02B455	Umbacano Manor Key	key
+02B456	Umbacano's Key	key
+02B558	Bow of Quietus	weapon
+02B559	Bow of Silence	weapon
+02B55F	Shortsword of Paralysis	weapon
+02B560	Dagger of Paralysis	weapon
+02B561	Battle Axe of Sparks	weapon
+02B562	Bow of Sparks	weapon
+02B563	Claymore of Sparks	weapon
+02B564	Dagger of Sparks	weapon
+02B565	Longsword of Sparks	weapon
+02B566	Mace of Sparks	weapon
+02B567	Shortsword of Sparks	weapon
+02B571	War Axe of Sparks	weapon
+02B572	Warhammer of Sparks	weapon
+02B573	Quality Battle Axe Spark	weapon
+02B585	Bow of Jolts	weapon
+02B586	Claymore of Jolts	weapon
+02B588	Dagger of Jolts	weapon
+02B589	Longsword of Jolts	weapon
+02B58A	Mace of Jolts	weapon
+02B58B	War Axe of Jolts	weapon
+02B58C	Warhammer of Jolts	weapon
+02B8D6	Battle Axe of Shocking	weapon
+02B8D7	Bow of Shocking	weapon
+02B8D8	Claymore of Shocking	weapon
+02B8D9	Dagger of Shocking	weapon
+02B8DD	Longsword of Shocking	weapon
+02B90B	Belted Braies	clothing
+02B90C	Belted Vest	clothing
+02B90D	Braided Leather Sandals	clothing
+02BAAA	Mace of Shocking	weapon
+02BB17	Shortsword of Shocking	weapon
+02BD0F	War Axe of Shocking	weapon
+02BD6B	Warhammer of Shocking	weapon
+02BDDD	Battle Axe of Voltage	weapon
+02BEB2	Bow of Voltage	weapon
+02BFF3	Claymore of Voltage	weapon
+02BFF4	Dagger of Voltage	weapon
+02BFF5	Long Sword of Voltage	weapon
+02BFF6	Mace of Voltage	weapon
+02BFF7	Shortsword of Voltage	weapon
+02BFF8	War Axe of Voltage	weapon
+02BFF9	Warhammer of Voltage	weapon
+02BFFA	Battle Axe of the Dynamo	weapon
+02BFFB	Bow of the Dynamo	weapon
+02BFFC	Claymore of the Dynamo	weapon
+02BFFD	Dagger of the Dynamo	weapon
+02C00C	Longsword of the Dynamo	weapon
+02C00D	Mace of the Dynamo	weapon
+02C00E	Shortsword of the Dynamo	weapon
+02C020	War Axe of the Dynamo	weapon
+02C025	Warhammer of the Dynamo	weapon
+02C0F4	Olive Vest	clothing
+02C0F6	Stitched Green Shirt	clothing
+02C0F8	Burlap Vest	clothing
+02C0FA	Flax Tunic	clothing
+02C0FC	Mithril Boots	armor
+02C0FE	Mithril Cuirass	armor
+02C100	Mithril Gauntlets	armor
+02C102	Mithril Greaves	armor
+02C104	Mithril Helmet	armor
+02C212	Inquisitor's Helmet	clothing
+02C214	Inquisitor's Gauntlets	clothing
+02C215	Boots of the Thrall	clothing
+02C217	Gauntlets of Brutality	clothing
+02C218	Cuirass of Fortitude	clothing
+02C21A	Deathmarch Greaves	clothing
+02C21B	Cuirass of the Undefeated	clothing
+02C21D	Warforger's Gauntlets	clothing
+02C21E	Boots of the Taskmaster	clothing
+02C220	Dwarvenskin Shield	clothing
+02C221	Gauntlets of Punishment	clothing
+02C223	Cuirass of the Blood Legion	clothing
+02C224	Moonshadow Gauntlets	clothing
+02C226	Moonshadow Shield	clothing
+02C227	Shield of Vengence	clothing
+02C228	Shield of Animus	clothing
+02C229	Flamewalker Greaves	clothing
+02C233	Nordslayer Gauntlets	clothing
+02C235	Mageslayer's Helmet	clothing
+02C239	Slavemaster's Greaves	clothing
+02C23B	Cuirass of the Pit Viper	clothing
+02C23F	Boots of the Storm	clothing
+02C244	Monolithic Shield	clothing
+02C245	Stormlord's Shield	clothing
+02C247	Magebane Greaves	clothing
+02C24E	Helmet of the Flood	clothing
+02C278	Battle Axe of Lightning	weapon
+02C27A	Bow of Lightning	weapon
+02C27B	Claymore of Lightning	weapon
+02C27D	Dagger of Lightning	weapon
+02C27E	Longsword of Lightning	weapon
+02C280	Mace of Lightning	weapon
+02C281	Shortsword of Lightning	weapon
+02C283	War Axe of Lightning	weapon
+02C284	Warhammer of Lightning	weapon
+02C286	Battle Axe of Storms	weapon
+02C287	Bow of Storms	weapon
+02C289	Claymore of Storms	weapon
+02C28D	Dagger of Storms	weapon
+02C28F	Longsword of Storms	weapon
+02C290	Mace of Storms	weapon
+02C292	Shortsword of Storms	weapon
+02C296	War Axe of Storms	weapon
+02C298	Warhammer of Storms	weapon
+02C460	Skingrad Castle Silver Key	key
+02C461	Skingrad Castle Key	key
+02C633	Blackheart's Ring	quest
+02C677	Soris Arenim's Key	key
+02C6A8	Mages Staff	quest
+02C6ED	Element of Resolve	quest
+02C6EE	Element of Patience	quest
+02C6EF	Element of Courage	quest
+02C6F0	Element of Perception	quest
+02C8DD	Cleansing of the Fane	book
+02CDC6	Dreamworld Amulet	quest
+02CF33	Henantier's Key	key
+02CF34	Dro'shanji's Key	key
+02CF9F	Torch	misc
+02D72B	Broken Sword	quest
+02D72E	Shortsword of Jolts	weapon
+02E5AC	Ring of Burden	clothing
+02E71C	Sleeping Potion	potion
+02E99F	Falcar's Key	quest
+02ECAC	Fishing Waders	clothing
+02ECAD	Patched Vest	clothing
+02ECB0	Green Wool Shirt	clothing
+02EE72	Imp Gall	ingredient
+02EE74	Shield Ring	clothing
+02FF32	A Bloody Journal	quest
+03001B	Reverse Invisibility	quest
+031D31	Kvatch Guard House Key	quest
+032665	Fort Sutch Gate Key	key
+032D49	Light Iron Shield	armor
+032DA0	Colovian Signet Ring	quest
+033525	Bound Mythic Dawn Armor	armor
+033526	Poison of Nab	potion
+03353B	Ayleid Reference Text	quest
+033568	Minotaur Horn	ingredient
+033569	Cyrodilic Brandy	potion
+03356A	Hist Sap	potion
+0335A8	Indarys Signet Ring	quest
+03365C	Alkanet Flower	ingredient
+03365D	Apple	ingredient
+03365E	Arrowroot	ingredient
+03365F	Beef	ingredient
+033663	Blackberry	ingredient
+033664	Bloodgrass	ingredient
+033665	Boar Meat	ingredient
+033666	Carrot	ingredient
+033668	Cheese Wedge	ingredient
+033669	Cheese Wheel	ingredient
+03366A	Clannfear Claws	ingredient
+03366B	Corn	ingredient
+03366C	Crab Meat	ingredient
+033670	Daedra Silk	ingredient
+033671	Daedra Venin	ingredient
+033672	Daedroth Teeth	ingredient
+033673	Dreugh Wax	ingredient
+033674	Flour	ingredient
+033675	Fire Salts	ingredient
+033677	Garlic	ingredient
+033678	Ginkgo Leaf	ingredient
+033679	Ginseng	ingredient
+03367B	Grapes	ingredient
+03367C	Ham	ingredient
+03367D	Harrada	ingredient
+03367E	Ironwood Nut	ingredient
+033680	Leek	ingredient
+033681	Lettuce	ingredient
+033683	Mandrake Root	ingredient
+033685	Mort Flesh	ingredient
+033686	Mutton	ingredient
+033687	Foxglove Nectar	ingredient
+033688	Nightshade	ingredient
+033689	Ogre's Teeth	ingredient
+03368A	Onion	ingredient
+03368B	Pear	ingredient
+03368C	Potato	ingredient
+03368D	Pumpkin	ingredient
+03368E	Radish	ingredient
+03368F	Rat Meat	ingredient
+033690	Rice	ingredient
+033691	Root Pulp	ingredient
+033692	Scales	ingredient
+033693	Scamp Skin	ingredient
+033696	Somnalius Frond	ingredient
+033697	Spiddal Stick	ingredient
+033699	Strawberry	ingredient
+03369A	Sweetcake	ingredient
+03369B	Sweetroll	ingredient
+03369D	Tobacco	ingredient
+03369E	Tomato	ingredient
+03369F	Void Salts	ingredient
+0336A0	Watermelon	ingredient
+0336A1	Wheat Grain	ingredient
+0336A2	White Seed Pod	ingredient
+033910	Dagon Shrine Key	key
+033911	Ritual Key	quest
+033C71	Gallenus Rosentia's Key	key
+0345AF	Great Welkynd Stone	quest
+0347C8	Manduin's Amulet	quest
+034875	Waterfront Tax Records	quest
+034E52	Rolled Up Portrait	quest
+0352BA	Russet Felt Outfit	clothing
+0352BB	Russet Felt Shoes	clothing
+0352BF	Mithril Shield	armor
+0352C1	Iron Shield	armor
+0352C3	Anvil Shield	armor
+0352C5	Bravil Shield	armor
+0352C7	Bruma Shield	armor
+0352C9	Cheydinhal Shield	armor
+0352CB	Chorrol Shield	armor
+0352CD	Kvatch Shield	armor
+0352CF	Leyawiin Shield	armor
+0352D1	Skingrad Shield	armor
+0352D3	Legion Shield	armor
+03537A	War Axe of Souls	weapon
+035385	Quality Battle Axe Soul Trap	weapon
+035396	War Axe of Seduction	weapon
+035397	Battle Axe of Soul Traps	weapon
+035398	War Axe of Soul Traps	weapon
+03539A	Battle Axe of Deception	weapon
+03539B	War Axe of Deception	weapon
+03539C	Battle Axe of Beguilement	weapon
+0353C2	Battle Axe of Damnation	weapon
+0353C5	War Axe of Damnation	weapon
+0353CA	Battle Axe of Soul Snares	weapon
+0353CB	War Axe of Soul Snares	weapon
+0353CC	Mace of Repelling	weapon
+0353CE	Warhammer of the Grave	weapon
+0353CF	Warhammer of Warding	weapon
+0353D0	Mace of Warding	weapon
+0353D1	Mace of Aversion	weapon
+0353D2	Warhammer of Aversion	weapon
+0353D4	Mace of Turning	weapon
+0355A6	Unfinished Staff	quest
+0355ED	Amantius Allectus' Diary	quest
+035644	Warhammer of Turning	weapon
+035705	Blackwood Co. Basement Key	quest
+03597C	Tun-Zeeus' Key	key
+03597D	Castle Leyawiin Key	key
+03597E	Castle Leyawiin Interior Key	key
+03597F	Leyawiin City Watch Key	key
+035980	Dar Jee's Key	key
+035981	J'bari's Key	key
+035982	Alval Uvani's Key	key
+035983	Derics' Key	key
+035985	Margarte's Key	key
+035986	Weebam-Na's Key	key
+035987	Ra'Jahirr's Key	key
+035988	Cingor's Key	key
+035989	Ahdarji 's House Key	key
+03598A	Otumeel's Key	key
+03598B	Plotius' Key	key
+03598C	Coast Guard Station Key	key
+03598D	Gundalas' Key	key
+0359E7	Mace of Abeyance	weapon
+035A24	Warhammer of Abeyance	weapon
+035A64	Mace of Holy Light	weapon
+035AAE	Warhammer of Holy Light	weapon
+035AB3	Mace of the Undead	weapon
+035AB6	Warhammer of the Undead	weapon
+035C27	Battle Axe of Souls	weapon
+035DAB	Warden Kastav's Key	key
+035DCD	Dwarven Battle Axe	weapon
+035DCE	Dwarven Bow	weapon
+035DCF	Dwarven Claymore	weapon
+035DD0	Dwarven Dagger	weapon
+035DD1	Dwarven Longsword	weapon
+035DD2	Dwarven Mace	weapon
+035DD3	Dwarven Shortsword	weapon
+035DD4	Dwarven War Axe	weapon
+035DD5	Dwarven Warhammer	weapon
+035E3E	Novaroma Key	key
+035E3F	Nord Winds Key	key
+035E43	Hammer and Axe Key	key
+035E44	Castle Bruma Key	key
+035E45	Castle Bruma Interior Key	key
+035E47	Honmund's Key	key
+035E48	Baenlin's Key	key
+035E49	Lyra Rosentia's Key	key
+035E4B	Lirrians' Key	key
+035E4D	Brolus' Key	key
+035E4E	Ongar's Key	key
+035E50	Basement Key	key
+035E51	Arnora's Key	key
+035E53	Regner's Key	key
+035E54	Helvius Cecia's Key	key
+035E55	J'Ghasta's Key	key
+035E56	Brotch Calus' Key	key
+035E5B	Glass Dagger	weapon
+035E5C	Glass Shortsword	weapon
+035E5D	Glass War Axe	weapon
+035E5E	Glass Mace	weapon
+035E5F	Glass Longsword	weapon
+035E60	Glass Battle Axe	weapon
+035E61	Glass Claymore	weapon
+035E62	Glass Warhammer	weapon
+035E63	Elven Dagger	weapon
+035E64	Elven Shortsword	weapon
+035E65	Elven War Axe	weapon
+035E66	Elven Mace	weapon
+035E67	Elven Battle Axe	weapon
+035E68	Elven Claymore	weapon
+035E69	Elven Warhammer	weapon
+035E6A	Ebony Dagger	weapon
+035E6B	Ebony Shortsword	weapon
+035E6C	Ebony War Axe	weapon
+035E6D	Ebony Mace	weapon
+035E6E	Ebony Longsword	weapon
+035E6F	Ebony Battle Axe	weapon
+035E70	Ebony Claymore	weapon
+035E71	Ebony Warhammer	weapon
+035E72	Daedric Dagger	weapon
+035E73	Daedric Shortsword	weapon
+035E74	Daedric War Axe	weapon
+035E75	Daedric Mace	weapon
+035E76	Daedric Longsword	weapon
+035E77	Daedric Battle Axe	weapon
+035E78	Daedric Claymore	weapon
+035E79	Daedric Warhammer	weapon
+035E7A	Glass Bow	weapon
+035E7B	Ebony Bow	weapon
+035E7C	Daedric Bow	weapon
+035E95	Ahdarji's Ring	quest
+035F86	Crystal Ball	quest
+035F8C	Leyawiin Dungeon Key	key
+035F8D	Skingrad Dungeon Key	key
+036243	Bruma Chapel Key	key
+036261	Bruma Dungeon Key	key
+03633F	Glass Helmet	armor
+036340	Glass Gauntlets	armor
+036341	Glass Boots	armor
+036342	Glass Greaves	armor
+036343	Glass Cuirass	armor
+036344	Glass Shield	armor
+036345	Dwarven Helmet	armor
+036346	Dwarven Gauntlets	armor
+036347	Dwarven Boots	armor
+036348	Dwarven Greaves	armor
+036349	Dwarven Cuirass	armor
+03634A	Dwarven Shield	armor
+03634B	Orcish Helmet	armor
+03634C	Orcish Gauntlets	armor
+03634D	Orcish Boots	armor
+03634E	Orcish Greaves	armor
+03634F	Orcish Cuirass	armor
+036350	Orcish Shield	armor
+036351	Ebony Helmet	armor
+036352	Ebony Gauntlets	armor
+036353	Ebony Boots	armor
+036354	Ebony Greaves	armor
+036355	Viperbane Cuirass	clothing
+036356	Ebony Shield	armor
+036357	Daedric Helmet	armor
+036358	Daedric Gauntlets	armor
+036359	Daedric Boots	armor
+03635A	Daedric Greaves	armor
+03635B	Daedric Cuirass	armor
+03635C	Daedric Shield	armor
+03647D	Blackwood Shield	armor
+03647E	The Path of Transcendence	book
+0366B1	Log of the Emma May	quest
+0366B3	Grantham Blakeley's Map	quest
+0366BC	Small Key	quest
+037F7E	Tamika Vintage 399	potion
+037F7F	Cheap Wine	potion
+037F80	Surilie Brothers Wine	potion
+037F81	Tamika's West Weald Wine	potion
+037F82	Surilie Brothers Vintage 415	potion
+037F83	Tamika Vintage 415	potion
+037F84	Surilie Brothers Vintage 399	potion
+038011	Brass Ring	clothing
+038012	Copper Ring	clothing
+038013	Jade Ring	clothing
+038014	Silver Ruby Ring	clothing
+038015	Gold Ring	clothing
+038016	Ebony Ring	clothing
+038017	Brass Pearl Ring	clothing
+038018	Brass Topaz Ring	clothing
+038019	Copper Pearl Ring	clothing
+03801A	Copper Topaz Ring	clothing
+03801B	Copper Ruby Ring	clothing
+03801C	Jade Topaz Ring	clothing
+03801D	Jade Ruby Ring	clothing
+03801E	Jade Sapphire Ring	clothing
+03801F	Silver Ring	clothing
+038020	Silver Sapphire Ring	clothing
+038021	Silver Emerald Ring	clothing
+038022	Gold Sapphire Ring	clothing
+038023	Gold Emerald Ring	clothing
+038024	Gold Diamond Ring	clothing
+038025	Ebony Emerald Ring	clothing
+038026	Ebony Diamond Ring	clothing
+038027	Bronze Necklace	clothing
+038028	Copper Necklace	clothing
+038029	Jade Necklace	clothing
+03802A	Silver Necklace	clothing
+03802B	Gold Necklace	clothing
+03802C	Jeweled Necklace	clothing
+03802D	Bronze Amulet	clothing
+03802E	Copper Amulet	clothing
+03802F	Jade Amulet	clothing
+038030	Silver Amulet	clothing
+038031	Gold Amulet	clothing
+038032	Jeweled Amulet	clothing
+0382D1	Petty Soul Gem	soulgem
+0382D2	Lesser Soul Gem	soulgem
+0382D3	Lesser Soul Gem	soulgem
+0382D4	Common Soul Gem	soulgem
+0382D5	Common Soul Gem	soulgem
+0382D6	Common Soul Gem	soulgem
+0382D7	Greater Soul Gem	soulgem
+0382D8	Greater Soul Gem	soulgem
+0382D9	Greater Soul Gem	soulgem
+0382DA	Greater Soul Gem	soulgem
+0382DB	Grand Soul Gem	soulgem
+0382DC	Grand Soul Gem	soulgem
+0382DD	Grand Soul Gem	soulgem
+0382DE	Grand Soul Gem	soulgem
+0382DF	Grand Soul Gem	soulgem
+0382E0	Black Soul Gem	soulgem
+03841A	Dagger of Absorption	weapon
+03841B	Warhammer of Absorption	weapon
+03841C	Mace of Absorption	weapon
+03841D	Longsword of Absorption	weapon
+03841E	Shortsword of Absorption	weapon
+03841F	Battle Axe of Absorption	weapon
+038420	War Axe of Absorption	weapon
+038447	Gelebourne's Journal	quest
+038449	Raynil's Room Key	quest
+03844E	Great Sigil Stone	quest
+038510	Blackwood Cuirass	armor
+038511	Blackwood Gauntlets	armor
+038512	Blackwood Greaves	armor
+038513	Blackwood Helmet	armor
+038514	Blackwood Boots	armor
+0385A2	Gelebourne's Key	quest
+0385A3	Raynil's Key	quest
+0385A4	Bradon's Key	quest
+0387A6	Warhammer of Siphoning	weapon
+0387A7	Mace of Siphoning	weapon
+0387A8	Mace of Feeding	weapon
+0387A9	Warhammer of Feeding	weapon
+0387AA	Dagger of Depletion	weapon
+0387AB	Shortsword of Depletion	weapon
+0387AC	Longsword of Depletion	weapon
+0387AD	Mace of Depletion	weapon
+0387AE	Battle Axe of Depletion	weapon
+0387AF	War Axe of Depletion	weapon
+0387B0	Warhammer of Depletion	weapon
+0387B1	Mace of Weight	weapon
+0387B2	Warhammer of Weight	weapon
+0387B3	Warhammer of Strain	weapon
+0387B4	Mace of Strain	weapon
+0387B5	Akaviri Warhammer Burden	weapon
+0387B6	Mace of Burden	weapon
+0387B7	Mace of Overload	weapon
+0387B8	Warhammer of Overload	weapon
+0387B9	Warhammer of Encumbrance	weapon
+0387BA	Mace of Encumbrance	weapon
+0387BB	Warhammer of Excess	weapon
+0387BC	Mace of Excess	weapon
+0387BD	Warhammer of Deadweight	weapon
+0387BE	Mace of Deadweight	weapon
+0389E6	Dagger of Enfeeblement	weapon
+0389E7	Shortsword of Enfeeblement	weapon
+0389E8	Longsword of Enfeeblement	weapon
+0389E9	Mace of Enfeeblement	weapon
+0389EA	Warhammer of Enfeeblement	weapon
+0389EB	War Axe of Enfeeblement	weapon
+038B07	Mundane Amulet	quest
+038B2F	Journal of the Lord Lovidicus	quest
+038B98	Pearl	misc
+038B99	Flawed Pearl	misc
+038B9A	Flawless Pearl	misc
+038B9B	Topaz	misc
+038B9C	Flawed Topaz	misc
+038B9D	Flawless Topaz	misc
+038B9E	Ruby	misc
+038B9F	Flawed Ruby	misc
+038BA0	Flawless Ruby	misc
+038BA1	Sapphire	misc
+038BA2	Flawed Sapphire	misc
+038BA3	Flawless Sapphire	misc
+038BA4	Emerald	misc
+038BA5	Flawless Emerald	misc
+038BA6	Flawed Emerald	misc
+038BA7	Diamond	misc
+038BA8	Flawed Diamond	misc
+038BA9	Flawless Diamond	misc
+038EE9	Agronak's Mysterious Key	quest
+03A856	Fine Steel Battle Axe	weapon
+03A857	Fine Steel Bow	weapon
+03A858	Fine Steel Claymore	weapon
+03A859	Fine Steel Dagger	weapon
+03A85A	Fine Steel Longsword	weapon
+03A85B	Fine Steel Mace	weapon
+03A85C	Fine Steel Shortsword	weapon
+03A85D	Fine Steel War Axe	weapon
+03A85E	Fine Steel Warhammer	weapon
+03A85F	Fine Iron Battle Axe	weapon
+03A860	Fine Iron Bow	weapon
+03A861	Fine Iron Claymore	weapon
+03A862	Fine Iron Dagger	weapon
+03A863	Fine Iron Longsword	weapon
+03A864	Fine Iron Mace	weapon
+03A865	Fine Iron Shortsword	weapon
+03A866	Fine Iron War Axe	weapon
+03A867	Fine Iron Warhammer	weapon
+03AA82	Steel Cutlass	weapon
+03AB3E	Warhammer of Weakness	weapon
+03AB3F	Dagger of Weakness	weapon
+03AB40	Mace of Weakness	weapon
+03AB41	Longsword of Weakness	weapon
+03AB42	Shortsword of Weakness	weapon
+03AB43	Battle Axe of Weakness	weapon
+03AB44	War Axe of Weakness	weapon
+03AB6B	Bow of Weariness	weapon
+03AB6C	Bow of Harm	weapon
+03AB6D	Warhammer of Jinxing	weapon
+03AB6E	Dagger of Jinxing	weapon
+03AB6F	Battle Axe of Jinxing	weapon
+03AB70	Longsword of Jinxing	weapon
+03AB71	Shortsword of Jinxing	weapon
+03AB72	War Axe of Jinxing	weapon
+03AB73	Mace of Jinxing	weapon
+03AB74	Claymore of Jinxing	weapon
+03AB75	Claymore of Depletion	weapon
+03AB87	Bow of Curses	weapon
+03ABB9	Emperor's Cuirass	armor
+03AC88	Bow of Despair	weapon
+03AC89	Bow of Gloom	weapon
+03AF06	Warhammer of Decay	weapon
+03AF07	Mace of Decay	weapon
+03AF08	Mace of Dissolution	weapon
+03AF09	Warhammer of Dissolution	weapon
+03AF0A	Mace of Fracturing	weapon
+03AF0B	Warhammer of Fracturing	weapon
+03AF0C	Warhammer of Putrification	weapon
+03AF0D	Mace of Putrification	weapon
+03AF0E	Mace of Rending	weapon
+03AF0F	Warhammer of Rending	weapon
+03B1DC	Agronak's Raiment	quest
+03B375	Club	weapon
+03B3FF	Battle Axe of Siphoning	weapon
+03B400	War Axe of Siphoning	weapon
+03B401	War Axe of Feeding	weapon
+03B402	Battle Axe of Feeding	weapon
+03B403	Battle Axe of Transmogrify	weapon
+03B404	Mace of Transmogrify	weapon
+03B405	War Axe of Transmogrify	weapon
+03B406	Warhammer of Transmogrify	weapon
+03B407	Battle Axe of Decay	weapon
+03B408	War Axe of Decay	weapon
+03B409	War Axe of Dissolution	weapon
+03B40A	Battle Axe of Dissolution	weapon
+03B40B	War Axe of Fracturing	weapon
+03B40C	Battle Axe of Putrification	weapon
+03B40D	War Axe of Putrification	weapon
+03B40E	Battle Axe of Rending	weapon
+03B40F	War Axe of Rending	weapon
+03BF60	Blade of Fiery Light	weapon
+03BF61	Dagger of Pacification	weapon
+03BF62	Voltag	weapon
+03BF63	Sword of Submission	weapon
+03BF64	Axe of Icy Darkness	weapon
+03BF65	Mace of Legion	weapon
+03BF66	Pounder	weapon
+03C2C1	Garrus Darelliun's Key	key
+03C37E	Suspicious Letter	quest
+03C7FC	Black Soul Gem	quest
+03C803	Bands of the Chosen	quest
+03CB6A	Shortsword of the Fang	weapon
+03CB6B	Defiler	weapon
+03CCFE	Tempest	weapon
+03CCFF	Axe of Hazards	weapon
+03CD01	Immolator	weapon
+03CD02	Sword of Wounding	weapon
+03CD04	Dragon's Bow	weapon
+03CD05	Boreal	weapon
+03CD06	Blizzard Bow	weapon
+03CD07	Ghost Axe	weapon
+03CD08	Storm Bow	weapon
+03CD09	Battle Axe of Enfeeblement	weapon
+03CD2D	Fort Blueblood Key	quest
+03D7B7	Dagger of Fragments	weapon
+03D7B8	Claymore of Fragments	weapon
+03D7B9	Longsword of Fragments	weapon
+03D7BA	Shortsword of Fragments	weapon
+03D7BB	Claymore of Brittleness	weapon
+03D7BC	Dagger of Brittleness	weapon
+03D7BD	Long Sword of Brittleness	weapon
+03D7BE	Shortsword of Brittleness	weapon
+03D7BF	Claymore of Fracturing	weapon
+03D7C0	Dagger of Fracturing	weapon
+03D7C1	Longsword of Fracturing	weapon
+03D7C2	Shortsword of Fracturing	weapon
+03D7C3	Claymore of Shattering	weapon
+03D7C4	Dagger of Shattering	weapon
+03D7C5	Longsword of Shattering	weapon
+03D7C6	Shortsword of Shattering	weapon
+03D7C7	Claymore of Disintegration	weapon
+03D7C8	Dagger of Disintegration	weapon
+03D7C9	Longsword of Disintegration	weapon
+03D7CA	Shortsword of Disintegration	weapon
+03D7CB	Battle Axe of Dispel	weapon
+03D7CC	Claymore of Dispel	weapon
+03D7CD	Dagger of Dispel	weapon
+03D7CE	Longsword of Dispel	weapon
+03D7CF	Mace of Dispel	weapon
+03D7D0	Shortsword of Dispel	weapon
+03D7D1	War Axe of Dispel	weapon
+03D7D2	Warhammer of Dispel	weapon
+03D7D3	Battle Axe of Diminishing	weapon
+03D7D4	Dagger of Diminishing	weapon
+03D7D5	Longsword of Diminishing	weapon
+03D7D6	Mace of Diminishing	weapon
+03D7D7	Shortsword of Diminishing	weapon
+03D7D8	War Axe of Diminishing	weapon
+03D7D9	Warhammer of Diminishing	weapon
+03D7DA	Claymore of Weariness	weapon
+03D7DB	Dagger of Weariness	weapon
+03D7DC	Longsword of Weariness	weapon
+03D7DD	Shortsword of Weariness	weapon
+03D7DE	Claymore of Pain	weapon
+03D7DF	Dagger of Pain	weapon
+03D7E0	Longsword of Pain	weapon
+03D7E1	Shortsword of Pain	weapon
+03D7E2	Battle Axe of Sapping	weapon
+03D7E3	Claymore of Sapping	weapon
+03D7E4	Dagger of Sapping	weapon
+03D7E5	Longsword of Sapping	weapon
+03D7E6	Mace of Sapping	weapon
+03D7E7	Shortsword of Sapping	weapon
+03D7E8	Claymore of Depletion	weapon
+03D7E9	Dagger of Depletion	weapon
+03D7EA	Long Sword of Depletion	weapon
+03D7EB	Shortsword of Depletion	weapon
+03DAE7	Battle Axe of Embers	weapon
+03DAE9	Bow of Embers	weapon
+03DAEA	Claymore of Embers	weapon
+03DAEB	Dagger of Embers	weapon
+03DAEC	Longsword of Embers	weapon
+03DAED	Mace of Embers	weapon
+03DAEE	Shortsword of Embers	weapon
+03DAEF	War Axe of Embers	weapon
+03DAF0	Warhammer of Embers	weapon
+03DAF1	Quality Battle Axe Ember	weapon
+03DAF2	Bow of Burning	weapon
+03DAF3	Claymore of Burning	weapon
+03DAF4	Dagger of Burning	weapon
+03DAF5	Longsword of Burning	weapon
+03DAF6	Mace of Burning	weapon
+03DAF7	Shortsword of Burning	weapon
+03DAF8	War Axe of Burning	weapon
+03DAF9	Warhammer of Burning	weapon
+03DAFA	Battle Axe of Scorching	weapon
+03DAFB	Bow of Scorching	weapon
+03DAFC	Claymore of Scorching	weapon
+03DAFD	Dagger of Scorching	weapon
+03DAFE	Longsword of Scorching	weapon
+03DAFF	Mace of Scorching	weapon
+03DB00	Shortsword of Scorching	weapon
+03DB01	War Axe of Scorching	weapon
+03DB02	Warhammer of Scorching	weapon
+03DB03	Battle Axe of Flames	weapon
+03DB04	Bow of Flames	weapon
+03DB05	Claymore of Flames	weapon
+03DB06	Dagger of Flames	weapon
+03DB07	Long Sword of Flames	weapon
+03DB08	Mace of Flames	weapon
+03DB09	Shortsword of Flames	weapon
+03DB0A	War Axe of Flames	weapon
+03DB0B	Warhammer of Flames	weapon
+03DB0C	Battle Axe of Fire	weapon
+03DB0D	Bow of Fire	weapon
+03DB0E	Claymore of Fire	weapon
+03DB0F	Dagger of Fire	weapon
+03DB10	Longsword of Fire	weapon
+03DB11	Mace of Fire	weapon
+03DB12	Shortsword of Fire	weapon
+03DB13	War Axe of Fire	weapon
+03DB14	Warhammer of Fire	weapon
+03DB15	Battle Axe of the Blaze	weapon
+03DB16	Bow of the Blaze	weapon
+03DB17	Claymore of the Blaze	weapon
+03DB18	Dagger of the Blaze	weapon
+03DB19	Longsword of the Blaze	weapon
+03DB1A	Mace of the Blaze	weapon
+03DB1B	Shortsword of the Blaze	weapon
+03DB1C	War Axe of the Blaze	weapon
+03DB1D	Warhammer of the Blaze	weapon
+03DB1E	Battle Axe of the Inferno	weapon
+03DB1F	Bow of the Inferno	weapon
+03DB20	Claymore of the Inferno	weapon
+03DB21	Dagger of the Inferno	weapon
+03DB22	Longsword of the Inferno	weapon
+03DB23	Mace of the Inferno	weapon
+03DB24	Shortsword of the Inferno	weapon
+03DB25	War Axe of the Inferno	weapon
+03DB26	Warhammer of the Inferno	weapon
+03DB73	Claymore of Frost	weapon
+03DB74	Dagger of Frost	weapon
+03DB75	Longsword of Frost	weapon
+03DB76	Mace of Frost	weapon
+03DB77	Shortsword of Frost	weapon
+03DB78	War Axe of Frost	weapon
+03DB79	Warhammer of Frost	weapon
+03DB7A	Quality Battle Axe Shiver	weapon
+03DB7B	Bow of Numbing	weapon
+03DB7C	Claymore of Numbing	weapon
+03DB7D	Dagger of Numbing	weapon
+03DB7E	Longsword of Numbing	weapon
+03DB7F	Mace of Numbing	weapon
+03DB80	Shortsword of Numbing	weapon
+03DB81	War Axe of Numbing	weapon
+03DB82	Warhammer of Numbing	weapon
+03DB8F	Battle Axe of Frost	weapon
+03DB91	Bow of Frost	weapon
+03E45C	Thieve's Dagger	weapon
+03E45D	Mage's Mace	weapon
+03E45E	Naked Axe	weapon
+03EAAB	Tattered Pants	clothing
+03EAAC	Tattered Shirt	clothing
+03EE5D	Key	key
+03F31A	Ulrich Leland's Key	quest
+03FBCE	Enchanted Dagger	quest
+047372	Hrormir's Icestaff	quest
+0477E3	Kvinchal's Key	key
+0477E4	Jair's Key	key
+04788C	Gauntlets of the Weaponmaster	clothing
+04788D	Boots of the Olympian	clothing
+04788F	Greaves of Well-Being	clothing
+047890	Helmet of the Mind	clothing
+047891	Gauntlets of Blinding Speed	clothing
+047892	Boots of the Atronach	clothing
+047893	Gloves of the Caster	clothing
+047894	Gauntlets of the Battlemage	clothing
+04789B	Gauntlets of the Pugilist	clothing
+04789D	Shield of the Elements	clothing
+04789E	Helmet of the Mage	clothing
+04789F	Mirror Shield	clothing
+0478A0	Ice Cuirass	clothing
+0478A1	Greaves of the Sun	clothing
+0478A2	Grounded Boots	clothing
+0478A3	Greaves of Resilient Flesh	clothing
+0478A5	Robe of Glib Tongues	clothing
+04798A	Commerce Office Key	key
+047AC2	Rusty Iron Dagger	weapon
+047AC8	Rough Leather Shield	armor
+047ACA	Rusty Iron Bow	weapon
+04872C	Vampire Dust	ingredient
+048734	Bonemeal	ingredient
+048981	Acrobatics Pants	clothing
+048982	Light Armor Vest	clothing
+048983	Marksman Quilted Doublet	clothing
+048984	Mercantile Black Outfit	clothing
+048985	Security Russet Felt Shirt	clothing
+048986	Sneak Blue Suede Shoes	clothing
+048987	Speechcraft Green Brocade Doublet	clothing
+04898A	Resist Fire Burgundy Linens	clothing
+04898C	Resist Poison Blue & Green Outfit	clothing
+04898F	Waterwalking Gold Trimmed Shoes	clothing
+048990	Lesser Chameleon Robe	clothing
+048991	Feather Shoes	clothing
+048992	Fortify Fatigue Pants	clothing
+048997	Cuirass of the Cameleon	clothing
+048999	Deer Skin Gauntlets	clothing
+04899B	Deer Skin Helmet	clothing
+04899C	Salamander Scale Shield	clothing
+04899D	Greaves of the Cat	clothing
+04899E	Boots of the Cheetah	clothing
+04899F	Cuirass of the Bear	clothing
+0489A0	Helmet of the Owl	clothing
+0489A1	Greaves of the Monkey	clothing
+0489A2	Greaves of the Rhino	clothing
+0489A3	Gauntlets of the Woodsman	clothing
+0489A4	Cuirass of the Fox	clothing
+0489A5	Gauntlets of the Rat	clothing
+0489A6	Boots of the Tiger	clothing
+0489A9	Tiger Fang Shield	clothing
+0489AA	Eagle Feather Shield	clothing
+0489AB	Gauntlets of the Horker	clothing
+0489AC	Helmet of the Lemur	clothing
+0489AD	Cuirass of the Elephant	clothing
+0489AE	Cuirass of the Cobra	clothing
+0489AF	Boots of the Eel	clothing
+0489B2	Mudcrab Shield	clothing
+0489B3	Boots of the Shark	clothing
+049147	Cuirass of the Assassin	clothing
+04914A	Gauntlets of the Scout	clothing
+04914B	Helmet of the Scout	clothing
+04914C	Cured Shield	clothing
+04914D	Greaves of Quickness	clothing
+04914E	Boots of the Cutpurse	clothing
+04914F	Cuirass of the Thiefcatcher	clothing
+049150	Wizard's Helmet	clothing
+049151	Greaves of the Tumbler	clothing
+049152	Greaves of Skill	clothing
+049153	Sniper Gauntlets	clothing
+049154	Fence Cuirass	clothing
+049155	Gauntlets of Infiltration	clothing
+049156	Footpad's Boots	clothing
+049157	Shield of Frost	clothing
+04915A	Shield of Vindication	clothing
+04915B	Spellblocker Shield	clothing
+04915C	Gauntlets of the Tundra	clothing
+04915D	Helmet of the Apprentice	clothing
+04915E	Weaponward Cuirass	clothing
+04915F	Copperhead Cuirass	clothing
+049160	Boots of Insulation	clothing
+049163	Outrider Shield	clothing
+049164	Riverwalking Boots	clothing
+049165	Chameleon Cuirass	clothing
+049167	Gauntlets of Life Detection	clothing
+049168	Helmet of Life Detection	clothing
+049169	Greaves of Legerity	clothing
+04916A	Boots of Legerity	clothing
+04916B	Marathon Greaves	clothing
+04916C	Cuirass of Health	clothing
+04916D	Mage's Helmet	clothing
+04916E	Greaves of the Acrobat	clothing
+04916F	Greaves of the Footsoldier	clothing
+049170	Archer's Gauntlets	clothing
+049171	Merchant's Cuirass	clothing
+049172	Infiltrator's Gauntlets	clothing
+049173	Boots of Silence	clothing
+049175	Helmet of Night Eye	clothing
+049176	Firewalker Greaves	clothing
+049177	Nord Gauntlets	clothing
+049178	Magehunter's Helmet	clothing
+049179	Cuirass of Protection	clothing
+04917A	Boots of Grounding	clothing
+04917E	Greaves of Spell Absorption	clothing
+04917F	Waterwalking Boots	clothing
+049357	Captain's Key	key
+049359	Cuirass of the Spy	clothing
+04935C	Gauntlets of Life Seeing	clothing
+04935D	Helmet of Life Seeing	clothing
+04935E	Shield of the Red Mountain	clothing
+04935F	Nimble Greaves	clothing
+049360	Fleetfoot Boots	clothing
+049361	Tireless Greaves	clothing
+049362	Battle Medic's Cuirass	clothing
+049363	Helmet of Enlightenment	clothing
+049364	Greaves of Canyon Striding	clothing
+049365	Greaves of Proficiency	clothing
+049366	Shield of Summer	clothing
+049368	Nighteye Helmet	clothing
+049369	General's Shield	clothing
+04936A	Shield of Returning	clothing
+04936B	Greaves of Fire Resistance	clothing
+04936C	Gauntlets of the Equinox	clothing
+04936D	Helmet of Magicka Resistance	clothing
+04936E	Unyielding Cuirass	clothing
+04936F	Greaves of Free Movement	clothing
+049370	Boots of Shock Resistance	clothing
+049374	Solid Shield	clothing
+049375	Shield of Storms	clothing
+049376	Greaves of Spell Consumption	clothing
+049377	Boots of the Siltrunner	clothing
+049378	Cuirass of the Ranger	clothing
+04937B	Helmet of Life Sight	clothing
+04937C	Gauntlets of Life Sight	clothing
+04937D	Greaves of Grace	clothing
+04937E	Sylvan Scout Boots	clothing
+04937F	Greaves of the Everlasting	clothing
+049380	Cuirass of Anu's Blessing	clothing
+049381	Greaves of the Tree Runner	clothing
+049382	Greaves of Protection	clothing
+049383	Shield of Winter Solstice	clothing
+049385	Shield of Nature's Vengence	clothing
+049386	Threefold Shield	clothing
+049387	Greaves of Shaded Rest	clothing
+049388	Canopy Helmet	clothing
+049389	Bladefall Cuirass	clothing
+04938A	Greaves of Movement	clothing
+04938B	Cuirass of Natural Assimilation	clothing
+04938C	Stormrider Boots	clothing
+04938F	Sylvan Barkshield	clothing
+049390	Stormrider Shield	clothing
+049391	Spelltaker's Greaves	clothing
+049392	Boots of the Calming Sea	clothing
+049393	Crystalline Cuirass	clothing
+049396	Helmet of Exposition	clothing
+049397	Beveled Gauntlets	clothing
+049398	Greaves of Poise	clothing
+049399	Lightning Run Boots	clothing
+04939A	Crystal Greaves	clothing
+04939B	Annealed Cuirass	clothing
+04939C	Flowing Greaves	clothing
+04939D	Tempered Greaves	clothing
+04939F	Shield of Shattering	clothing
+0493A0	Shield of Mirrors	clothing
+0493A1	Greaves of the Kiln	clothing
+0493A2	Reflecting Helmet	clothing
+0493A3	Quartz Cuirass	clothing
+0493A4	Greaves of Fluid Motion	clothing
+0493A5	Cuirass of Cleansing	clothing
+0493A6	Borosilicate Boots	clothing
+0493A9	Hardened Shield	clothing
+0493AA	Insulated Shield	clothing
+0493AB	Greaves of Purity	clothing
+0493AC	Silica Boots	clothing
+0494FF	Smelter Shield	clothing
+049500	Gauntlets of Vigor	clothing
+049501	Rugged Cuirass	clothing
+049502	Ironheart Cuirass	clothing
+049503	High Rock Helmet	clothing
+049506	Helmet of Arkay	clothing
+049507	Gauntlets of Revelation	clothing
+049508	Lightfoot Boots	clothing
+049509	Boots of Running	clothing
+04950A	Hammerfell Shield	clothing
+04950B	Barkeep's Gauntlets	clothing
+04950C	Cuirass of Skill	clothing
+04950D	Sunburst Gauntlets	clothing
+04950E	Shield of Elsweyr	clothing
+049510	Shield of the Empire	clothing
+049511	Retributive Justice	clothing
+049512	Fire Greaves	clothing
+049513	Skyrim Gauntlets	clothing
+049514	Enchanterbane Helmet	clothing
+049515	Cuirass of Resistance	clothing
+049516	Royal Cuirass	clothing
+049519	Shield of the Tower	clothing
+04951A	Black Marsh Helmet	clothing
+04951B	Eyes of Akatosh	clothing
+04951C	Thiefhunter's Gauntlets	clothing
+04951D	Boots of the Unburdened	clothing
+04951E	Extinguishing Shield	clothing
+04951F	Gauntlets of Potence	clothing
+049520	Cuirass of Resilience	clothing
+049521	Cuirass of the Herald	clothing
+049522	Helmet of Power	clothing
+049523	Forgemaster's Gauntlets	clothing
+049524	Gauntlets of the Forge	clothing
+049652	Boots of the Harbinger	clothing
+049653	Fortress Shield	clothing
+049654	Gauntlets of the Gladiator	clothing
+049655	General's Cuirass	clothing
+049656	Frost Shield	clothing
+049657	Hand of Akatosh	clothing
+049658	Shield of the Sun	clothing
+04965A	Shield of the Divine	clothing
+04965B	Witchfinder's Shield	clothing
+04965C	Greaves of the Flame	clothing
+04965D	Gauntlets of the North	clothing
+04965E	Witchhunter Helmet	clothing
+04965F	Ambassador's Cuirass	clothing
+049660	Cuirass of the Diplomat	clothing
+049663	Shield of the Undefeated	clothing
+049664	Helmet of the Deep	clothing
+049665	Gauntlets of the Sentinel	clothing
+049666	Helmet of the Sentinel	clothing
+049667	Boots of the Jument	clothing
+049668	Deepdweller's Shield	clothing
+049669	Gauntlets of Might	clothing
+04966A	Cuirass of Vitality	clothing
+04966B	Greaves of the Laborer	clothing
+04966C	Cuirass of Lifeblood	clothing
+04966D	Warmage's Helmet	clothing
+04966E	Master Forge Gauntlets	clothing
+04966F	Miner's Boots	clothing
+049670	Defender's Shield	clothing
+049671	Gauntlets of the Fray	clothing
+049672	Cuirass of Battle	clothing
+049673	Mountaineer's Shield	clothing
+049674	Cavern Guide Gauntlets	clothing
+049675	Shield of the Pathfinder	clothing
+049676	Cave Scout Helmet	clothing
+049677	Shield of Retribution	clothing
+049678	Mercury Shield	clothing
+049679	Greaves of the Deep Dweller	clothing
+04967A	Mountaineer's Gauntlets	clothing
+04967B	Weaponbane Cuirass	clothing
+04967C	Cuirass of the Cave Viper	clothing
+04967D	Stormhammer Boots	clothing
+049681	Iron Mountain Shield	clothing
+049682	Stormhammer Shield	clothing
+049683	Mage Fighter's Greaves	clothing
+049684	Cave Diver's Helmet	clothing
+049685	Battlehunter Gauntlets	clothing
+049686	Battlehunter Helmet	clothing
+049687	Swamp Boots	clothing
+049688	Burning Shield	clothing
+049689	Savage Gauntlets	clothing
+04968A	Cuirass of Tenacity	clothing
+04968B	Greaves of the Warmonger	clothing
+04968C	Ferocious Cuirass	clothing
+04968D	Shaman Helmet	clothing
+04968E	Warmaster Gauntlets	clothing
+04968F	Peak Climber's Boots	clothing
+049690	Shield of the Unrelenting	clothing
+049691	Gauntlets of Brutality	clothing
+049692	Cuirass of the Juggernaut	clothing
+049693	Frozen Shield	clothing
+049694	Snowblind Gauntlets	clothing
+049695	Snowblind Shield	clothing
+049696	Darksplitter Helmet	clothing
+049697	Spiked Shield	clothing
+049698	Shield of the Untamed	clothing
+049699	Fire Ritual Greaves	clothing
+04969A	Gauntlets of Survival	clothing
+04969B	Cuirass of Pain Resistance	clothing
+04969C	Greaves of the Unstoppable	clothing
+04969D	Cuirass of Poison Blood	clothing
+04969E	Storm Stomper Boots	clothing
+0496A2	Shield of the Unbroken	clothing
+0496A3	Shield of Lightning	clothing
+0496A4	Magekiller Greaves	clothing
+0496A5	Helmet of the Drowned	clothing
+049808	Gold Nugget	misc
+049809	Silver Nugget	misc
+049D21	Display Case Key	key
+04E0A9	Skooma	potion
+04E151	Underpall Gate Key	key
+04E937	Elixir of Exploration (Weak)	potion
+04E938	Elixir of Exploration (Moderate)	potion
+04E939	Elixir of Exploration (Strong)	potion
+04E93A	Elixir of Exploration (Grand)	potion
+04E940	Nirnroot	ingredient
+04ECEC	Fort Ontus Key	key
+04ED80	My Bravil House Key	key
+04ED86	My Leyawiin House Key	key
+04ED87	My Cheydinhal House Key	key
+04ED88	My Bruma House Key	key
+04ED89	My Skingrad House Key	key
+04ED8A	My Chorrol House Key	key
+04F036	War Axe of Beguilement	weapon
+04F038	War Axe of Sapping	weapon
+04F03A	Warhammer of Sapping	weapon
+04F3F0	Gauntlets of the Hunter	clothing
+04F3F1	Helmet of the Hunter	clothing
+04F3F2	Boots of Plain Striding	clothing
+04F3F3	Gauntlets of Force	clothing
+04F3F4	Stalwart Cuirass	clothing
+04F3F5	Tireless Greaves	clothing
+04F3F6	Salubrious Cuirass	clothing
+04F3F7	Armor Crafter's Gauntlets	clothing
+04F3F8	Boots of the Savannah	clothing
+04F3F9	Clannfear Hide Shield	clothing
+04F3FA	Lion's Paw Gauntlets	clothing
+04F3FB	Horselord's Cuirass	clothing
+04F3FC	Winterbane Shield	clothing
+04F3FD	Moonlight Shield	clothing
+04F3FE	Moonlight Gauntlets	clothing
+04F3FF	Shield of Retributive Strike	clothing
+04F400	Shield of Reflection	clothing
+04F401	Bonfire Greaves	clothing
+04F402	Gauntlets of Winter	clothing
+04F403	Helmet of Spell Resistence	clothing
+04F404	Greaves of Freedom	clothing
+04F405	Lightning Strider Boots	clothing
+04F61A	Imperial City Sewers Key	quest
+04F790	Staff of the Everscamp	quest
+0513C1	Barash House Key	key
+051871	Moranda Gate Key	key
+051B47	Bound Mythic Dawn Helm	armor
+051F8D	Ninedava Gate Key	key
+05202F	Methredhel's House Key	key
+05319E	My Imperial City House Key	key
+0534F3	Damian Magius' Key	key
+0534F4	Dareloth's Key	key
+0534F5	Imperial Trading Company Key	key
+053787	Arnora's True Amulet	quest
+053D74	Shield of the Flame	clothing
+053D75	Shield of the North	clothing
+053D76	Shield of Justice	clothing
+053D77	Aegis of Reflection	clothing
+053D78	Shield of the Turtle	clothing
+053D79	Shield of Grounding	clothing
+053FF2	South Watch Tower Key	key
+053FF3	NE Watch Tower Key	key
+053FF4	NW Watch Tower Key	key
+05401E	Vahtacen Ruins Key	quest
+054031	Lighthouse Cellar Key	key
+0549BE	Imp Fluid	ingredient
+0568AD	Scinia Crypt Key	key
+056E51	Potion of Willpower (Weak)	potion
+056E52	Potion of Dedication (Weak)	potion
+056E53	Potion of Willpower	potion
+056E54	Poison of Cowardice	potion
+056E55	Potion of Dedication	potion
+056E56	Poison of Cowardice (Strong)	potion
+056E57	Potion of Willpower (Strong)	potion
+056E58	Potion of Dedication (Strong)	potion
+056E59	Poison of Cowardice (Weak)	potion
+058EEE	The Last King of the Ayleids	book
+05B47F	Fyre Light Cave Key	key
+05B609	Horn Cave Cellar Key	key
+05B912	Necromancer's Moss Rock Key	key
+05BC2A	Horn Cave Storage Key	key
+05BD64	Pot Hole Cell Key	key
+05BEA0	Dark Fissure Cell Key	key
+05E182	Beldaburo Key	key
+06251E	Cairn Bolete Cap	ingredient
+06251F	Wisp Stalk Caps	ingredient
+064202	Gogan's House Key	key
+064615	Jenseric's Cabin Key	key
+064F75	Imperial Palace Cuirass	armor
+064F76	Ernest's Best Shirt	clothing
+064F77	Shirt with Suspenders	clothing
+064F78	Plaid Shirt	clothing
+064F79	Forester's Shirt	clothing
+064F7A	Rugged Pants	clothing
+064F7B	Black Wide Pants	clothing
+064F7C	Short Britches	clothing
+064F7D	Dark Shirt	clothing
+064F7E	Beggar's Shirt	clothing
+064F7F	Mage's Robe	clothing
+064FDF	Arch-Mage's Robe	clothing
+064FE0	Arch-Mage's Hood	clothing
+064FE1	Mage's Hood	clothing
+064FE2	Black Robe	clothing
+064FE3	Black Hood	clothing
+064FE4	Blue Silks	clothing
+064FE5	Blue Silk Shirt	clothing
+064FE6	Highwayman's Shirt	clothing
+06507C	Dust Eater Cell Key	key
+0653F7	Imperial Watch Shield	armor
+0661C1	Rusty Iron Cuirass	armor
+0661C2	Rusty Iron Gauntlets	armor
+0661C3	Rusty Iron Greaves	armor
+0661C4	Rusty Iron Helmet	armor
+0661C5	Rusty Iron Shield	armor
+0677DB	The Bloodwork's Sewer Key	key
+067DD4	Aelwin's Key	key
+068B05	Sinderion's Key	key
+0693D8	Valtieri's Key	key
+0693D9	Antoinetta Marie's Key	key
+0693DA	Teinaava's Key	key
+069B16	Leyawiin Chapel Key	key
+069B17	Skingrad Chapel Key	key
+06A82D	Hood of the Apprentice	clothing
+06B396	Wellspring Cave Key	quest
+06B658	Ring of the Vipereye	quest
+06C323	Vilverin Chamber Key	key
+06C677	Gogron gro-Bolmog's Key	key
+06DDA1	Manual of Spellcraft	quest
+06DF2E	Key	key
+06E2E1	Broken Shield	quest
+06E2EA	Guildmaster's Key	key
+06E310	Alembic (Apprentice)	misc
+06E311	Calcinator (Apprentice)	misc
+06E312	Mortar & Pestle (Apprentice)	misc
+06E313	Retort (Apprentice)	misc
+06EE52	Alembic (Journeyman)	misc
+06EE55	Calcinator (Journeyman)	misc
+06EE57	Mortar & Pestle (Journeyman)	misc
+06EE59	Retort (Journeyman)	misc
+06EE5C	Alembic (Expert)	misc
+06EE5E	Calcinator (Expert)	misc
+06EE60	Mortar & Pestle (Expert)	misc
+06EE62	Retort (Expert)	misc
+06EE64	Alembic (Master)	misc
+06EE66	Calcinator (Master)	misc
+06EE68	Mortar & Pestle (Master)	misc
+06EE6A	Retort (Master)	misc
+06FDA7	Mraaj-Dar's Key	key
+06FDA8	Telaendril's Key	key
+070248	Redwater Slough Key	key
+07049E	Lichor	ingredient
+0704A0	Ambrosia	ingredient
+071019	Tan Robe	clothing
+07101A	Tan Robe Hood	clothing
+07101B	Green Robe	clothing
+07101C	Green Robe Hood	clothing
+07101D	Tattered Robe	clothing
+07101E	Tattered Robe Hood	clothing
+07101F	Red Silk Robes	clothing
+071020	Red Silk Hood	clothing
+071021	Aqua Silk Robes	clothing
+071022	Aqua Silk Hood	clothing
+071047	White Monk Robe	clothing
+071F35	Human Skin	ingredient
+071F36	Human Heart	ingredient
+072296	Journal of Claudius Arcadia	book
+07304D	Draconian Madstone	quest
+0738DF	Sea Tub Clarabella Key	key
+0738E0	Captain Patneim's Key	key
+074A8D	Rusty Key	key
+074A8E	Old Key	key
+074A8F	Forgotten Key	key
+07588E	Orange	ingredient
+078562	The Lusty Argonian Maid	book
+078563	Magic from the Sky	book
+0785E0	Akaviri Orders	quest
+07B73E	Serpent's Wake Captain's Key	key
+07B7A5	Shield Ring	clothing
+07B7A6	Shield Ring	clothing
+07B7B0	Statuette of a Dog	quest
+07BAE0	Ormil's Cabin Key2	key
+07BCC9	Philter of Frostward	potion
+07BE2B	Necromancer's Amulet	quest
+07BE43	Bloodworm Helm	quest
+07BE48	Garridan's Tear	quest
+082DE2	Carrot of Seeing	ingredient
+0831BB	Glarthir's Secret Key	key
+0837D1	Summitmist Manor Key	quest
+0838CE	Secret Cell Key	key
+083FB4	Smoke Tomb Outer Key	key
+083FB5	Smoke Tomb Inner Key	key
+08446A	Green Stain Cup Cap	ingredient
+08446B	Steel-Blue Entoloma Cap	ingredient
+08446C	Bog Beacon Asco Cap	ingredient
+08446D	Stinkhorn Cap	ingredient
+08446F	Tinder Polypore Cap	ingredient
+084470	Summer Bolete Cap	ingredient
+084471	Fly Amanita Cap	ingredient
+084472	Clouded Funnel Cap	ingredient
+084AA2	Torch	misc
+085083	Hame Dungeon Key	key
+08529A	Green Stain Shelf Cap	ingredient
+08529B	Cinnabar Polypore Yellow Cap	ingredient
+08529C	Cinnabar Polypore Red Cap	ingredient
+08529D	Dryad Saddle Polypore Cap	ingredient
+08529E	Elf Cup Cap	ingredient
+08529F	Emetic Russula Cap	ingredient
+0852DB	Neville's Chest Key	key
+085960	Black Brugo's Key	key
+086967	Imperial Watch Office Key	key
+08696D	Gweden Basement Key	key
+088B1C	Potion of Chameleon	potion
+088B1D	Potion of Chameleon (Weak)	potion
+088B1E	Potion of Chameleon (Strong)	potion
+089008	Dreamworld Amulet	quest
+089783	Loose Pipe	quest
+08B60A	Mysterium Xarxes	quest
+08B61E	Hermaeus Mora's Soul Gem	quest
+08BA68	Charcoal Cave Key	key
+08C26A	Olroy Cheese	quest
+08D755	Mythic Dawn Hood	clothing
+08DC58	Poison of Clumsiness	potion
+08DC59	Poison of Clumsiness (Weak)	potion
+08DC5A	Poison of Clumsiness (Strong)	potion
+08DC5B	Poison of Affliction (Weak)	potion
+08DC5C	Poison of Affliction	potion
+08DC5D	Poison of Affliction (Strong)	potion
+08DC5E	Poison of Confusion	potion
+08DC5F	Poison of Confusion (Weak)	potion
+08DC60	Poison of Confusion (Strong)	potion
+08DC61	Poison of Misfortune	potion
+08DC62	Poison of Misfortune (Weak)	potion
+08DC63	Poison of Misfortune (Strong)	potion
+08DC64	Poison of the Fool	potion
+08DC65	Poison of the Fool (Weak)	potion
+08DC66	Poison of the Fool (Strong)	potion
+08DC67	Poison of Slowing	potion
+08DC68	Poison of Slowing (Weak)	potion
+08DC69	Poison of Slowing (Strong)	potion
+08DC6A	Poison of Weakness	potion
+08DC6B	Poison of Weakness (Weak)	potion
+08DC6C	Poison of Weakness (Strong)	potion
+08DC6D	Poison of Fright	potion
+08DC6E	Poison of Fright (Weak)	potion
+08DC6F	Poison of Fright (Strong)	potion
+08DC70	Poison of Fatigue	potion
+08DC71	Poison of Fatigue (Weak)	potion
+08DC72	Poison of Fatigue (Strong)	potion
+08DC73	Poison of Illness	potion
+08DC74	Poison of Illness (Weak)	potion
+08DC75	Poison of Illness (Strong)	potion
+08DC76	Poison of Severing	potion
+08DC77	Poison of Severing (Weak)	potion
+08DC78	Poison of Severing (Strong)	potion
+08DD5F	Display Case Key	key
+090613	Rusty Iron War Axe	weapon
+090614	Rusty Iron Mace	weapon
+090615	Rusty Iron Shortsword	weapon
+090616	Rusty Iron Dagger	weapon
+090746	Aren's Strange Key	key
+0908AD	Black Bow	weapon
+0908C1	White Stallion Lodge Key	key
+09096C	Imperial City Lighthouse Key	key
+0918F0	Poisoned Apple	ingredient
+0918FF	Blade of Woe	quest
+091AAE	Base Ring of Shadows	clothing
+091AAF	Base Ring of Retribution	clothing
+091AB1	Ring of Shadows	clothing
+091AB2	Grand Ring of Shadows	clothing
+091AB6	Base Ring of Detect Life	clothing
+091AB7	Ring of Detect Life	clothing
+091AB8	Grand Ring of Detect Life	clothing
+091AB9	Base Ring of Feather	clothing
+091ABA	Ring of Feather	clothing
+091ABB	Grand Ring of Feather	clothing
+091ABC	Ring of Fire Shield	clothing
+091ABD	Base Ring of Fire Shield	clothing
+091ABE	Grand Ring of Fire Shield	clothing
+091ABF	Base Ring of Strength	clothing
+091AC0	Ring of Strength	clothing
+091AC1	Grand Ring of Strength	clothing
+091AC2	Base Ring of Intelligence	clothing
+091AC3	Ring of Intelligence	clothing
+091AC4	Grand Ring of Intelligence	clothing
+091AC5	Base Ring of Willpower	clothing
+091AC6	Ring of Willpower	clothing
+091AC7	Grand Ring of Willpower	clothing
+091AC8	Base Ring of Agility	clothing
+091AC9	Ring of Agility	clothing
+091ACA	Grand Ring of Agility	clothing
+091ACB	Base Ring of Speed	clothing
+091ACC	Ring of Speed	clothing
+091ACD	Grand Ring of Speed	clothing
+091ACE	Base Ring of Endurance	clothing
+091ACF	Ring of Endurance	clothing
+091AD0	Grand Ring of Endurance	clothing
+091AD1	Base Necklace of Personality	clothing
+091AD2	Necklace of Personality	clothing
+091AD3	Grand Necklace of Personality	clothing
+091AD4	Base Amulet of Luck	clothing
+091AD5	Amulet of Luck	clothing
+091AD6	Grand Amulet of Luck	clothing
+091AD7	Base Ring of Vigor	clothing
+091AD8	Ring of Vigor	clothing
+091AD9	Grand Ring of Vigor	clothing
+091ADA	Arkay Chapel Undercroft Key	key
+091C21	Base Ring of Health	clothing
+091C22	Ring of Health	clothing
+091C23	Grand Ring of Health	clothing
+091C24	Base Ring of Magicka	clothing
+091C25	Ring of Magicka	clothing
+091C26	Grand Ring of Magicka	clothing
+091C27	Base Ring of the Armorer	clothing
+091C28	Ring of the Armorer	clothing
+091C29	Grand Ring of the Armorer	clothing
+091C2A	Base Ring of Athletics	clothing
+091C2B	Ring of Athletics	clothing
+091C2C	Grand Ring of Athletics	clothing
+091C2D	Base Ring of Blades	clothing
+091C2E	Ring of Blades	clothing
+091C2F	Grand Ring of Blades	clothing
+091C30	Base Ring of Block	clothing
+091C31	Ring of Block	clothing
+091C32	Grand Ring of Block	clothing
+091C33	Base Ring of Blunt Force	clothing
+091C34	Ring of Blunt Force	clothing
+091C35	Grand Ring of Blunt Force	clothing
+091C36	Base Ring of Brawling	clothing
+091C37	Ring of Brawling	clothing
+091C38	Grand Ring of Brawling	clothing
+091C39	Base Ring of Heavy Armor	clothing
+091C3A	Ring of Heavy Armor	clothing
+091C3B	Grand Ring of Heavy Armor	clothing
+091C3C	Base Ring of Acrobatics	clothing
+091C3D	Ring of Acrobatics	clothing
+091C3E	Grand Ring of Acrobatics	clothing
+091C3F	Base Ring of Light Armor	clothing
+091C40	Ring of Light Armor	clothing
+091C41	Grand Ring of Light Armor	clothing
+09209E	Painted Troll Fat	ingredient
+092155	Arcane Univ. Enchanter's Key	key
+092156	Leyawiin Secret Room Key	key
+092AAA	Base Ring of the Archer	clothing
+092AAB	Ring of the Archer	clothing
+092AAC	Grand Ring of the Archer	clothing
+092AAD	Base Necklace of Mercantile	clothing
+092AAE	Necklace of Mercantile	clothing
+092AAF	Grand Necklace of Mercantile	clothing
+092AB0	Base Ring of Security	clothing
+092AB1	Ring of Security	clothing
+092AB2	Grand Ring of Security	clothing
+092AB3	Base Ring of Sneak	clothing
+092AB4	Ring of Sneak	clothing
+092AB5	Grand Ring of Sneak	clothing
+092AB6	Base Necklace of Speechcraft	clothing
+092AB7	Necklace of Speechcraft	clothing
+092AB8	Grand Necklace of Speechcraft	clothing
+092AB9	Base Ring of Alchemy	clothing
+092ABA	Ring of Alchemy	clothing
+092ABB	Grand Ring of Alchemy	clothing
+092ABC	Base Ring of Alteration	clothing
+092ABD	Ring of Alteration	clothing
+092ABE	Grand Ring of Alteration	clothing
+092ABF	Base Ring of Conjuration	clothing
+092AC0	Ring of Conjuration	clothing
+092AC1	Grand Ring of Conjuration	clothing
+092AC3	Ring of Destruction	clothing
+092AC4	Grand Ring of Destruction	clothing
+092AC5	Base Amulet of Illusion	clothing
+092AC6	Amulet of Illusion	clothing
+092AC7	Grand Amulet of Illusion	clothing
+092AC8	Base Ring of Mysticism	clothing
+092AC9	Ring of Mysticism	clothing
+092ACA	Grand Ring of Mysticism	clothing
+092ACB	Base Ring of Restoration	clothing
+092ACC	Ring of Restoration	clothing
+092ACD	Grand Ring of Restoration	clothing
+092D8A	Imperial Prison Key	key
+093485	Commander's Chest Key	key
+093551	Arnora's Amulet	quest
+093555	Arnora's Chest Key	quest
+0937EF	Base Ring of Frost Shield	clothing
+0937F0	Ring of Frost Shield	clothing
+0937F1	Grand Ring of Frost Shield	clothing
+0937F2	Base Ring of Light	clothing
+0937F3	Ring of Light	clothing
+0937F4	Grand Ring of Light	clothing
+0937F5	Base Ring of Nighteye	clothing
+0937F6	Ring of Nighteye	clothing
+0937F7	Grand Ring of Nighteye	clothing
+0937F8	Ring of Retribution	clothing
+0937F9	Grand Ring of Retribution	clothing
+0937FA	Base Amulet of Reflection	clothing
+093EF5	Sigil Keep Key	quest
+09416A	Imperial Horseman Helmet	armor
+09504C	Sigil Key	key
+0950C0	Valen Dreth's Cell Key	key
+0950C2	Imperial Prison Key	key
+09588D	Sunken Sewers Key	key
+095A38	Varulae's Crystal Ball	quest
+0974E8	Toadstool Grog Key	key
+0977DD	Ashes of Hindaril	quest
+0977E4	Cure for Vampirism	potion
+0979ED	West Weald Inn Key	key
+0980DF	Ruined Akaviri Katana	weapon
+09812D	Vampirism Cure Potion	quest
+0981C5	Summon Dremora Lord	potion
+09824D	Arvin Dalvilu's Key	key
+098251	Bleak Mine Key	key
+098293	Hrol Ulfgar's Key	key
+098298	Malyani Dalvilu's Key	key
+09829E	Nivan Dalvilu's Key	key
+0982A3	Redas Dalvilu's Key	key
+0982A7	Satha Dalvilu's Key	key
+0982AA	Ulrika Ulfgar's Key	key
+0982F0	Pension of the Ancestor Moth	book
+0982F1	Transfer Orders	quest
+098307	Ancestor Moth Temple	key
+098308	Aren's Tower Key	key
+098309	Human Blood	potion
+098417	Ring of Fortitude	clothing
+098418	Grand Ring of Fortitude	clothing
+098419	Base Ring of Firewalking	clothing
+09841A	Ring of Firewalking	clothing
+09841B	Grand Ring of Firewalking	clothing
+09841C	Base Ring of the North	clothing
+09841D	Ring of the North	clothing
+09841E	Grand Ring of the North	clothing
+09841F	Base Ring of Nihilism	clothing
+098420	Ring of Nihilism	clothing
+098421	Grand Ring of Nihilism	clothing
+098422	Base Ring of Steelskin	clothing
+098423	Ring of Steelskin	clothing
+098424	Grand Ring of Steelskin	clothing
+098425	Base Ring of Freedom	clothing
+098426	Ring of Freedom	clothing
+098427	Grand Ring of Freedom	clothing
+098428	Base Ring of the Viper	clothing
+098429	Ring of the Viper	clothing
+09842A	Grand Ring of the Viper	clothing
+09842B	Base Ring of Storms	clothing
+09842C	Ring of Storms	clothing
+09842D	Grand Ring of Storms	clothing
+098437	Base Ring of Aegis	clothing
+098438	Ring of Aegis	clothing
+098439	Grand Ring of Aegis	clothing
+09843A	Base Ring of Shock Shield	clothing
+09843B	Ring of Shock Shield	clothing
+09843C	Grand Ring of Shock Shield	clothing
+09843D	Base Amulet of Absorption	clothing
+09843E	Amulet of Absorption	clothing
+09843F	Grand Amulet of Absorption	clothing
+098440	Base Necklace of the Sea	clothing
+098441	Grand Necklace of the Sea	clothing
+098442	Necklace of the Sea	clothing
+098443	Base Necklace of Seawalking	clothing
+098444	Necklace of Seawalking	clothing
+098445	Grand Necklace of Seawalking	clothing
+098446	Ring of Perfection	clothing
+098447	Ring of Stamina	clothing
+098448	Ring of War	clothing
+098449	Ring of Treachery	clothing
+09844A	Ring of Wizardry	clothing
+09844B	Mundane Ring	clothing
+09844C	Flame Ring	clothing
+09844D	Frost Ring	clothing
+09844E	Storm Ring	clothing
+09844F	Ring of Vitality	clothing
+098450	Elemental Ring	clothing
+098452	Necklace of Swords	clothing
+098453	Amulet of Axes	clothing
+098454	Sorcerer's Ring	clothing
+098455	Ring of Thieves	clothing
+098456	Ring of Skimming	clothing
+098457	Acrobat's Amulet	clothing
+098458	Ring of the Iron Fist	clothing
+09845B	Amulet of Reflection	clothing
+09845C	Grand Amulet of Reflection	clothing
+09845D	Base Ring of Fortitude	clothing
+098460	Poison of Sickness (Strong)	potion
+098461	Poison of Feeblemind (Weak)	potion
+098462	Poison of Feeblemind (Strong)	potion
+098463	Poison of Catastrophe (Weak)	potion
+098464	Poison of Catastrophe (Strong)	potion
+098465	Poison of Separation (Weak)	potion
+098466	Poison of Separation (Strong)	potion
+098467	Poison of Repulsion (Weak)	potion
+098468	Poison of Repulsion (Strong)	potion
+098469	Poison of Apathy (Weak)	potion
+09846A	Poison of Apathy (Strong)	potion
+09846B	Poison of Frailty (Weak)	potion
+09846C	Poison of Frailty (Strong)	potion
+09846D	Potion of Feather (Weak)	potion
+09846E	Potion of Feather (Strong)	potion
+09846F	Potion of Fire Shield (Weak)	potion
+098470	Potion of Fire Shield (Strong)	potion
+098471	Potion of Agility	potion
+098472	Potion of Endurance	potion
+098473	Potion of Fatigue	potion
+098474	Potion of Health	potion
+098475	Potion of Intelligence	potion
+098476	Potion of Luck	potion
+098477	Potion of Magicka	potion
+098478	Potion of Personality	potion
+098479	Potion of Speed	potion
+09847A	Potion of Strength	potion
+09847B	Potion of Frost Shield (Weak)	potion
+09847C	Potion of Frost Shield (Strong)	potion
+09847D	Potion of Invisibility (Weak)	potion
+09847E	Potion of Invisibility (Strong)	potion
+09847F	Potion of Light (Weak)	potion
+098480	Potion of Light (Strong)	potion
+098481	Potion of Nighteye (Weak)	potion
+098482	Potion of Nighteye (Strong)	potion
+098483	Poison of Paralysis (Weak)	potion
+098484	Poison of Paralysis (Strong)	potion
+098485	Potion of Reflection (Weak)	potion
+098486	Potion of Reflection (Strong)	potion
+098487	Potion of Resistance (Weak)	potion
+098488	Potion of Resistance (Strong)	potion
+098489	Potion of Insulation (Strong)	potion
+09848A	Potion of Insulation (Weak)	potion
+09848B	Potion of Warmth (Weak)	potion
+09848C	Potion of Warmth (Strong)	potion
+09848D	Potion of Disbelief (Weak)	potion
+09848E	Potion of Disbelief (Strong)	potion
+09848F	Potion of Antivenom (Weak)	potion
+098490	Potion of Antivenom (Strong)	potion
+098491	Potion of Grounding (Weak)	potion
+098492	Potion of Grounding (Strong)	potion
+098493	Potion of Grace	potion
+098494	Potion of Fortitude	potion
+098495	Potion of Respite	potion
+098496	Potion of Healing	potion
+098497	Potion of Insight	potion
+098498	Potion of Fortune	potion
+098499	Potion of Sorcery	potion
+09849A	Potion of Charisma	potion
+09849B	Potion of Alacrity	potion
+09849C	Potion of Might	potion
+09849D	Poison of Silence (Weak)	potion
+09849E	Poison of Silence (Strong)	potion
+09849F	Potion of Absorption (Weak)	potion
+0984A0	Potion of Absorption (Strong)	potion
+0984A3	Potion of the Sea	potion
+0984A4	Potion of Seastride	potion
+0984A5	Poison of Burden	potion
+0984A6	Potion of Detect Life	potion
+0984A7	Potion of Dispel (Weak)	potion
+0984A8	Potion of Dispel (Strong)	potion
+0984A9	Poison of Fumbling (Weak)	potion
+0984AA	Poison of Fumbling (Strong)	potion
+0984AB	Poison of Debilitation (Weak)	potion
+0984AC	Poison of Debilitation (Strong)	potion
+0984AD	Poison of Weariness (Weak)	potion
+0984AE	Poison of Weariness (Strong)	potion
+0984AF	Poison of Sickness (Weak)	potion
+09853D	Talasma's Key	key
+0998CF	Lost Boy's Key	key
+09C225	Sigil Key2	key
+09D2D6	Fort Redman Key	key
+09DAC5	Akaviri Dai-Katana	weapon
+09DAC6	Ancestor Moth Key	key
+09DB17	Imbel House Key	key
+09DED3	Base Ring of Destruction	clothing
+0A498E	Red Velvet Outfit	clothing
+0A498F	White Mage's Robes	clothing
+0A4990	White Mage's Shoes	clothing
+0A55FC	Lindai's Royal Tomb Key	quest
+0A564F	Ri'Zakar's Room Key	quest
+0A5650	Jeetum Ze's Room Key	quest
+0A577A	Broadhead Gauntlets	clothing
+0A577B	Huntsman Gauntlets	clothing
+0A577C	Clear Sight Gauntlets	clothing
+0A577D	Vvardenfell Trader's Cuirass	clothing
+0A577E	Cuirass of the Farlands Trader	clothing
+0A577F	Blower's Cuirass	clothing
+0A5780	Gauntlets of Lockbreaking	clothing
+0A5781	Gauntlets of Passing	clothing
+0A5782	Magnifying Gauntlets	clothing
+0A5783	Smuggler's Boots	clothing
+0A5784	Boots of the Forest Stalker	clothing
+0A5785	Boots of Soft Walking	clothing
+0A6570	Ayleid Cask Key	key
+0A7924	Aloe Vera Leaves	ingredient
+0A7925	Columbine Root Pulp	ingredient
+0A7926	Fennel Seeds	ingredient
+0A7927	Flax Seeds	ingredient
+0A7928	Lady's Mantle Leaves	ingredient
+0A7929	Lady's Smock Leaves	ingredient
+0A792A	Lavender Sprig	ingredient
+0A792B	Tiger Lily Nectar	ingredient
+0A792C	Milk Thistle Seeds	ingredient
+0A792E	Monkshood Root Pulp	ingredient
+0A792F	Morning Glory Root Pulp	ingredient
+0A7930	Motherwort Sprig	ingredient
+0A7931	Mugwort Seeds	ingredient
+0A7932	Peony Seeds	ingredient
+0A7933	Bergamot Seeds	ingredient
+0A7934	Primrose Leaves	ingredient
+0A7936	Sacred Lotus Seeds	ingredient
+0A7939	St. Jahn's Wort Nectar	ingredient
+0A793B	Viper's Bugloss Leaves	ingredient
+0A793C	Water Hyacinth Nectar	ingredient
+0A793E	Wormwood Leaves	ingredient
+0A933E	Ayleid Crown of Lindai	armor
+0A943C	Smuggler's Key	key
+0AA07D	A Life of Uriel Septim VII	book
+0AA288	Manual of Armor	book
+0AF06E	Taproot	ingredient
+0B1200	Ale	potion
+0B1201	Mead	potion
+0B1202	Beer	potion
+0B1241	Newheim's Special Brew	potion
+0B97E9	Shepherd's Pie	ingredient
+0B97EA	Rosethorn Mead	potion
+0BE335	Wrist Irons	clothing
+0BE5D4	Ayleid Crown of Lindai	quest
+0BE5D9	Ayleid Crown of Nenalata	quest
+0BF1CF	Remanada	book
+0C47B3	Branwen and Saliith's Key	key
+0C4A29	Transfer Orders	quest
+0C4A2A	Waterfront Tax Records	quest
+0C4A2B	Lost Histories of Tamriel	quest
+0C4A2C	Savilla's Stone	quest
+0C5581	Arriana Valga's Quarters Key	key
+0C55DF	Agnar's Journal	book
+0C58B6	Miscarcand Key	key
+0C59A2	Key of Hidden Wealth	key
+0C7631	Handwritten Note	quest
+0C76CD	Vilverin Sepulcher Key	key
+0C7968	Mortar & Pestle (Novice)	misc
+0C7B33	Bible of the Deep Ones	book
+0C8540	Ancient Blades Helmet	armor
+0C8541	Ancient Blades Shield	armor
+0C89DD	Odiil Farm Key	key
+0CA22C	Trentius Mausoleum Key	quest
+0CA6DF	Urasek Lockup Key	key
+0CAAA1	Child Overalls	clothing
+0CBD33	Shop Keep's Shirt	clothing
+0CBD37	Ernest's Fancy Pants	clothing
+0CBD39	Ernest's Shoes	clothing
+0CBD3D	Heinrich's Pants	clothing
+0CBD3F	Heinrich's Shirt	clothing
+0CBD45	Pinarus' Prize Minotaur Horn	ingredient
+0CBD47	Heinrich's Shoes	clothing
+0CBD4F	Pinarus' Iron Cuirass	armor
+0CBD51	Pinarus' Shirt	clothing
+0CBD53	Astia's Necklace	clothing
+0CD2DB	Turpentine	potion
+0CD2DC	Turpentine	potion
+0CD2DD	Turpentine	potion
+0CD2DE	Turpentine	potion
+0CD2DF	Turpentine	potion
+0CD51C	Human Heart	ingredient
+0E78E5	Ancient Akaviri Katana	weapon
+115E05	Imperial Palace Key	key
+12DD1D	Knights of the Thorn Shield	armor
+12DD1E	Grey Robe	clothing
+12DD1F	Grey Robe Hood	clothing
+159826	Iron Key	key
+159829	Club	weapon
+15985B	Rough Leather Boots	armor
+15985C	Rough Leather Cuirass	armor
+15985D	Rough Leather Gauntlets	armor
+15985F	Rough Leather Helmet	armor
+177A29	S'jirra's Famous Potato Bread	ingredient
+177A2A	Jumbo Potato	quest
+185377	Lithnilian's Research Notes	quest
+185934	Ancotar's Journal	book
+185DCD	Shadowbanish Wine	potion
+185FE2	Rumare Slaughterfish Scales	quest
+1885C9	Necromancer's Robes	clothing
+1885CA	King of Worms' Robes	clothing
+1885CB	Necromancer's Hood	clothing
+1885CC	King of Worms' Hood	clothing
+188872	Alteration Potion	potion
+188875	Conjuration Potion	potion
+188878	Potion of Destruction	potion
+18887A	Illusion Potion	potion
+18887C	Mysticism Potion	potion
+18887E	Restoration Potion	potion
+189181	Kylius Lonavo's Ring	quest
+189CFE	Jade Amulet	quest
+189D0F	Harm's Folly Key	key
+18ABF7	Steel Longsword	quest
+18ABF8	Steel Warhammer	quest
+18ABF9	Steel Bow	quest
+18AE4B	Imperial Watch Boots	armor
+18AE4C	Imperial Watch Cuirass	armor
+18AE4D	Imperial Watch Gauntlets	armor
+18AE4E	Imperial Watch Greaves	armor
+18AE4F	Imperial Watch Helmet	armor
+18BA0E	Shardrock Key	key
+18BC65	Handwritten Note	quest
+18BD5A	Turpentine	potion
+18D13E	First Hunter's Run Key	quest
+18D13F	Second Hunter's Run Key	quest
+18D83F	Guildmaster's Key	key

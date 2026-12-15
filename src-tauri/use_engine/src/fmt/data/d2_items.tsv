@@ -1,0 +1,3919 @@
+# Diablo II: Resurrected item names and stat texts (facts only), generated from the game tables
+# published with d2savior (MIT) and d2s-rs (MIT); see THIRD_PARTY_NOTICES.md.
+#base	code	name	max stack	max sockets	kind
+b	cap	Cap		2	a
+b	skp	Skull Cap		2	a
+b	hlm	Helm		2	a
+b	fhl	Full Helm		2	a
+b	ghm	Great Helm		3	a
+b	crn	Crown		3	a
+b	msk	Mask		3	a
+b	qui	Quilted Armor		2	a
+b	lea	Leather Armor		2	a
+b	hla	Hard Leather Armor		2	a
+b	stu	Studded Leather		2	a
+b	rng	Ring Mail		3	a
+b	scl	Scale Mail		2	a
+b	chn	Chain Mail		2	a
+b	brs	Breast Plate		3	a
+b	spl	Splint Mail		2	a
+b	plt	Plate Mail		2	a
+b	fld	Field Plate		2	a
+b	gth	Gothic Plate		4	a
+b	ful	Full Plate Mail		4	a
+b	aar	Ancient Armor		4	a
+b	ltp	Light Plate		3	a
+b	buc	Buckler		1	a
+b	sml	Small Shield		2	a
+b	lrg	Large Shield		3	a
+b	kit	Kite Shield		3	a
+b	tow	Tower Shield		3	a
+b	gts	Gothic Shield		3	a
+b	lgl	Leather Gloves		0	a
+b	vgl	Heavy Gloves		0	a
+b	mgl	Chain Gloves		0	a
+b	tgl	Light Gauntlets		0	a
+b	hgl	Gauntlets		0	a
+b	lbt	Boots		0	a
+b	vbt	Heavy Boots		0	a
+b	mbt	Chain Boots		0	a
+b	tbt	Light Plated Boots		0	a
+b	hbt	Greaves		0	a
+b	lbl	Sash		0	a
+b	vbl	Light Belt		0	a
+b	mbl	Belt		0	a
+b	tbl	Heavy Belt		0	a
+b	hbl	Plated Belt		0	a
+b	bhm	Bone Helm		2	a
+b	bsh	Bone Shield		2	a
+b	spk	Spiked Shield		2	a
+b	xap	War Hat		2	a
+b	xkp	Sallet		2	a
+b	xlm	Casque		2	a
+b	xhl	Basinet		2	a
+b	xhm	Winged Helm		3	a
+b	xrn	Grand Crown		3	a
+b	xsk	Death Mask		3	a
+b	xui	Ghost Armor		2	a
+b	xea	Serpentskin Armor		2	a
+b	xla	Demonhide Armor		2	a
+b	xtu	Trellised Armor		2	a
+b	xng	Linked Mail		3	a
+b	xcl	Tigulated Mail		3	a
+b	xhn	Mesh Armor		3	a
+b	xrs	Cuirass		3	a
+b	xpl	Russet Armor		3	a
+b	xlt	Templar Coat		3	a
+b	xld	Sharktooth Armor		3	a
+b	xth	Embossed Plate		4	a
+b	xul	Chaos Armor		4	a
+b	xar	Ornate Plate		4	a
+b	xtp	Mage Plate		3	a
+b	xuc	Defender		1	a
+b	xml	Round Shield		2	a
+b	xrg	Scutum		3	a
+b	xit	Dragon Shield		3	a
+b	xow	Pavise		3	a
+b	xts	Ancient Shield		3	a
+b	xlg	Demonhide Gloves		0	a
+b	xvg	Sharkskin Gloves		0	a
+b	xmg	Heavy Bracers		0	a
+b	xtg	Battle Gauntlets		0	a
+b	xhg	War Gauntlets		0	a
+b	xlb	Demonhide Boots		0	a
+b	xvb	Sharkskin Boots		0	a
+b	xmb	Mesh Boots		0	a
+b	xtb	Battle Boots		0	a
+b	xhb	War Boots		0	a
+b	zlb	Demonhide Sash		0	a
+b	zvb	Sharkskin Belt		0	a
+b	zmb	Mesh Belt		0	a
+b	ztb	Battle Belt		0	a
+b	zhb	War Belt		0	a
+b	xh9	Grim Helm		2	a
+b	xsh	Grim Shield		2	a
+b	xpk	Barbed Shield		2	a
+b	dr1	Wolf Head		3	a
+b	dr2	Hawk Helm		3	a
+b	dr3	Antlers		3	a
+b	dr4	Falcon Mask		3	a
+b	dr5	Spirit Mask		3	a
+b	ba1	Jawbone Cap		3	a
+b	ba2	Fanged Helm		3	a
+b	ba3	Horned Helm		3	a
+b	ba4	Assault Helmet		3	a
+b	ba5	Avenger Guard		3	a
+b	pa1	Targe		4	a
+b	pa2	Rondache		4	a
+b	pa3	Heraldic Shield		4	a
+b	pa4	Aerin Shield		4	a
+b	pa5	Crown Shield		4	a
+b	ne1	Preserved Head		2	a
+b	ne2	Zombie Head		2	a
+b	ne3	Unraveller Head		2	a
+b	ne4	Gargoyle Head		2	a
+b	ne5	Demon Head		2	a
+b	ci0	Circlet		2	a
+b	ci1	Coronet		2	a
+b	ci2	Tiara		3	a
+b	ci3	Diadem		3	a
+b	uap	Shako		2	a
+b	ukp	Hydraskull		2	a
+b	ulm	Armet		2	a
+b	uhl	Giant Conch		2	a
+b	uhm	Spired Helm		3	a
+b	urn	Corona		3	a
+b	usk	Demonhead		3	a
+b	uui	Dusk Shroud		4	a
+b	uea	Wyrmhide		4	a
+b	ula	Scarab Husk		4	a
+b	utu	Wire Fleece		4	a
+b	ung	Diamond Mail		4	a
+b	ucl	Loricated Mail		4	a
+b	uhn	Boneweave		4	a
+b	urs	Great Hauberk		4	a
+b	upl	Balrog Skin		4	a
+b	ult	Hellforge Plate		4	a
+b	uld	Kraken Shell		4	a
+b	uth	Lacquered Plate		4	a
+b	uul	Shadow Plate		4	a
+b	uar	Sacred Armor		4	a
+b	utp	Archon Plate		4	a
+b	uuc	Heater		2	a
+b	uml	Luna		2	a
+b	urg	Hyperion		3	a
+b	uit	Monarch		4	a
+b	uow	Aegis		4	a
+b	uts	Ward		4	a
+b	ulg	Bramble Mitts		0	a
+b	uvg	Vampirebone Gloves		0	a
+b	umg	Vambraces		0	a
+b	utg	Crusader Gauntlets		0	a
+b	uhg	Ogre Gauntlets		0	a
+b	ulb	Wyrmhide Boots		0	a
+b	uvb	Scarabshell Boots		0	a
+b	umb	Boneweave Boots		0	a
+b	utb	Mirrored Boots		0	a
+b	uhb	Myrmidon Greaves		0	a
+b	ulc	Spiderweb Sash		0	a
+b	uvc	Vampirefang Belt		0	a
+b	umc	Mithril Coil		0	a
+b	utc	Troll Belt		0	a
+b	uhc	Colossus Girdle		0	a
+b	uh9	Bone Visage		3	a
+b	ush	Troll Nest		3	a
+b	upk	Blade Barrier		3	a
+b	dr6	Alpha Helm		3	a
+b	dr7	Griffon Headdress		3	a
+b	dr8	Hunter's Guise		3	a
+b	dr9	Sacred Feathers		3	a
+b	dra	Totemic Mask		3	a
+b	ba6	Jawbone Visor		3	a
+b	ba7	Lion Helm		3	a
+b	ba8	Rage Mask		3	a
+b	ba9	Savage Helmet		3	a
+b	baa	Slayer Guard		3	a
+b	pa6	Akaran Targe		4	a
+b	pa7	Akaran Rondache		4	a
+b	pa8	Protector Shield		4	a
+b	pa9	Gilded Shield		4	a
+b	paa	Royal Shield		4	a
+b	ne6	Mummified Trophy		2	a
+b	ne7	Fetish Trophy		2	a
+b	ne8	Sexton Trophy		2	a
+b	ne9	Cantor Trophy		2	a
+b	nea	Hierophant Trophy		2	a
+b	drb	Blood Spirit		3	a
+b	drc	Sun Spirit		3	a
+b	drd	Earth Spirit		3	a
+b	dre	Sky Spirit		3	a
+b	drf	Dream Spirit		3	a
+b	bab	Carnage Helm		3	a
+b	bac	Fury Visor		3	a
+b	bad	Destroyer Helm		3	a
+b	bae	Conqueror Crown		3	a
+b	baf	Guardian Crown		3	a
+b	pab	Sacred Targe		4	a
+b	pac	Sacred Rondache		4	a
+b	pad	Kurast Shield		4	a
+b	pae	Zakarum Shield		4	a
+b	paf	Vortex Shield		4	a
+b	neb	Minion Skull		2	a
+b	neg	Hellspawn Skull		2	a
+b	ned	Overseer Skull		2	a
+b	nee	Succubus Skull		2	a
+b	nef	Bloodlord Skull		2	a
+b	wa1	Old Book		2	a
+b	wa2	Tome		2	a
+b	wa3	Codex		2	a
+b	wa4	Compendium		2	a
+b	wa5	Grimoire		2	a
+b	wa6	Burnt Text		2	a
+b	wa7	Dark Tome		2	a
+b	wa8	Dark Codex		2	a
+b	wa9	Possessed Compendium		2	a
+b	waa	Possessed Grimoire		2	a
+b	wab	Forgotten Volume		2	a
+b	wac	Occult Tome		2	a
+b	wad	Occult Codex		2	a
+b	wae	Blasphemous Compendium		2	a
+b	waf	Blasphemous Grimoire		2	a
+b	hax	Hand Axe		2	w
+b	axe	Axe		4	w
+b	2ax	Double Axe		5	w
+b	mpi	Military Pick		6	w
+b	wax	War Axe		6	w
+b	lax	Large Axe		4	w
+b	bax	Broad Axe		5	w
+b	btx	Battle Axe		5	w
+b	gax	Great Axe		6	w
+b	gix	Giant Axe		6	w
+b	wnd	Wand		1	w
+b	ywn	Yew Wand		1	w
+b	bwn	Bone Wand		2	w
+b	gwn	Grim Wand		2	w
+b	clb	Club		2	w
+b	scp	Scepter		2	w
+b	gsc	Grand Scepter		3	w
+b	wsp	War Scepter		5	w
+b	spc	Spiked Club		2	w
+b	mac	Mace		2	w
+b	mst	Morning Star		3	w
+b	fla	Flail		5	w
+b	whm	War Hammer		4	w
+b	mau	Maul		6	w
+b	gma	Great Maul		6	w
+b	ssd	Short Sword		2	w
+b	scm	Scimitar		2	w
+b	sbr	Sabre		2	w
+b	flc	Falchion		2	w
+b	crs	Crystal Sword		6	w
+b	bsd	Broad Sword		4	w
+b	lsd	Long Sword		4	w
+b	wsd	War Sword		3	w
+b	2hs	Two-Handed Sword		3	w
+b	clm	Claymore		4	w
+b	gis	Giant Sword		4	w
+b	bsw	Bastard Sword		4	w
+b	flb	Flamberge		5	w
+b	gsd	Great Sword		6	w
+b	dgr	Dagger		1	w
+b	dir	Dirk		1	w
+b	kri	Kris		3	w
+b	bld	Blade		3	w
+b	tkf	Throwing Knife	240		w
+b	tax	Throwing Axe	200		w
+b	bkf	Balanced Knife	240		w
+b	bal	Balanced Axe	200		w
+b	jav	Javelin	90		w
+b	pil	Pilum	75		w
+b	ssp	Short Spear	60		w
+b	glv	Glaive	60		w
+b	tsp	Throwing Spear	120		w
+b	spr	Spear		3	w
+b	tri	Trident		4	w
+b	brn	Brandistock		5	w
+b	spt	Spetum		6	w
+b	pik	Pike		6	w
+b	bar	Bardiche		3	w
+b	vou	Voulge		4	w
+b	scy	Scythe		5	w
+b	pax	Poleaxe		5	w
+b	hal	Halberd		6	w
+b	wsc	War Scythe		6	w
+b	sst	Short Staff		2	w
+b	lst	Long Staff		3	w
+b	cst	Gnarled Staff		4	w
+b	bst	Battle Staff		4	w
+b	wst	War Staff		6	w
+b	sbw	Short Bow		3	w
+b	hbw	Hunter's Bow		4	w
+b	lbw	Long Bow		5	w
+b	cbw	Composite Bow		4	w
+b	sbb	Short Battle Bow		5	w
+b	lbb	Long Battle Bow		6	w
+b	swb	Short War Bow		5	w
+b	lwb	Long War Bow		6	w
+b	lxb	Light Crossbow		3	w
+b	mxb	Crossbow		4	w
+b	hxb	Heavy Crossbow		6	w
+b	rxb	Repeating Crossbow		5	w
+b	gps	Rancid Gas Potion	25		w
+b	ops	Oil Potion	25		w
+b	gpm	Choking Gas Potion	25		w
+b	opm	Exploding Potion	25		w
+b	gpl	Strangling Gas Potion	25		w
+b	opl	Fulminating Potion	25		w
+b	d33	Decoy Gidbinn			w
+b	g33	The Gidbinn			w
+b	leg	Wirt's Leg		3	w
+b	hdm	Horadric Malus			w
+b	hfh	Hell Forge Hammer		5	w
+b	hst	Horadric Staff			w
+b	msf	Shaft of the Horadric Staff			w
+b	9ha	Hatchet		2	w
+b	9ax	Cleaver		4	w
+b	92a	Twin Axe		5	w
+b	9mp	Crowbill		6	w
+b	9wa	Naga		6	w
+b	9la	Military Axe		4	w
+b	9ba	Bearded Axe		5	w
+b	9bt	Tabar		5	w
+b	9ga	Gothic Axe		6	w
+b	9gi	Ancient Axe		6	w
+b	9wn	Burnt Wand		1	w
+b	9yw	Petrified Wand		2	w
+b	9bw	Tomb Wand		2	w
+b	9gw	Grave Wand		2	w
+b	9cl	Cudgel		2	w
+b	9sc	Rune Scepter		2	w
+b	9qs	Holy Water Sprinkler		3	w
+b	9ws	Divine Scepter		5	w
+b	9sp	Barbed Club		3	w
+b	9ma	Flanged Mace		2	w
+b	9mt	Jagged Star		3	w
+b	9fl	Knout		5	w
+b	9wh	Battle Hammer		4	w
+b	9m9	War Club		6	w
+b	9gm	Martel de Fer		6	w
+b	9ss	Gladius		2	w
+b	9sm	Cutlass		2	w
+b	9sb	Shamshir		2	w
+b	9fc	Tulwar		2	w
+b	9cr	Dimensional Blade		6	w
+b	9bs	Battle Sword		4	w
+b	9ls	Rune Sword		4	w
+b	9wd	Ancient Sword		3	w
+b	92h	Espandon		3	w
+b	9cm	Dacian Falx		4	w
+b	9gs	Tusk Sword		4	w
+b	9b9	Gothic Sword		4	w
+b	9fb	Zweihander		5	w
+b	9gd	Executioner Sword		6	w
+b	9dg	Poignard		1	w
+b	9di	Rondel		1	w
+b	9kr	Cinquedeas		3	w
+b	9bl	Stiletto		3	w
+b	9tk	Battle Dart	240		w
+b	9ta	Francisca	200		w
+b	9bk	War Dart	240		w
+b	9b8	Hurlbat	200		w
+b	9ja	War Javelin	90		w
+b	9pi	Great Pilum	75		w
+b	9s9	Simbilan	60		w
+b	9gl	Spiculum	30		w
+b	9ts	Harpoon	120		w
+b	9sr	War Spear		3	w
+b	9tr	Fuscina		4	w
+b	9br	War Fork		5	w
+b	9st	Yari		6	w
+b	9p9	Lance		6	w
+b	9b7	Lochaber Axe		3	w
+b	9vo	Bill		4	w
+b	9s8	Battle Scythe		5	w
+b	9pa	Partizan		5	w
+b	9h9	Bec-de-Corbin		6	w
+b	9wc	Grim Scythe		6	w
+b	8ss	Jo Staff		2	w
+b	8ls	Quarterstaff		3	w
+b	8cs	Cedar Staff		4	w
+b	8bs	Gothic Staff		4	w
+b	8ws	Rune Staff		6	w
+b	8sb	Edge Bow		3	w
+b	8hb	Razor Bow		4	w
+b	8lb	Cedar Bow		5	w
+b	8cb	Double Bow		4	w
+b	8s8	Short Siege Bow		5	w
+b	8l8	Large Siege Bow		6	w
+b	8sw	Rune Bow		5	w
+b	8lw	Gothic Bow		6	w
+b	8lx	Arbalest		3	w
+b	8mx	Siege Crossbow		4	w
+b	8hx	Ballista		6	w
+b	8rx	Chu-Ko-Nu		5	w
+b	qf1	Khalim's Flail		3	w
+b	qf2	Khalim's Will		3	w
+b	ktr	Katar		2	w
+b	wrb	Wrist Blade		2	w
+b	axf	Hatchet Hands		2	w
+b	ces	Cestus		2	w
+b	clw	Claws		3	w
+b	btl	Blade Talons		3	w
+b	skr	Scissors Katar		3	w
+b	9ar	Quhab		3	w
+b	9wb	Wrist Spike		2	w
+b	9xf	Fascia		2	w
+b	9cs	Hand Scythe		2	w
+b	9lw	Greater Claws		3	w
+b	9tw	Greater Talons		3	w
+b	9qr	Scissors Quhab		3	w
+b	7ar	Suwayyah		3	w
+b	7wb	Wrist Sword		3	w
+b	7xf	War Fist		2	w
+b	7cs	Battle Cestus		2	w
+b	7lw	Feral Claws		3	w
+b	7tw	Runic Talons		3	w
+b	7qr	Scissors Suwayyah		3	w
+b	7ha	Tomahawk		2	w
+b	7ax	Small Crescent		4	w
+b	72a	Ettin Axe		5	w
+b	7mp	War Spike		6	w
+b	7wa	Berserker Axe		6	w
+b	7la	Feral Axe		4	w
+b	7ba	Silver-edged Axe		5	w
+b	7bt	Decapitator		5	w
+b	7ga	Champion Axe		6	w
+b	7gi	Glorious Axe		6	w
+b	7wn	Polished Wand		2	w
+b	7yw	Ghost Wand		2	w
+b	7bw	Lich Wand		2	w
+b	7gw	Unearthed Wand		2	w
+b	7cl	Truncheon		2	w
+b	7sc	Mighty Scepter		2	w
+b	7qs	Seraph Rod		3	w
+b	7ws	Caduceus		5	w
+b	7sp	Tyrant Club		3	w
+b	7ma	Reinforced Mace		2	w
+b	7mt	Devil Star		3	w
+b	7fl	Scourge		5	w
+b	7wh	Legendary Mallet		4	w
+b	7m7	Ogre Maul		6	w
+b	7gm	Thunder Maul		6	w
+b	7ss	Falcata		2	w
+b	7sm	Ataghan		2	w
+b	7sb	Elegant Blade		2	w
+b	7fc	Hydra Edge		2	w
+b	7cr	Phase Blade		6	w
+b	7bs	Conquest Sword		4	w
+b	7ls	Cryptic Sword		4	w
+b	7wd	Mythical Sword		3	w
+b	72h	Legend Sword		3	w
+b	7cm	Highland Blade		4	w
+b	7gs	Balrog Blade		4	w
+b	7b7	Champion Sword		4	w
+b	7fb	Colossus Sword		5	w
+b	7gd	Colossus Blade		6	w
+b	7dg	Bone Knife		1	w
+b	7di	Mithril Point		1	w
+b	7kr	Fanged Knife		3	w
+b	7bl	Legend Spike		3	w
+b	7tk	Flying Knife	300		w
+b	7ta	Flying Axe	270		w
+b	7bk	Winged Knife	300		w
+b	7b8	Winged Axe	270		w
+b	7ja	Hyperion Javelin	150		w
+b	7pi	Stygian Pilum	140		w
+b	7s7	Balrog Spear	120		w
+b	7gl	Ghost Glaive	120		w
+b	7ts	Winged Harpoon	120		w
+b	7sr	Hyperion Spear		3	w
+b	7tr	Stygian Pike		4	w
+b	7br	Mancatcher		5	w
+b	7st	Ghost Spear		6	w
+b	7p7	War Pike		6	w
+b	7o7	Ogre Axe		3	w
+b	7vo	Colossus Voulge		4	w
+b	7s8	Thresher		5	w
+b	7pa	Cryptic Axe		5	w
+b	7h7	Great Poleaxe		6	w
+b	7wc	Giant Thresher		6	w
+b	6ss	Walking Stick		2	w
+b	6ls	Stalagmite		3	w
+b	6cs	Elder Staff		4	w
+b	6bs	Shillelagh		4	w
+b	6ws	Archon Staff		6	w
+b	6sb	Spider Bow		3	w
+b	6hb	Blade Bow		4	w
+b	6lb	Shadow Bow		5	w
+b	6cb	Great Bow		4	w
+b	6s7	Diamond Bow		5	w
+b	6l7	Crusader Bow		6	w
+b	6sw	Ward Bow		5	w
+b	6lw	Hydra Bow		6	w
+b	6lx	Pellet Bow		3	w
+b	6mx	Gorgon Crossbow		4	w
+b	6hx	Colossus Crossbow		6	w
+b	6rx	Demon Crossbow		5	w
+b	ob1	Eagle Orb		4	w
+b	ob2	Sacred Globe		4	w
+b	ob3	Smoked Sphere		4	w
+b	ob4	Clasped Orb		4	w
+b	ob5	Jared's Stone		4	w
+b	am1	Stag Bow		5	w
+b	am2	Reflex Bow		5	w
+b	am3	Maiden Spear		6	w
+b	am4	Maiden Pike		6	w
+b	am5	Maiden Javelin	120		w
+b	ob6	Glowing Orb		4	w
+b	ob7	Crystalline Globe		4	w
+b	ob8	Cloudy Sphere		4	w
+b	ob9	Sparkling Ball		4	w
+b	oba	Swirling Crystal		4	w
+b	am6	Ashwood Bow		5	w
+b	am7	Ceremonial Bow		5	w
+b	am8	Ceremonial Spear		6	w
+b	am9	Ceremonial Pike		6	w
+b	ama	Ceremonial Javelin	120		w
+b	obb	Heavenly Stone		4	w
+b	obc	Eldritch Orb		4	w
+b	obd	Demon Heart		4	w
+b	obe	Vortex Orb		4	w
+b	obf	Dimensional Shard		4	w
+b	amb	Matriarchal Bow		5	w
+b	amc	Grand Matron Bow		5	w
+b	amd	Matriarchal Spear		6	w
+b	ame	Matriarchal Pike		6	w
+b	amf	Matriarchal Javelin	120		w
+b	elx	Elixir		0	m
+b	hpo	Healing Potion		0	m
+b	mpo	Mana Potion		0	m
+b	hpf	Full Healing Potion		0	m
+b	mpf	Full Mana Potion		0	m
+b	vps	Stamina Potion		0	m
+b	yps	Antidote Potion		0	m
+b	rvs	Rejuvenation Potion		0	m
+b	rvl	Full Rejuvenation Potion		0	m
+b	wms	Thawing Potion		0	m
+b	tbk	Tome of Town Portal	20	0	m
+b	ibk	Tome of Identify	20	0	m
+b	amu	Amulet		1	m
+b	vip	Top of the Horadric Staff		0	m
+b	rin	Ring		1	m
+b	gld	Gold	5000	0	m
+b	bks	Scroll of Inifuss		0	m
+b	bkd	Key to the Cairn Stones		0	m
+b	aqv	Arrows	500	0	m
+b	tch	Torch		0	m
+b	cqv	Bolts	500	0	m
+b	tsc	Scroll of Town Portal		0	m
+b	isc	Scroll of Identify		0	m
+b	hrt	Heart		0	m
+b	brz	Brain		0	m
+b	jaw	Jawbone		0	m
+b	eyz	Eye		0	m
+b	hrn	Horn		0	m
+b	tal	Tail		0	m
+b	flg	Flag		0	m
+b	fng	Fang		0	m
+b	qll	Quill		0	m
+b	sol	Soul		0	m
+b	scz	Scalp		0	m
+b	spe	Spleen		0	m
+b	key	Key	12	0	m
+b	luv	The Black Tower Key		0	m
+b	xyz	Potion of Life		0	m
+b	j34	A Jade Figurine		0	m
+b	g34	The Golden Bird		0	m
+b	bbb	Lam Esen's Tome		0	m
+b	box	Horadric Cube		0	m
+b	tr1	Horadric Scroll		0	m
+b	mss	Mephisto's Soulstone		0	m
+b	ass	Book of Skill		0	m
+b	qey	Khalim's Eye		0	m
+b	qhr	Khalim's Heart		0	m
+b	qbr	Khalim's Brain		0	m
+b	ear	Ear		0	m
+b	gcv	Chipped Amethyst		0	m
+b	gfv	Flawed Amethyst		0	m
+b	gsv	Amethyst		0	m
+b	gzv	Flawless Amethyst		0	m
+b	gpv	Perfect Amethyst		0	m
+b	gcy	Chipped Topaz		0	m
+b	gfy	Flawed Topaz		0	m
+b	gsy	Topaz		0	m
+b	gly	Flawless Topaz		0	m
+b	gpy	Perfect Topaz		0	m
+b	gcb	Chipped Sapphire		0	m
+b	gfb	Flawed Sapphire		0	m
+b	gsb	Sapphire		0	m
+b	glb	Flawless Sapphire		0	m
+b	gpb	Perfect Sapphire		0	m
+b	gcg	Chipped Emerald		0	m
+b	gfg	Flawed Emerald		0	m
+b	gsg	Emerald		0	m
+b	glg	Flawless Emerald		0	m
+b	gpg	Perfect Emerald		0	m
+b	gcr	Chipped Ruby		0	m
+b	gfr	Flawed Ruby		0	m
+b	gsr	Ruby		0	m
+b	glr	Flawless Ruby		0	m
+b	gpr	Perfect Ruby		0	m
+b	gcw	Chipped Diamond		0	m
+b	gfw	Flawed Diamond		0	m
+b	gsw	Diamond		0	m
+b	glw	Flawless Diamond		0	m
+b	gpw	Perfect Diamond		0	m
+b	hp1	Minor Healing Potion		0	m
+b	hp2	Light Healing Potion		0	m
+b	hp3	Healing Potion		0	m
+b	hp4	Greater Healing Potion		0	m
+b	hp5	Super Healing Potion		0	m
+b	mp1	Minor Mana Potion		0	m
+b	mp2	Light Mana Potion		0	m
+b	mp3	Mana Potion		0	m
+b	mp4	Greater Mana Potion		0	m
+b	mp5	Super Mana Potion		0	m
+b	skc	Chipped Skull		0	m
+b	skf	Flawed Skull		0	m
+b	sku	Skull		0	m
+b	skl	Flawless Skull		0	m
+b	skz	Perfect Skull		0	m
+b	hrb	Herb		0	m
+b	cm1	Small Charm		0	m
+b	cm2	Large Charm		0	m
+b	cm3	Grand Charm		0	m
+b	rps	Small Red Potion	10	0	m
+b	rpl	Large Red Potion	10	0	m
+b	bps	Small Blue Potion	10	0	m
+b	bpl	Large Blue Potion	10	0	m
+b	r01	El Rune		0	m
+b	r02	Eld Rune		0	m
+b	r03	Tir Rune		0	m
+b	r04	Nef Rune		0	m
+b	r05	Eth Rune		0	m
+b	r06	Ith Rune		0	m
+b	r07	Tal Rune		0	m
+b	r08	Ral Rune		0	m
+b	r09	Ort Rune		0	m
+b	r10	Thul Rune		0	m
+b	r11	Amn Rune		0	m
+b	r12	Sol Rune		0	m
+b	r13	Shael Rune		0	m
+b	r14	Dol Rune		0	m
+b	r15	Hel Rune		0	m
+b	r16	Io Rune		0	m
+b	r17	Lum Rune		0	m
+b	r18	Ko Rune		0	m
+b	r19	Fal Rune		0	m
+b	r20	Lem Rune		0	m
+b	r21	Pul Rune		0	m
+b	r22	Um Rune		0	m
+b	r23	Mal Rune		0	m
+b	r24	Ist Rune		0	m
+b	r25	Gul Rune		0	m
+b	r26	Vex Rune		0	m
+b	r27	Ohm Rune		0	m
+b	r28	Lo Rune		0	m
+b	r29	Sur Rune		0	m
+b	r30	Ber Rune		0	m
+b	r31	Jah Rune		0	m
+b	r32	Cham Rune		0	m
+b	r33	Zod Rune		0	m
+b	jew	Jewel		0	m
+b	ice	Malah's Potion		0	m
+b	0sc	Scroll of Knowledge		0	m
+b	tr2	Scroll of Resistance		0	m
+b	pk1	Key of Terror		0	m
+b	pk2	Key of Hate		0	m
+b	pk3	Key of Destruction		0	m
+b	dhn	Diablo's Horn		0	m
+b	bey	Baal's Eye		0	m
+b	mbr	Mephisto's Brain		0	m
+b	toa	Token of Absolution		0	m
+b	tes	Twisted Essence of Suffering		0	m
+b	ceh	Charged Essence of Hatred		0	m
+b	bet	Burning Essence of Terror		0	m
+b	fed	Festering Essence of Destruction		0	m
+b	std	Standard of Heroes		0	m
+b	xa1	Western Worldstone Shard		0	m
+b	xa2	Eastern Worldstone Shard		0	m
+b	xa3	Southern Worldstone Shard		0	m
+b	xa4	Deep Worldstone Shard		0	m
+b	xa5	Northern Worldstone Shard		0	m
+b	ua1	Talic's Anguish		0	m
+b	ua2	Korlic's Pain		0	m
+b	ua3	Madawc's Ire		0	m
+b	ua4	Bul-Kathos' Nightmare		0	m
+b	ua5	Worusk's End		0	m
+b	um1	Defender's Fire		0	m
+b	um2	Defender's Bile		0	m
+b	um3	Protector's Frost		0	m
+b	um4	Protector's Stone		0	m
+b	um5	Guardian's Thunder		0	m
+b	um6	Guardian's Light		0	m
+b	cjw	Jewel		0	m
+b	cs2	Grand Charm		0	m
+u	0	The Gnasher
+u	1	Deathspade
+u	2	Bladebone
+u	3	Skull Splitter
+u	4	Rakescar
+u	5	Axe of Fechmar
+u	6	Goreshovel
+u	7	The Chieftain
+u	8	Brainhew
+u	9	Humongous
+u	10	Torch of Iro
+u	11	Maelstrom
+u	12	Gravenspine
+u	13	Ume's Lament
+u	14	Felloak
+u	15	Knell Striker
+u	16	Rusthandle
+u	17	Stormeye
+u	18	Stoutnail
+u	19	Crushflange
+u	20	Bloodrise
+u	21	The General's Tan Do Li Ga
+u	22	Ironstone
+u	23	Bonesnap
+u	24	Steeldriver
+u	25	Rixot's Keen
+u	26	Blood Crescent
+u	27	Skewer of Krintiz
+u	28	Gleamscythe
+u	29	Azurewrath
+u	30	Griswold's Edge
+u	31	Hellplague
+u	32	Culwen's Point
+u	33	Shadowfang
+u	34	Soulflay
+u	35	Kinemil's Awl
+u	36	Blacktongue
+u	37	Ripsaw
+u	38	The Patriarch
+u	39	Gull
+u	40	The Diggler
+u	41	The Jade Tan Do
+u	42	Spectral Shard
+u	43	The Dragon Chang
+u	44	Razortine
+u	45	Bloodthief
+u	46	Lance of Yaggai
+u	47	The Tannr Gorerod
+u	48	Dimoak's Hew
+u	49	Steelgoad
+u	50	Soul Harvest
+u	51	The Battlebranch
+u	52	Woestave
+u	53	The Grim Reaper
+u	54	Bane Ash
+u	55	Serpent Lord
+u	56	Spire of Lazarus
+u	57	The Salamander
+u	58	The Iron Jang Bong
+u	59	Pluckeye
+u	60	Witherstring
+u	61	Raven Claw
+u	62	Rogue's Bow
+u	63	Stormstrike
+u	64	Wizendraw
+u	65	Hellclap
+u	66	Blastbark
+u	67	Leadcrow
+u	68	Ichorsting
+u	69	Hellcast
+u	70	Doomslinger
+u	71	Biggin's Bonnet
+u	72	Tarnhelm
+u	73	Coif of Glory
+u	74	Duskdeep
+u	75	Wormskull
+u	76	Howltusk
+u	77	Undead Crown
+u	78	The Face of Horror
+u	79	Greyform
+u	80	Blinkbat's Form
+u	81	The Centurion
+u	82	Twitchthroe
+u	83	Darkglow
+u	84	Hawkmail
+u	85	Sparking Mail
+u	86	Venom Ward
+u	87	Iceblink
+u	88	Boneflesh
+u	89	Rockfleece
+u	90	Rattlecage
+u	91	Goldskin
+u	92	Silks of the Victor
+u	93	Heavenly Garb
+u	94	Pelta Lunata
+u	95	Umbral Disk
+u	96	Stormguild
+u	97	Wall of the Eyeless
+u	98	Swordback Hold
+u	99	Steelclash
+u	100	Bverrit Keep
+u	101	The Ward
+u	102	The Hand of Broc
+u	103	Bloodfist
+u	104	Chance Guards
+u	105	Magefist
+u	106	Frostburn
+u	107	Hotspur
+u	108	Gorefoot
+u	109	Treads of Cthon
+u	110	Goblin Toe
+u	111	Tearhaunch
+u	112	Lenymo
+u	113	Snakecord
+u	114	Nightsmoke
+u	115	Goldwrap
+u	116	Bladebuckle
+u	117	Nokozan Relic
+u	118	The Eye of Etlich
+u	119	The Mahim-Oak Curio
+u	120	Nagelring
+u	121	Manald Heal
+u	122	The Stone of Jordan
+u	123	Amulet of the Viper
+u	124	Staff of Kings
+u	125	Horadric Staff
+u	126	Hell Forge Hammer
+u	127	Khalim's Flail
+u	128	Khalim's Will
+u	129	Coldkill
+u	130	Butcher's Pupil
+u	131	Islestrike
+u	132	Pompeii's Wrath
+u	133	Guardian Naga
+u	134	Warlord's Trust
+u	135	Spellsteel
+u	136	Stormrider
+u	137	Boneslayer Blade
+u	138	The Minotaur
+u	139	Suicide Branch
+u	140	Carin Shard
+u	141	Arm of King Leoric
+u	142	Blackhand Key
+u	143	Dark Clan Crusher
+u	144	Zakarum's Hand
+u	145	The Fetid Sprinkler
+u	146	Hand of Blessed Light
+u	147	Fleshrender
+u	148	Sureshrill Frost
+u	149	Moonfall
+u	150	Baezil's Vortex
+u	151	Earthshaker
+u	152	Bloodtree Stump
+u	153	The Gavel of Pain
+u	154	Bloodletter
+u	155	Coldsteel Eye
+u	156	Hexfire
+u	157	Blade of Ali Baba
+u	158	Ginther's Rift
+u	159	Headstriker
+u	160	Plague Bearer
+u	161	The Atlantean
+u	162	Crainte Vomir
+u	163	Bing Sz Wang
+u	164	The Vile Husk
+u	165	Cloudcrack
+u	166	Todesfaelle Flamme
+u	167	Swordguard
+u	168	Spineripper
+u	169	Heart Carver
+u	170	Blackbog's Sharp
+u	171	Stormspike
+u	172	The Impaler
+u	173	Kelpie Snare
+u	174	Soulfeast Tine
+u	175	Hone Sundan
+u	176	Spire of Honor
+u	177	The Meat Scraper
+u	178	Blackleach Blade
+u	179	Athena's Wrath
+u	180	Pierre Tombale Couant
+u	181	Husoldal Evo
+u	182	Grim's Burning Dead
+u	183	Razorswitch
+u	184	Ribcracker
+u	185	Chromatic Ire
+u	186	Warpspear
+u	187	Skull Collector
+u	188	Skystrike
+u	189	Riphook
+u	190	Kuko Shakaku
+u	191	Endlesshail
+u	192	Witchwild String
+u	193	Cliffkiller
+u	194	Magewrath
+u	195	Goldstrike Arch
+u	196	Langer Briser
+u	197	Pus Spitter
+u	198	Buriza-Do Kyanon
+u	199	Demon Machine
+u	200	Armor
+u	201	Peasant Crown
+u	202	Rockstopper
+u	203	Stealskull
+u	204	Darksight Helm
+u	205	Valkyrie Wing
+u	206	Crown of Thieves
+u	207	Blackhorn's Face
+u	208	Vampire Gaze
+u	209	The Spirit Shroud
+u	210	Skin of the Vipermagi
+u	211	Skin of the Flayed One
+u	212	Iron Pelt
+u	213	Spirit Forge
+u	214	Crow Caw
+u	215	Shaftstop
+u	216	Duriel's Shell
+u	217	Skullder's Ire
+u	218	Guardian Angel
+u	219	Toothrow
+u	220	Atma's Wail
+u	221	Black Hades
+u	222	Corpsemourn
+u	223	Que-Hegan's Wisdom
+u	224	Visceratuant
+u	225	Moser's Blessed Circle
+u	226	Stormchaser
+u	227	Tiamat's Rebuke
+u	228	Gerke's Sanctuary
+u	229	Radament's Sphere
+u	230	Lidless Wall
+u	231	Lance Guard
+u	232	Venom Grip
+u	233	Gravepalm
+u	234	Ghoulhide
+u	235	Lava Gout
+u	236	Hellmouth
+u	237	Infernostride
+u	238	Waterwalk
+u	239	Silkweave
+u	240	War Traveler
+u	241	Gore Rider
+u	242	String of Ears
+u	243	Razortail
+u	244	Gloom's Trap
+u	245	Snowclash
+u	246	Thundergod's Vigor
+u	247	Elite Uniques
+u	248	Harlequin Crest
+u	249	Veil of Steel
+u	250	The Gladiator's Bane
+u	251	Arkaine's Valor
+u	252	Blackoak Shield
+u	253	Stormshield
+u	254	Hellslayer
+u	255	Messerschmidt's Reaver
+u	256	Baranar's Star
+u	257	Schaefer's Hammer
+u	258	The Cranium Basher
+u	259	Lightsabre
+u	260	Doombringer
+u	261	The Grandfather
+u	262	Wizardspike
+u	263	Constricting Ring
+u	264	Stormspire
+u	265	Eaglehorn
+u	266	Windforce
+u	267	Rings
+u	268	Bul-Kathos' Wedding Band
+u	269	The Cat's Eye
+u	270	The Rising Sun
+u	271	Crescent Moon
+u	272	Mara's Kaleidoscope
+u	273	Atma's Scarab
+u	274	Dwarf Star
+u	275	Raven Frost
+u	276	Highlord's Wrath
+u	277	Saracen's Chance
+u	278	Class-specific
+u	279	Arreat's Face
+u	280	Homunculus
+u	281	Titan's Revenge
+u	282	Lycander's Aim
+u	283	Lycander's Flank
+u	284	The Oculus
+u	285	Herald of Zakarum
+u	286	Bartuc's Cut-Throat
+u	287	Jalal's Mane
+u	288	The Scalper
+u	289	Bloodmoon
+u	290	Djinn Slayer
+u	291	Deathbit
+u	292	Warshrike
+u	293	Gut Siphon
+u	294	Razor's Edge
+u	295	Gore Ripper
+u	296	Demon Limb
+u	297	Steel Shade
+u	298	Tomb Reaver
+u	299	Death's Web
+u	300	Nature's Peace
+u	301	Azurewrath
+u	302	Seraph's Hymn
+u	303	Zakarum's Salvation
+u	304	Fleshripper
+u	305	Odium
+u	306	Horizon's Tornado
+u	307	Stone Crusher
+u	308	Jade Talon
+u	309	Shadow Dancer
+u	310	Cerebus' Bite
+u	311	Tyrael's Might
+u	312	Soul Drainer
+u	313	Rune Master
+u	314	Death Cleaver
+u	315	Executioner's Justice
+u	316	Stoneraven
+u	317	Leviathan
+u	318	Larzuk's Champion
+u	319	Wisp Projector
+u	320	Gargoyle's Bite
+u	321	Lacerator
+u	322	Mang Song's Lesson
+u	323	Viperfork
+u	324	Ethereal Edge
+u	325	Demonhorn's Edge
+u	326	The Reaper's Toll
+u	327	Spirit Keeper
+u	328	Hellrack
+u	329	Alma Negra
+u	330	Darkforce Spawn
+u	331	Widowmaker
+u	332	Blood Raven's Charge
+u	333	Ghostflame
+u	334	Shadow Killer
+u	335	Gimmershred
+u	336	Griffon's Eye
+u	337	Windhammer
+u	338	Thunderstroke
+u	339	Giant Maimer
+u	340	Demon's Arch
+u	341	Boneflame
+u	342	Steel Pillar
+u	343	Nightwing's Veil
+u	344	Crown of Ages
+u	345	Andariel's Visage
+u	346	Darkfear
+u	347	Dragonscale
+u	348	Steel Carapace
+u	349	Medusa's Gaze
+u	350	Ravenlore
+u	351	Boneshade
+u	352	Nethercrow
+u	353	Flamebellow
+u	354	Death's Fathom
+u	355	Wolfhowl
+u	356	Spirit Ward
+u	357	Kira's Guardian
+u	358	Ormus' Robes
+u	359	Gheed's Fortune
+u	360	Stormlash
+u	361	Halaberd's Reign
+u	362	Warriv's Warder
+u	363	Spike Thorn
+u	364	Dracul's Grasp
+u	365	Frostwind
+u	366	Templar's Might
+u	367	Eschuta's Temper
+u	368	Firelizard's Talons
+u	369	Sandstorm Trek
+u	370	Marrowwalk
+u	371	Heaven's Light
+u	372	Merman's Sprocket
+u	373	Arachnid Mesh
+u	374	Nosferatu's Coil
+u	375	Metalgrid
+u	376	Verdungo's Hearty Cord
+u	377	Siggard's Stealth
+u	378	Carrion Wind
+u	379	Giant Skull
+u	380	Astreon's Iron Ward
+u	381	Annihilus
+u	382	Arioc's Needle
+u	383	Cranebeak
+u	384	Nord's Tenderizer
+u	385	Earth Shifter
+u	386	Wraith Flight
+u	387	Bonehew
+u	388	Ondal's Wisdom
+u	389	The Redeemer
+u	390	Head Hunter's Glory
+u	391	Steelrend
+u	392	Rainbow Facet
+u	393	Rainbow Facet
+u	394	Rainbow Facet
+u	395	Rainbow Facet
+u	396	Rainbow Facet
+u	397	Rainbow Facet
+u	398	Rainbow Facet
+u	399	Rainbow Facet
+u	400	Hellfire Torch
+u	401	Cold Rupture
+u	402	Flame Rift
+u	403	Crack of the Heavens
+u	404	Rotting Fissure
+u	405	Bone Break
+u	406	Black Cleft
+u	407	Warlock Class Pack
+u	408	Ars Al'Diabolos
+u	409	Ars Tor'Baalos
+u	410	Ars Dul'Mephistos
+u	411	Measured Wrath
+u	412	Dreadfang
+u	413	Wraithstep
+u	414	Bloodpact Shard
+u	415	Sling
+u	416	Opalvein
+u	417	Entropy Locket
+u	418	Gheed's Wager
+u	419	Hellwarden's Will
+u	420	Defender's Bile
+u	421	Guardian's Thunder
+u	422	Protector's Frost
+u	423	Defender's Fire
+u	424	Protector's Stone
+u	425	Guardian's Light
+u	426	Latent Cold Rupture
+u	427	Renewed Cold Rupture
+u	428	Latent Flame Rift
+u	429	Latent Crack of the Heavens
+u	430	Latent Rotting Fissure
+u	431	Latent Bone Break
+u	432	Latent Black Cleft
+u	433	Renewed Flame Rift
+u	434	Renewed Crack of the Heavens
+u	435	Renewed Rotting Fissure
+u	436	Renewed Bone Break
+u	437	Renewed Black Cleft
+s	0	Civerb's Ward
+s	1	Civerb's Icon
+s	2	Civerb's Cudgel
+s	3	Hsarus' Iron Heel
+s	4	Hsarus' Iron Fist
+s	5	Hsarus' Iron Stay
+s	6	Cleglaw's Tooth
+s	7	Cleglaw's Claw
+s	8	Cleglaw's Pincers
+s	9	Iratha's Collar
+s	10	Iratha's Cuff
+s	11	Iratha's Coil
+s	12	Iratha's Cord
+s	13	Isenhart's Lightbrand
+s	14	Isenhart's Parry
+s	15	Isenhart's Case
+s	16	Isenhart's Horns
+s	17	Vidala's Barb
+s	18	Vidala's Fetlock
+s	19	Vidala's Ambush
+s	20	Vidala's Snare
+s	21	Milabrega's Orb
+s	22	Milabrega's Rod
+s	23	Milabrega's Diadem
+s	24	Milabrega's Robe
+s	25	Cathan's Rule
+s	26	Cathan's Mesh
+s	27	Cathan's Visage
+s	28	Cathan's Sigil
+s	29	Cathan's Seal
+s	30	Tancred's Crowbill
+s	31	Tancred's Spine
+s	32	Tancred's Hobnails
+s	33	Tancred's Weird
+s	34	Tancred's Skull
+s	35	Sigon's Gage
+s	36	Sigon's Visor
+s	37	Sigon's Shelter
+s	38	Sigon's Sabot
+s	39	Sigon's Wrap
+s	40	Sigon's Guard
+s	41	Infernal Cranium
+s	42	Infernal Torch
+s	43	Infernal Sign
+s	44	Berserker's Headgear
+s	45	Berserker's Hauberk
+s	46	Berserker's Hatchet
+s	47	Death's Hand
+s	48	Death's Guard
+s	49	Death's Touch
+s	50	Angelic Sickle
+s	51	Angelic Mantle
+s	52	Angelic Halo
+s	53	Angelic Wings
+s	54	Arctic Horn
+s	55	Arctic Furs
+s	56	Arctic Binding
+s	57	Arctic Mitts
+s	58	Arcanna's Sign
+s	59	Arcanna's Deathwand
+s	60	Arcanna's Head
+s	61	Arcanna's Flesh
+s	62	Natalya's Totem
+s	63	Natalya's Mark
+s	64	Natalya's Shadow
+s	65	Natalya's Soul
+s	66	Aldur's Stony Gaze
+s	67	Aldur's Deception
+s	68	Aldur's Rhythm
+s	69	Aldur's Advance
+s	70	Immortal King's Will
+s	71	Immortal King's Soul Cage
+s	72	Immortal King's Detail
+s	73	Immortal King's Forge
+s	74	Immortal King's Pillar
+s	75	Immortal King's Stone Crusher
+s	76	Tal Rasha's Fine-Spun Cloth
+s	77	Tal Rasha's Adjudication
+s	78	Tal Rasha's Lidless Eye
+s	79	Tal Rasha's Guardianship
+s	80	Tal Rasha's Horadric Crest
+s	81	Griswold's Valor
+s	82	Griswold's Heart
+s	83	Griswold's Redemption
+s	84	Griswold's Honor
+s	85	Trang-Oul's Guise
+s	86	Trang-Oul's Scales
+s	87	Trang-Oul's Wing
+s	88	Trang-Oul's Claws
+s	89	Trang-Oul's Girth
+s	90	M'avina's True Sight
+s	91	M'avina's Embrace
+s	92	M'avina's Icy Clutch
+s	93	M'avina's Tenet
+s	94	M'avina's Caster
+s	95	Telling of Beads
+s	96	Laying of Hands
+s	97	Rite of Passage
+s	98	Dark Adherent
+s	99	Credendum
+s	100	Dangoon's Teaching
+s	101	Taebaek's Glory
+s	102	Haemosu's Adamant
+s	103	Ondal's Almighty
+s	104	Guillaume's Face
+s	105	Wilhelm's Pride
+s	106	Magnus' Skin
+s	107	Whitstan's Guard
+s	108	Hwanin's Splendor
+s	109	Hwanin's Refuge
+s	110	Hwanin's Blessing
+s	111	Hwanin's Justice
+s	112	Sazabi's Cobalt Redeemer
+s	113	Sazabi's Ghost Liberator
+s	114	Sazabi's Mental Sheath
+s	115	Bul-Kathos' Sacred Charge
+s	116	Bul-Kathos' Tribal Guardian
+s	117	Cow King's Horns
+s	118	Cow King's Hide
+s	119	Cow King's Hooves
+s	120	Naj's Puzzler
+s	121	Naj's Light Plate
+s	122	Naj's Circlet
+s	123	Sander's Paragon
+s	124	Sander's Riprap
+s	125	Sander's Taboo
+s	126	Sander's Superstition
+s	127	Warlord's Conquest
+s	128	Warlord's Lust
+s	129	Warlord's Mantle
+s	130	Warlord's Crushers
+s	131	Warlord's Authority
+s	132	Bane's Oathmaker
+s	133	Bane's Wraithskin
+s	134	Bane's Authority
+s	135	Horazon's Countenance
+s	136	Horazon's Dominion
+s	137	Horazon's Hold
+s	138	Horazon's Legacy
+s	139	Horazon's Secrets
+r	27	Ancients' Pledge
+r	28	Armageddon
+r	29	Authority
+r	30	Beast
+r	31	Beauty
+r	32	Black
+r	33	Blood
+r	34	Bone
+r	35	Bramble
+r	36	Brand
+r	37	Breath of the Dying
+r	38	Broken Promise
+r	39	Call to Arms
+r	40	Chains of Honor
+r	41	Chance
+r	42	Chaos
+r	43	Crescent Moon
+r	44	Darkness
+r	45	Daylight
+r	46	Death
+r	47	Deception
+r	48	Delirium
+r	49	Desire
+r	50	Despair
+r	51	Destruction
+r	52	Doom
+r	53	Dragon
+r	54	Dread
+r	55	Dream
+r	56	Duress
+r	57	Edge
+r	58	Elation
+r	59	Enigma
+r	60	Enlightenment
+r	61	Envy
+r	62	Eternity
+r	63	Exile
+r	64	Faith
+r	65	Famine
+r	66	Flickering Flame
+r	67	Fortitude
+r	68	Fortune
+r	69	Friendship
+r	70	Fury
+r	71	Gloom
+r	72	Glory
+r	73	Grief
+r	74	Hand of Justice
+r	75	Harmony
+r	76	Hatred
+r	77	Heart of the Oak
+r	78	Heaven's Will
+r	79	Holy Tears
+r	80	Holy Thunder
+r	81	Honor
+r	82	Revenge
+r	83	Humility
+r	84	Hunger
+r	85	Ice
+r	86	Infinity
+r	87	Innocence
+r	88	Insight
+r	89	Jealousy
+r	90	Judgement
+r	91	King's Grace
+r	92	Kingslayer
+r	93	Knight's Vigil
+r	94	Knowledge
+r	95	Last Wish
+r	96	Law
+r	97	Lawbringer
+r	98	Leaf
+r	99	Lightning
+r	100	Lionheart
+r	101	Lore
+r	102	Loyalty
+r	103	Lust
+r	104	Madness
+r	106	Malice
+r	107	Melody
+r	108	Memory
+r	109	Mist
+r	110	Morning
+r	111	Mystery
+r	112	Myth
+r	113	Nadir
+r	114	Nature's Kingdom
+r	115	Night
+r	116	Oath
+r	117	Obedience
+r	118	Oblivion
+r	119	Obsession
+r	120	Passion
+r	121	Patience
+r	122	Pattern
+r	123	Peace
+r	124	Voice of Reason
+r	125	Penitence
+r	126	Peril
+r	127	Pestilence
+r	128	Phoenix
+r	129	Piety
+r	130	Pillar of Faith
+r	131	Plague
+r	132	Praise
+r	133	Prayer
+r	134	Pride
+r	135	Principle
+r	136	Prowess in Battle
+r	137	Prudence
+r	138	Punishment
+r	139	Purity
+r	140	Question
+r	141	Radiance
+r	142	Rain
+r	143	Reason
+r	144	Red
+r	145	Rhyme
+r	146	Rift
+r	147	Sanctuary
+r	148	Serendipity
+r	149	Shadow
+r	150	Shadow of Doubt
+r	151	Silence
+r	152	Siren's Song
+r	153	Smoke
+r	154	Sorrow
+r	155	Spirit
+r	156	Splendor
+r	157	Starlight
+r	158	Stealth
+r	159	Steel
+r	160	Still Water
+r	161	Sting
+r	162	Stone
+r	163	Storm
+r	164	Strength
+r	165	Tempest
+r	166	Temptation
+r	167	Terror
+r	168	Thirst
+r	169	Thought
+r	170	Thunder
+r	171	Time
+r	172	Tradition
+r	173	Treachery
+r	174	Trust
+r	175	Truth
+r	176	Unbending Will
+r	177	Valor
+r	178	Vengeance
+r	179	Venom
+r	180	Victory
+r	181	Voice
+r	182	Void
+r	183	War
+r	184	Water
+r	185	Wealth
+r	186	Whisper
+r	187	White
+r	188	Wind
+r	189	Wings of Hope
+r	190	Wisdom
+r	191	Woe
+r	192	Wonder
+r	193	Wrath
+r	194	Youth
+r	195	Zephyr
+r	196	Hysteria
+r	197	Mania
+r	198	Mosaic
+r	199	Metamorphosis
+r	200	Ground
+r	201	Temper
+r	202	Hearth
+r	203	Cure
+r	204	Bulwark
+r	205	Coven
+r	206	Vigilance
+r	207	Ritual
+p	1	Sturdy
+p	2	Strong
+p	3	Glorious
+p	4	Blessed
+p	5	Saintly
+p	6	Holy
+p	7	Devious
+p	8	Fortified
+p	9	Jagged
+p	10	Deadly
+p	11	Vicious
+p	12	Brutal
+p	13	Massive
+p	14	Savage
+p	15	Merciless
+p	16	Vulpine
+p	17	Tireless
+p	18	Rugged
+p	19	Bronze
+p	20	Iron
+p	21	Steel
+p	22	Silver
+p	23	Gold
+p	24	Platinum
+p	25	Meteoric
+p	26	Sharp
+p	27	Fine
+p	28	Warrior's
+p	29	Soldier's
+p	30	Knight's
+p	31	Lord's
+p	32	King's
+p	33	Howling
+p	34	Fortuitous
+p	35	Glimmering
+p	36	Glowing
+p	37	Lizard's
+p	38	Snake's
+p	39	Serpent's
+p	40	Serpent's
+p	41	Drake's
+p	42	Dragon's
+p	43	Dragon's
+p	44	Wyrm's
+p	45	Prismatic
+p	46	Prismatic
+p	47	Azure
+p	48	Lapis
+p	49	Lapis
+p	50	Cobalt
+p	51	Cobalt
+p	52	Sapphire
+p	53	Crimson
+p	54	Burgundy
+p	55	Burgundy
+p	56	Garnet
+p	57	Garnet
+p	58	Ruby
+p	59	Ocher
+p	60	Tangerine
+p	61	Tangerine
+p	62	Coral
+p	63	Coral
+p	64	Amber
+p	65	Beryl
+p	66	Jade
+p	67	Jade
+p	68	Viridian
+p	69	Viridian
+p	70	Emerald
+p	71	Fletcher's
+p	72	Archer's
+p	73	Archer's
+p	74	Monk's
+p	75	Priest's
+p	76	Priest's
+p	77	Summoner's
+p	78	Necromancer's
+p	79	Necromancer's
+p	80	Angel's
+p	81	Arch-Angel's
+p	82	Arch-Angel's
+p	83	Slayer's
+p	84	Berserker's
+p	85	Berserker's
+p	86	Triumphant
+p	87	Stout
+p	88	Stout
+p	89	Stout
+p	90	Burly
+p	91	Burly
+p	92	Burly
+p	93	Stalwart
+p	94	Stalwart
+p	95	Stalwart
+p	96	Stout
+p	97	Stout
+p	98	Stout
+p	99	Burly
+p	100	Burly
+p	101	Stalwart
+p	102	Stalwart
+p	103	Stout
+p	104	Stout
+p	105	Burly
+p	106	Stalwart
+p	107	Blanched
+p	108	Eburine
+p	109	Bone
+p	110	Ivory
+p	111	Sturdy
+p	112	Sturdy
+p	113	Strong
+p	114	Glorious
+p	115	Blessed
+p	116	Saintly
+p	117	Holy
+p	118	Godly
+p	119	Devious
+p	120	Void
+p	121	Null
+p	122	Antimagic
+p	123	Red
+p	124	Red
+p	125	Sanguinary
+p	126	Sanguinary
+p	127	Bloody
+p	128	Red
+p	129	Sanguinary
+p	130	Bloody
+p	131	Red
+p	132	Sanguinary
+p	133	Bloody
+p	134	Scarlet
+p	135	Crimson
+p	136	Jagged
+p	137	Jagged
+p	138	Jagged
+p	139	Forked
+p	140	Forked
+p	141	Serrated
+p	142	Serrated
+p	143	Jagged
+p	144	Jagged
+p	145	Forked
+p	146	Forked
+p	147	Serrated
+p	148	Jagged
+p	149	Forked
+p	150	Serrated
+p	151	Carbuncle
+p	152	Carmine
+p	153	Vermilion
+p	154	Jagged
+p	155	Deadly
+p	156	Vicious
+p	157	Brutal
+p	158	Massive
+p	159	Savage
+p	160	Merciless
+p	161	Ferocious
+p	162	Cruel
+p	163	Cinnabar
+p	164	Rusty
+p	165	Realgar
+p	166	Ruby
+p	167	Vulpine
+p	168	Dun
+p	169	Tireless
+p	170	Tireless
+p	171	Brown
+p	172	Rugged
+p	173	Rugged
+p	174	Rugged
+p	175	Rugged
+p	176	Rugged
+p	177	Rugged
+p	178	Rugged
+p	179	Rugged
+p	180	Rugged
+p	181	Rugged
+p	182	Rugged
+p	183	Vigorous
+p	184	Chestnut
+p	185	Maroon
+p	186	Bronze
+p	187	Bronze
+p	188	Bronze
+p	189	Iron
+p	190	Iron
+p	191	Iron
+p	192	Steel
+p	193	Steel
+p	194	Steel
+p	195	Bronze
+p	196	Bronze
+p	197	Bronze
+p	198	Iron
+p	199	Iron
+p	200	Steel
+p	201	Steel
+p	202	Bronze
+p	203	Bronze
+p	204	Iron
+p	205	Steel
+p	206	Bronze
+p	207	Iron
+p	208	Steel
+p	209	Silver
+p	210	Gold
+p	211	Platinum
+p	212	Meteoric
+p	213	Strange
+p	214	Weird
+p	215	Nickel
+p	216	Tin
+p	217	Silver
+p	218	Argent
+p	219	Fine
+p	220	Fine
+p	221	Sharp
+p	222	Fine
+p	223	Sharp
+p	224	Fine
+p	225	Sharp
+p	226	Fine
+p	227	Warrior's
+p	228	Soldier's
+p	229	Knight's
+p	230	Lord's
+p	231	King's
+p	232	Master's
+p	233	Grandmaster's
+p	234	Glimmering
+p	235	Glowing
+p	236	Bright
+p	237	Screaming
+p	238	Howling
+p	239	Wailing
+p	240	Screaming
+p	241	Howling
+p	242	Wailing
+p	243	Lucky
+p	244	Lucky
+p	245	Lucky
+p	246	Lucky
+p	247	Lucky
+p	248	Lucky
+p	249	Felicitous
+p	250	Fortuitous
+p	251	Emerald
+p	252	Lizard's
+p	253	Lizard's
+p	254	Lizard's
+p	255	Snake's
+p	256	Snake's
+p	257	Snake's
+p	258	Serpent's
+p	259	Serpent's
+p	260	Serpent's
+p	261	Lizard's
+p	262	Lizard's
+p	263	Lizard's
+p	264	Snake's
+p	265	Snake's
+p	266	Serpent's
+p	267	Serpent's
+p	268	Lizard's
+p	269	Lizard's
+p	270	Snake's
+p	271	Serpent's
+p	272	Lizard's
+p	273	Snake's
+p	274	Serpent's
+p	275	Serpent's
+p	276	Drake's
+p	277	Dragon's
+p	278	Dragon's
+p	279	Wyrm's
+p	280	Great Wyrm's
+p	281	Bahamut's
+p	282	Zircon
+p	283	Jacinth
+p	284	Turquoise
+p	285	Shimmering
+p	286	Shimmering
+p	287	Shimmering
+p	288	Shimmering
+p	289	Shimmering
+p	290	Shimmering
+p	291	Shimmering
+p	292	Rainbow
+p	293	Scintillating
+p	294	Prismatic
+p	295	Chromatic
+p	296	Shimmering
+p	297	Rainbow
+p	298	Scintillating
+p	299	Prismatic
+p	300	Chromatic
+p	301	Shimmering
+p	302	Rainbow
+p	303	Scintillating
+p	304	Shimmering
+p	305	Scintillating
+p	306	Azure
+p	307	Lapis
+p	308	Cobalt
+p	309	Sapphire
+p	310	Azure
+p	311	Lapis
+p	312	Cobalt
+p	313	Sapphire
+p	314	Azure
+p	315	Lapis
+p	316	Cobalt
+p	317	Sapphire
+p	318	Azure
+p	319	Lapis
+p	320	Lapis
+p	321	Cobalt
+p	322	Cobalt
+p	323	Sapphire
+p	324	Lapis Lazuli
+p	325	Sapphire
+p	326	Crimson
+p	327	Russet
+p	328	Garnet
+p	329	Ruby
+p	330	Crimson
+p	331	Russet
+p	332	Garnet
+p	333	Ruby
+p	334	Crimson
+p	335	Russet
+p	336	Garnet
+p	337	Ruby
+p	338	Russet
+p	339	Russet
+p	340	Garnet
+p	341	Garnet
+p	342	Ruby
+p	343	Garnet
+p	344	Ruby
+p	345	Tangerine
+p	346	Ocher
+p	347	Coral
+p	348	Amber
+p	349	Tangerine
+p	350	Ocher
+p	351	Coral
+p	352	Amber
+p	353	Tangerine
+p	354	Ocher
+p	355	Coral
+p	356	Amber
+p	357	Tangerine
+p	358	Ocher
+p	359	Ocher
+p	360	Coral
+p	361	Coral
+p	362	Amber
+p	363	Camphor
+p	364	Ambergris
+p	365	Beryl
+p	366	Viridian
+p	367	Jade
+p	368	Emerald
+p	369	Beryl
+p	370	Viridian
+p	371	Jade
+p	372	Emerald
+p	373	Beryl
+p	374	Viridian
+p	375	Jade
+p	376	Emerald
+p	377	Beryl
+p	378	Viridian
+p	379	Viridian
+p	380	Jade
+p	381	Jade
+p	382	Emerald
+p	383	Beryl
+p	384	Jade
+p	385	Triumphant
+p	386	Victorious
+p	387	Aureolic
+p	388	Mechanic's
+p	389	Artisan's
+p	390	Jeweler's
+p	391	Lunar
+p	392	Arcadian
+p	393	Unearthly
+p	394	Astral
+p	395	Elysian
+p	396	Celestial
+p	397	Diamond
+p	398	Fletcher's
+p	399	Acrobatic
+p	400	Harpoonist's
+p	401	Fletcher's
+p	402	Bowyer's
+p	403	Archer's
+p	404	Acrobatic
+p	405	Gymnastic
+p	406	Athletic
+p	407	Harpoonist's
+p	408	Spearmaiden's
+p	409	Lancer's
+p	410	Burning
+p	411	Sparking
+p	412	Chilling
+p	413	Burning
+p	414	Blazing
+p	415	Volcanic
+p	416	Sparking
+p	417	Charged
+p	418	Powered
+p	419	Chilling
+p	420	Freezing
+p	421	Glacial
+p	422	Hexing
+p	423	Fungal
+p	424	Graverobber's
+p	425	Hexing
+p	426	Blighting
+p	427	Cursing
+p	428	Fungal
+p	429	Noxious
+p	430	Venomous
+p	431	Graverobber's
+p	432	Mojo
+p	433	Golemlord's
+p	434	Lion Branded
+p	435	Captain's
+p	436	Preserver's
+p	437	Lion Branded
+p	438	Hawk Branded
+p	439	Rose Branded
+p	440	Captain's
+p	441	Commander's
+p	442	Marshal's
+p	443	Preserver's
+p	444	Warden's
+p	445	Guardian's
+p	446	Expert's
+p	447	Fanatic
+p	448	Sounding
+p	449	Expert's
+p	450	Veteran's
+p	451	Master's
+p	452	Fanatic
+p	453	Raging
+p	454	Furious
+p	455	Sounding
+p	456	Resonant
+p	457	Echoing
+p	458	Trainer's
+p	459	Spiritual
+p	460	Natural
+p	461	Trainer's
+p	462	Caretaker's
+p	463	Keeper's
+p	464	Spiritual
+p	465	Feral
+p	466	Communal
+p	467	Natural
+p	468	Terrene
+p	469	Gaean
+p	470	Entrapping
+p	471	Mentalist's
+p	472	Shogukusha's
+p	473	Entrapping
+p	474	Trickster's
+p	475	Cunning
+p	476	Mentalist's
+p	477	Psychic
+p	478	Shadow
+p	479	Shogukusha's
+p	480	Sensei's
+p	481	Kenshi's
+p	482	Enlightened
+p	483	Enlightened
+p	484	Honorable
+p	485	Honorable
+p	486	Righteous
+p	487	Righteous
+p	488	Faithful
+p	489	Faithful
+p	490	Knave's
+p	491	Jack's
+p	492	Jester's
+p	493	Joker's
+p	494	Fool's
+p	495	Alarming
+p	496	Calling
+p	497	Yelling
+p	498	Howling
+p	499	Grinding
+p	500	Paradox
+p	501	Paradox
+p	502	Robineye
+p	503	Sparroweye
+p	504	Falconeye
+p	505	Hawkeye
+p	506	Eagleeye
+p	507	Visionary
+p	508	Mnemonic
+p	509	Snowy
+p	510	Shivering
+p	511	Boreal
+p	512	Hibernal
+p	513	Fiery
+p	514	Smoldering
+p	515	Smoking
+p	516	Flaming
+p	517	Condensing
+p	518	Static
+p	519	Glowing
+p	520	Buzzing
+p	521	Arcing
+p	522	Shocking
+p	523	Septic
+p	524	Foul
+p	525	Corrosive
+p	526	Toxic
+p	527	Pestilent
+p	528	Maiden's
+p	529	Valkyrie's
+p	530	Maiden's
+p	531	Valkyrie's
+p	532	Monk's
+p	533	Priest's
+p	534	Monk's
+p	535	Priest's
+p	536	Monk's
+p	537	Priest's
+p	538	Summoner's
+p	539	Necromancer's
+p	540	Summoner's
+p	541	Necromancer's
+p	542	Angel's
+p	543	Arch-Angel's
+p	544	Angel's
+p	545	Arch-Angel's
+p	546	Slayer's
+p	547	Berserker's
+p	548	Slayer's
+p	549	Berserker's
+p	550	Slayer's
+p	551	Berserker's
+p	552	Shaman's
+p	553	Hierophant's
+p	554	Shaman's
+p	555	Hierophant's
+p	556	Magekiller's
+p	557	Witch-hunter's
+p	558	Magekiller's
+p	559	Witch-hunter's
+p	560	Compact
+p	561	Thin
+p	562	Dense
+p	563	Consecrated
+p	564	Pure
+p	565	Sacred
+p	566	Hallowed
+p	567	Divine
+p	568	Pearl
+p	569	Crimson
+p	570	Red
+p	571	Sanguinary
+p	572	Bloody
+p	573	Red
+p	574	Sanguinary
+p	575	Red
+p	576	Jagged
+p	577	Forked
+p	578	Serrated
+p	579	Jagged
+p	580	Forked
+p	581	Jagged
+p	582	Snowy
+p	583	Shivering
+p	584	Boreal
+p	585	Hibernal
+p	586	Snowy
+p	587	Shivering
+p	588	Boreal
+p	589	Hibernal
+p	590	Snowy
+p	591	Shivering
+p	592	Boreal
+p	593	Hibernal
+p	594	Fiery
+p	595	Smoldering
+p	596	Smoking
+p	597	Flaming
+p	598	Fiery
+p	599	Smoldering
+p	600	Smoking
+p	601	Flaming
+p	602	Fiery
+p	603	Smoldering
+p	604	Smoking
+p	605	Flaming
+p	606	Static
+p	607	Glowing
+p	608	Arcing
+p	609	Shocking
+p	610	Static
+p	611	Glowing
+p	612	Arcing
+p	613	Shocking
+p	614	Static
+p	615	Glowing
+p	616	Arcing
+p	617	Shocking
+p	618	Septic
+p	619	Foul
+p	620	Toxic
+p	621	Pestilent
+p	622	Septic
+p	623	Foul
+p	624	Toxic
+p	625	Pestilent
+p	626	Septic
+p	627	Foul
+p	628	Toxic
+p	629	Pestilent
+p	630	Tireless
+p	631	Lizard's
+p	632	Azure
+p	633	Crimson
+p	634	Tangerine
+p	635	Beryl
+p	636	Godly
+p	637	Cruel
+p	638	Virulent
+p	639	Virulent
+p	640	Virulent
+p	641	Virulent
+p	642	Virulent
+p	643	Incendiary
+p	644	Incendiary
+p	645	Incendiary
+p	646	Incendiary
+p	647	Incendiary
+p	648	Gelid
+p	649	Gelid
+p	650	Gelid
+p	651	Gelid
+p	652	Gelid
+p	653	Magnetic
+p	654	Magnetic
+p	655	Magnetic
+p	656	Magnetic
+p	657	Magnetic
+p	658	Mystical
+p	659	Mystical
+p	660	Mystical
+p	661	Mystical
+p	662	Mystical
+p	663	Breaching
+p	664	Breaching
+p	665	Breaching
+p	666	Breaching
+p	667	Breaching
+p	668	Chaotic
+p	669	Sullied
+p	670	Fiendish
+p	671	Chaotic
+p	672	Erratic
+p	673	Torrid
+p	674	Sullied
+p	675	Tainted
+p	676	Forbidden
+p	677	Fiendish
+p	678	Dreadful
+p	679	Malevolent
+p	680	Devil's
+p	681	Arch-Devil's
+p	682	Devil's
+p	683	Arch-Devil's
+p	684	Virulent
+p	685	Incendiary
+p	686	Gelid
+p	687	Magnetic
+p	688	Mystical
+p	689	Breaching
+x	1	of Health
+x	2	of Protection
+x	3	of Absorption
+x	4	of Life
+x	5	of Warding
+x	6	of the Sentinel
+x	7	of Guarding
+x	8	of Negation
+x	9	of Piercing
+x	10	of Bashing
+x	11	of Puncturing
+x	12	of Thorns
+x	13	of Spikes
+x	14	of Readiness
+x	15	of Alacrity
+x	16	of Swiftness
+x	17	of Quickness
+x	18	of Blocking
+x	19	of Deflecting
+x	20	of the Apprentice
+x	21	of the Magus
+x	22	of Frost
+x	23	of the Glacier
+x	24	of Frost
+x	25	of Thawing
+x	26	of Flame
+x	27	of Fire
+x	28	of Burning
+x	29	of Flame
+x	30	of Shock
+x	31	of Lightning
+x	32	of Thunder
+x	33	of Shock
+x	34	of Craftmanship
+x	35	of Quality
+x	36	of Maiming
+x	37	of Slaying
+x	38	of Gore
+x	39	of Carnage
+x	40	of Slaughter
+x	41	of Maiming
+x	42	of Worth
+x	43	of Measure
+x	44	of Excellence
+x	45	of Performance
+x	46	of Measure
+x	47	of Blight
+x	48	of Venom
+x	49	of Pestilence
+x	50	of Blight
+x	51	of Dexterity
+x	52	of Dexterity
+x	53	of Skill
+x	54	of Skill
+x	55	of Accuracy
+x	56	of Precision
+x	57	of Precision
+x	58	of Perfection
+x	59	of Balance
+x	60	of Stability
+x	61	of Regeneration
+x	62	of Regeneration
+x	63	of Regeneration
+x	64	of Regrowth
+x	65	of Regrowth
+x	66	of Vileness
+x	67	of Greed
+x	68	of Wealth
+x	69	of Chance
+x	70	of Fortune
+x	71	of Energy
+x	72	of Energy
+x	73	of the Mind
+x	74	of Brilliance
+x	75	of Sorcery
+x	76	of Wizardry
+x	77	of the Bear
+x	78	of Light
+x	79	of Radiance
+x	80	of the Sun
+x	81	of Life
+x	82	of the Jackal
+x	83	of the Fox
+x	84	of the Wolf
+x	85	of the Wolf
+x	86	of the Tiger
+x	87	of the Mammoth
+x	88	of the Mammoth
+x	89	of the Colossus
+x	90	of the Leech
+x	91	of the Locust
+x	92	of the Bat
+x	93	of the Vampire
+x	94	of Defiance
+x	95	of Amelioration
+x	96	of Remedy
+x	97	of Simplicity
+x	98	of Ease
+x	99	of Strength
+x	100	of Might
+x	101	of the Ox
+x	102	of the Ox
+x	103	of the Giant
+x	104	of the Giant
+x	105	of the Titan
+x	106	of Pacing
+x	107	of Haste
+x	108	of Speed
+x	109	of Health
+x	110	of Protection
+x	111	of Absorption
+x	112	of Life
+x	113	of Life Everlasting
+x	114	of Protection
+x	115	of Absorption
+x	116	of Life
+x	117	of Amicae
+x	118	of Warding
+x	119	of the Sentinel
+x	120	of Guarding
+x	121	of Negation
+x	122	of the Sentinel
+x	123	of Guarding
+x	124	of Negation
+x	125	of Coolness
+x	126	of Inflammability
+x	127	of Amianthus
+x	128	of Quenching
+x	129	of Coolness
+x	130	of Inflammability
+x	131	of Amianthus
+x	132	of Quenching
+x	133	of Faith
+x	134	of Resistance
+x	135	of Insulation
+x	136	of Grounding
+x	137	of the Dynamo
+x	138	of Resistance
+x	139	of Insulation
+x	140	of Grounding
+x	141	of the Dynamo
+x	142	of Stoicism
+x	143	of Warming
+x	144	of Thawing
+x	145	of the Dunes
+x	146	of the Scirocco
+x	147	of Warming
+x	148	of Thawing
+x	149	of the Dunes
+x	150	of the Scirocco
+x	151	of Desire
+x	152	of Piercing
+x	153	of Bashing
+x	154	of Puncturing
+x	155	of Thorns
+x	156	of Spikes
+x	157	of Razors
+x	158	of Swords
+x	159	of Malice
+x	160	of Readiness
+x	161	of Alacrity
+x	162	of Swiftness
+x	163	of Quickness
+x	164	of Alacrity
+x	165	of Fervor
+x	166	of Blocking
+x	167	of Deflecting
+x	168	of the Apprentice
+x	169	of the Magus
+x	170	of Frost
+x	171	of the Icicle
+x	172	of the Glacier
+x	173	of Winter
+x	174	of Frost
+x	175	of Frigidity
+x	176	of Thawing
+x	177	of Flame
+x	178	of Fire
+x	179	of Burning
+x	180	of Incineration
+x	181	of Flame
+x	182	of Passion
+x	183	of Shock
+x	184	of Lightning
+x	185	of Thunder
+x	186	of Storms
+x	187	of Shock
+x	188	of Ennui
+x	189	of Craftmanship
+x	190	of Quality
+x	191	of Maiming
+x	192	of Slaying
+x	193	of Gore
+x	194	of Carnage
+x	195	of Slaughter
+x	196	of Butchery
+x	197	of Evisceration
+x	198	of Maiming
+x	199	of Craftmanship
+x	200	of Craftmanship
+x	201	of Craftmanship
+x	202	of Quality
+x	203	of Quality
+x	204	of Maiming
+x	205	of Maiming
+x	206	of Craftmanship
+x	207	of Craftmanship
+x	208	of Quality
+x	209	of Quality
+x	210	of Maiming
+x	211	of Craftmanship
+x	212	of Quality
+x	213	of Maiming
+x	214	of Ire
+x	215	of Wrath
+x	216	of Carnage
+x	217	of Worth
+x	218	of Measure
+x	219	of Excellence
+x	220	of Performance
+x	221	of Transcendence
+x	222	of Worth
+x	223	of Measure
+x	224	of Excellence
+x	225	of Performance
+x	226	of Joyfulness
+x	227	of Bliss
+x	228	of Blight
+x	229	of Venom
+x	230	of Pestilence
+x	231	of Anthrax
+x	232	of Blight
+x	233	of Envy
+x	234	of Dexterity
+x	235	of Skill
+x	236	of Accuracy
+x	237	of Precision
+x	238	of Perfection
+x	239	of Nirvana
+x	240	of Dexterity
+x	241	of Skill
+x	242	of Accuracy
+x	243	of Precision
+x	244	of Perfection
+x	245	of Dexterity
+x	246	of Skill
+x	247	of Accuracy
+x	248	of Precision
+x	249	of Dexterity
+x	250	of Dexterity
+x	251	of Dexterity
+x	252	of Dexterity
+x	253	of Dexterity
+x	254	of Dexterity
+x	255	of Daring
+x	256	of Balance
+x	257	of Equilibrium
+x	258	of Stability
+x	259	of Balance
+x	260	of Balance
+x	261	of Balance
+x	262	of Truth
+x	263	of Regeneration
+x	264	of Regeneration
+x	265	of Regeneration
+x	266	of Regrowth
+x	267	of Regrowth
+x	268	of Revivification
+x	269	of Honor
+x	270	of Vileness
+x	271	of Greed
+x	272	of Wealth
+x	273	of Greed
+x	274	of Greed
+x	275	of Greed
+x	276	of Greed
+x	277	of Greed
+x	278	of Greed
+x	279	of Avarice
+x	280	of Chance
+x	281	of Fortune
+x	282	of Fortune
+x	283	of Luck
+x	284	of Fortune
+x	285	of Good Luck
+x	286	of Prosperity
+x	287	of Energy
+x	288	of the Mind
+x	289	of Brilliance
+x	290	of Sorcery
+x	291	of Wizardry
+x	292	of Enlightenment
+x	293	of Energy
+x	294	of the Mind
+x	295	of Brilliance
+x	296	of Sorcery
+x	297	of Wizardry
+x	298	of Energy
+x	299	of the Mind
+x	300	of Brilliance
+x	301	of Sorcery
+x	302	of Knowledge
+x	303	of the Bear
+x	304	of Light
+x	305	of Radiance
+x	306	of the Sun
+x	307	of the Jackal
+x	308	of the Fox
+x	309	of the Wolf
+x	310	of the Tiger
+x	311	of the Mammoth
+x	312	of the Colossus
+x	313	of the Squid
+x	314	of the Whale
+x	315	of the Jackal
+x	316	of the Fox
+x	317	of the Wolf
+x	318	of the Tiger
+x	319	of the Mammoth
+x	320	of the Colossus
+x	321	of the Jackal
+x	322	of the Fox
+x	323	of the Wolf
+x	324	of the Tiger
+x	325	of the Mammoth
+x	326	of Life
+x	327	of Life
+x	328	of Life
+x	329	of Sustenance
+x	330	of Sustenance
+x	331	of Sustenance
+x	332	of Vita
+x	333	of Vita
+x	334	of Vita
+x	335	of Life
+x	336	of Life
+x	337	of Sustenance
+x	338	of Sustenance
+x	339	of Vita
+x	340	of Vita
+x	341	of Life
+x	342	of Sustenance
+x	343	of Vita
+x	344	of Spirit
+x	345	of Hope
+x	346	of the Leech
+x	347	of the Locust
+x	348	of the Lamprey
+x	349	of the Leech
+x	350	of the Locust
+x	351	of the Lamprey
+x	352	of the Leech
+x	353	of the Bat
+x	354	of the Wraith
+x	355	of the Vampire
+x	356	of the Bat
+x	357	of the Wraith
+x	358	of the Vampire
+x	359	of the Bat
+x	360	of Defiance
+x	361	of Amelioration
+x	362	of Remedy
+x	363	of Simplicity
+x	364	of Ease
+x	365	of Freedom
+x	366	of Strength
+x	367	of Might
+x	368	of the Ox
+x	369	of the Giant
+x	370	of the Titan
+x	371	of Atlas
+x	372	of Strength
+x	373	of Might
+x	374	of the Ox
+x	375	of the Giant
+x	376	of the Titan
+x	377	of Strength
+x	378	of Might
+x	379	of the Ox
+x	380	of the Giant
+x	381	of Strength
+x	382	of Strength
+x	383	of Strength
+x	384	of Strength
+x	385	of Strength
+x	386	of Strength
+x	387	of Virility
+x	388	of Pacing
+x	389	of Haste
+x	390	of Speed
+x	391	of Transportation
+x	392	of Acceleration
+x	393	of Inertia
+x	394	of Inertia
+x	395	of Inertia
+x	396	of Self-Repair
+x	397	of Restoration
+x	398	of Ages
+x	399	of Replenishing
+x	400	of Propogation
+x	401	of the Centaur
+x	402	of Memory
+x	403	of the Elephant
+x	404	of Power
+x	405	of Grace
+x	406	of Grace and Power
+x	407	of the Yeti
+x	408	of the Phoenix
+x	409	of the Efreeti
+x	410	of the Cobra
+x	411	of the Elements
+x	412	of Firebolts
+x	413	of Firebolts
+x	414	of Firebolts
+x	415	of Charged Bolt
+x	416	of Charged Bolt
+x	417	of Charged Bolt
+x	418	of Icebolt
+x	419	of Frozen Armor
+x	420	of Static Field
+x	421	of Telekinesis
+x	422	of Frost Shield
+x	423	of Ice Blast
+x	424	of Blaze
+x	425	of Fire Ball
+x	426	of Nova
+x	427	of Nova
+x	428	of Nova Shield
+x	429	of Nova Shield
+x	430	of Nova Shield
+x	431	of Lightning
+x	432	of Lightning
+x	433	of Shiver Armor
+x	434	of Fire Wall
+x	435	of Enchant
+x	436	of Chain Lightning
+x	437	of Chain Lightning
+x	438	of Chain Lightning
+x	439	of Teleport Shield
+x	440	of Teleport Shield
+x	441	of Teleport Shield
+x	442	of Glacial Spike
+x	443	of Meteor
+x	444	of Thunder Storm
+x	445	of Energy Shield
+x	446	of Blizzard
+x	447	of Chilling Armor
+x	448	of Hydra Shield
+x	449	of Frozen Orb
+x	450	of Dawn
+x	451	of Sunlight
+x	452	of Magic Arrow
+x	453	of Magic Arrow
+x	454	of Fire Arrow
+x	455	of Fire Arrow
+x	456	of Inner Sight
+x	457	of Inner Sight
+x	458	of Jab
+x	459	of Jab
+x	460	of Cold Arrow
+x	461	of Cold Arrow
+x	462	of Multiple Shot
+x	463	of Multiple Shot
+x	464	of Power Strike
+x	465	of Power Strike
+x	466	of Poison Jab
+x	467	of Poison Jab
+x	468	of Exploding Arrow
+x	469	of Exploding Arrow
+x	470	of Slow Missile
+x	471	of Slow Missile
+x	472	of Impaling Strike
+x	473	of Impaling Strike
+x	474	of Lightning Javelin
+x	475	of Lightning Javelin
+x	476	of Ice Arrow
+x	477	of Ice Arrow
+x	478	of Guided Arrow
+x	479	of Guided Arrow
+x	480	of Charged Strike
+x	481	of Charged Strike
+x	482	of Plague Jab
+x	483	of Plague Jab
+x	484	of Immolating Arrow
+x	485	of Immolating Arrow
+x	486	of Fending
+x	487	of Fending
+x	488	of Freezing Arrow
+x	489	of Freezing Arrow
+x	490	of Lightning Strike
+x	491	of Lightning Strike
+x	492	of Lightning Fury
+x	493	of Lightning Fury
+x	494	of Fire Bolt
+x	495	of Fire Bolt
+x	496	of Charged Bolt
+x	497	of Charged Bolt
+x	498	of Ice Bolt
+x	499	of Ice Bolt
+x	500	of Frozen Armor
+x	501	of Frozen Armor
+x	502	of Static Field
+x	503	of Static Field
+x	504	of Telekinesis
+x	505	of Telekinesis
+x	506	of Frost Nova
+x	507	of Frost Nova
+x	508	of Ice Blast
+x	509	of Ice Blast
+x	510	of Blazing
+x	511	of Blazing
+x	512	of Fire Ball
+x	513	of Fire Ball
+x	514	of Nova
+x	515	of Nova
+x	516	of Lightning
+x	517	of Lightning
+x	518	of Shiver Armor
+x	519	of Shiver Armor
+x	520	of Fire Wall
+x	521	of Fire Wall
+x	522	of Enchantment
+x	523	of Enchantment
+x	524	of Chain Lightning
+x	525	of Chain Lightning
+x	526	of Teleportation
+x	527	of Teleportation
+x	528	of Glacial Spike
+x	529	of Glacial Spike
+x	530	of Meteor
+x	531	of Meteor
+x	532	of Thunder Storm
+x	533	of Thunder Storm
+x	534	of Energy Shield
+x	535	of Energy Shield
+x	536	of Blizzard
+x	537	of Blizzard
+x	538	of Chilling Armor
+x	539	of Chilling Armor
+x	540	of Hydra
+x	541	of Hydra
+x	542	of Frozen Orb
+x	543	of Frozen Orb
+x	544	of Amplify Damage
+x	545	of Amplify Damage
+x	546	of Teeth
+x	547	of Teeth
+x	548	of Bone Armor
+x	549	of Bone Armor
+x	550	of Raise Skeleton
+x	551	of Raise Skeleton
+x	552	of Dim Vision
+x	553	of Dim Vision
+x	554	of Weaken
+x	555	of Weaken
+x	556	of Poison Dagger
+x	557	of Poison Dagger
+x	558	of Corpse Explosion
+x	559	of Corpse Explosion
+x	560	of Clay Golem
+x	561	of Clay Golem
+x	562	of Iron Maiden
+x	563	of Iron Maiden
+x	564	of Terror
+x	565	of Terror
+x	566	of Bone Wall
+x	567	of Bone Wall
+x	568	of Skeletal Mages
+x	569	of Skeletal Mages
+x	570	of Confusion
+x	571	of Confusion
+x	572	of Life Tap
+x	573	of Life Tap
+x	574	of Poison Explosion
+x	575	of Poison Explosion
+x	576	of Bone Spear
+x	577	of Bone Spear
+x	578	of Blood Golem
+x	579	of Blood Golem
+x	580	of Attract
+x	581	of Attract
+x	582	of Decrepify
+x	583	of Decrepify
+x	584	of Bone Prison
+x	585	of Bone Prison
+x	586	of Iron Golem
+x	587	of Iron Golem
+x	588	of Lower Resistance
+x	589	of Lower Resistance
+x	590	of Poison Nova
+x	591	of Poison Nova
+x	592	of Bone Spirit
+x	593	of Bone Spirit
+x	594	of Fire Golem
+x	595	of Fire Golem
+x	596	of Revivification
+x	597	of Revivification
+x	598	of Sacrifice
+x	599	of Sacrifice
+x	600	of Holy Bolt
+x	601	of Holy Bolt
+x	602	of Zeal
+x	603	of Zeal
+x	604	of Vengeance
+x	605	of Vengeance
+x	606	of Blessed Hammer
+x	607	of Blessed Hammer
+x	608	of Conversion
+x	609	of Conversion
+x	610	of Fist of the Heavens
+x	611	of Fist of the Heavens
+x	612	of Bashing
+x	613	of Bashing
+x	614	of Howl
+x	615	of Howl
+x	616	of Find Potion
+x	617	of Find Potion
+x	618	of Taunt
+x	619	of Taunt
+x	620	of Shout
+x	621	of Shout
+x	622	of Stun
+x	623	of Stun
+x	624	of Find Item
+x	625	of Find Item
+x	626	of Concentration
+x	627	of Concentration
+x	628	of Battle Cry
+x	629	of Battle Cry
+x	630	of Battle Orders
+x	631	of Battle Orders
+x	632	of Grim Ward
+x	633	of Grim Ward
+x	634	of War Cry
+x	635	of War Cry
+x	636	of Battle Command
+x	637	of Battle Command
+x	638	of Firestorms
+x	639	of Firestorms
+x	640	of Molten Boulder
+x	641	of Molten Boulder
+x	642	of Fissure
+x	643	of Fissure
+x	644	of Cyclone Armor
+x	645	of Cyclone Armor
+x	646	of Twister
+x	647	of Twister
+x	648	of Volcano
+x	649	of Volcano
+x	650	of Tornado
+x	651	of Tornado
+x	652	of Armageddon
+x	653	of Armageddon
+x	654	of Hurricane
+x	655	of Hurricane
+x	656	of Amplify Damage
+x	657	of the Icicle
+x	658	of the Glacier
+x	659	of Fire
+x	660	of Burning
+x	661	of Lightning
+x	662	of Thunder
+x	663	of Daring
+x	664	of Daring
+x	665	of Knowledge
+x	666	of Knowledge
+x	667	of Virility
+x	668	of Virility
+x	669	of Readiness
+x	670	of Craftmanship
+x	671	of Quality
+x	672	of Maiming
+x	673	of Craftmanship
+x	674	of Quality
+x	675	of Craftmanship
+x	676	of Blight
+x	677	of Venom
+x	678	of Pestilence
+x	679	of Anthrax
+x	680	of Blight
+x	681	of Venom
+x	682	of Pestilence
+x	683	of Anthrax
+x	684	of Blight
+x	685	of Venom
+x	686	of Pestilence
+x	687	of Anthrax
+x	688	of Frost
+x	689	of the Icicle
+x	690	of the Glacier
+x	691	of Winter
+x	692	of Frost
+x	693	of the Icicle
+x	694	of the Glacier
+x	695	of Winter
+x	696	of Frost
+x	697	of the Icicle
+x	698	of the Glacier
+x	699	of Winter
+x	700	of Flame
+x	701	of Fire
+x	702	of Burning
+x	703	of Incineration
+x	704	of Flame
+x	705	of Fire
+x	706	of Burning
+x	707	of Incineration
+x	708	of Flame
+x	709	of Fire
+x	710	of Burning
+x	711	of Incineration
+x	712	of Shock
+x	713	of Lightning
+x	714	of Thunder
+x	715	of Storms
+x	716	of Shock
+x	717	of Lightning
+x	718	of Thunder
+x	719	of Storms
+x	720	of Shock
+x	721	of Lightning
+x	722	of Thunder
+x	723	of Storms
+x	724	of Dexterity
+x	725	of Dexterity
+x	726	of Strength
+x	727	of Strength
+x	728	of Thorns
+x	729	of Frost
+x	730	of Flame
+x	731	of Blight
+x	732	of Shock
+x	733	of Regeneration
+x	734	of Energy
+x	735	of Light
+x	736	of the Leech
+x	737	of the Locust
+x	738	of the Lamprey
+x	739	of the Bat
+x	740	of the Wraith
+x	741	of the Vampire
+x	742	of Acidity
+x	743	of Acidity
+x	744	of Acidity
+x	745	of Acidity
+x	746	of Acidity
+x	747	of Kindling
+x	748	of Kindling
+x	749	of Kindling
+x	750	of Kindling
+x	751	of Kindling
+x	752	of Numbing
+x	753	of Numbing
+x	754	of Numbing
+x	755	of Numbing
+x	756	of Numbing
+x	757	of Conductivity
+x	758	of Conductivity
+x	759	of Conductivity
+x	760	of Conductivity
+x	761	of Conductivity
+x	762	of Thaumaturgy
+x	763	of Thaumaturgy
+x	764	of Thaumaturgy
+x	765	of Thaumaturgy
+x	766	of Thaumaturgy
+x	767	of Force
+x	768	of Force
+x	769	of Force
+x	770	of Force
+x	771	of Force
+x	772	of Miasma Bolt
+x	773	of Miasma Bolt
+x	774	of Lethargy
+x	775	of Lethargy
+x	776	of Rancor
+x	777	of Rancor
+x	778	of Apocalypse
+x	779	of Apocalypse
+n	1	Bite
+n	2	Scratch
+n	3	Scalpel
+n	4	Fang
+n	5	Gutter
+n	6	Thirst
+n	7	Razor
+n	8	Scythe
+n	9	Edge
+n	10	Saw
+n	11	Splitter
+n	12	Cleaver
+n	13	Sever
+n	14	Sunder
+n	15	Rend
+n	16	Mangler
+n	17	Slayer
+n	18	Reaver
+n	19	Spawn
+n	20	Gnash
+n	21	Star
+n	22	Blow
+n	23	Smasher
+n	24	Bane
+n	25	crusher
+n	26	Breaker
+n	27	Grinder
+n	28	Crack
+n	29	Mallet
+n	30	Knell
+n	31	Lance
+n	32	Spike
+n	33	Impaler
+n	34	Skewer
+n	35	Prod
+n	36	Scourge
+n	37	Wand
+n	38	Wrack
+n	39	Barb
+n	40	Needle
+n	41	Dart
+n	42	Bolt
+n	43	Quarrel
+n	44	Fletch
+n	45	Flight
+n	46	Nock
+n	47	Horn
+n	48	Stinger
+n	49	Quill
+n	50	Goad
+n	51	Branch
+n	52	Spire
+n	53	Song
+n	54	Call
+n	55	Cry
+n	56	Spell
+n	57	Chant
+n	58	Weaver
+n	59	Gnarl
+n	60	Visage
+n	61	Crest
+n	62	Circlet
+n	63	Veil
+n	64	Hood
+n	65	Mask
+n	66	Brow
+n	67	Casque
+n	68	Visor
+n	69	Cowl
+n	70	Hide
+n	71	Pelt
+n	72	Carapace
+n	73	Coat
+n	74	Wrap
+n	75	Suit
+n	76	Cloak
+n	77	Shroud
+n	78	Jack
+n	79	Mantle
+n	80	Guard
+n	81	Badge
+n	82	Rock
+n	83	Aegis
+n	84	Ward
+n	85	Tower
+n	86	Shield
+n	87	Wing
+n	88	Mark
+n	89	Emblem
+n	90	Hand
+n	91	Fist
+n	92	Claw
+n	93	Clutches
+n	94	Grip
+n	95	Grasp
+n	96	Hold
+n	97	Touch
+n	98	Finger
+n	99	Knuckle
+n	100	Shank
+n	101	Spur
+n	102	Tread
+n	103	Stalker
+n	104	Greaves
+n	105	Blazer
+n	106	Nails
+n	107	Trample
+n	108	Brogues
+n	109	Track
+n	110	Slippers
+n	111	Clasp
+n	112	Buckle
+n	113	Harness
+n	114	Lock
+n	115	Fringe
+n	116	Winding
+n	117	Chain
+n	118	strap
+n	119	Lash
+n	120	Cord
+n	121	Knot
+n	122	Circle
+n	123	Loop
+n	124	Eye
+n	125	Turn
+n	126	Spiral
+n	127	Coil
+n	128	Gyre
+n	129	Band
+n	130	Whorl
+n	131	Talisman
+n	132	Heart
+n	133	Noose
+n	134	Necklace
+n	135	Collar
+n	136	Beads
+n	137	Torc
+n	138	Gorget
+n	139	scarab
+n	140	Wood
+n	141	Brand
+n	142	Bludgeon
+n	143	Cudgel
+n	144	Loom
+n	145	Harp
+n	146	Master
+n	147	Bar
+n	148	Hew
+n	149	Crook
+n	150	Mar
+n	151	Shell
+n	152	Stake
+n	153	Picket
+n	154	Pale
+n	155	Flange
+n	156	Beast
+n	157	Eagle
+n	158	Raven
+n	159	Viper
+n	160	GhoulRI
+n	161	Skull
+n	162	Blood
+n	163	Dread
+n	164	Doom
+n	165	Grim
+n	166	Bone
+n	167	Death
+n	168	Shadow
+n	169	Storm
+n	170	Rune
+n	171	Plague
+n	172	Stone
+n	173	Wraithra
+n	174	Spirit
+n	175	Storm
+n	176	Demon
+n	177	Cruel
+n	178	Empyrian
+n	179	Bramble
+n	180	Pain
+n	181	Loath
+n	182	Glyph
+n	183	Imp
+n	184	Fiendra
+n	185	Hailstone
+n	186	Gale
+n	187	Dire
+n	188	Soul
+n	189	Brimstone
+n	190	Corpse
+n	191	Carrion
+n	192	Armageddon
+n	193	Havoc
+n	194	Bitter
+n	195	Entropy
+n	196	Chaos
+n	197	Order
+n	198	Rule
+n	199	Warp
+n	200	Rift
+n	201	Corruption
+t	0	strength	19	0	%+d to Strength	%+d to Strength		67	0
+t	1	energy	19	0	%+d to Energy	%+d to Energy		61	0
+t	2	dexterity	19	0	%+d to Dexterity	%+d to Dexterity		65	0
+t	3	vitality	19	0	%+d to Vitality	%+d to Vitality		63	0
+t	4	statpts	0	0				0	0
+t	5	newskills	0	0				0	0
+t	6	hitpoints	0	0				0	8
+t	7	maxhp	19	0	%+d to Life	%+d to Life		59	8
+t	8	mana	0	0				0	8
+t	9	maxmana	19	0	%+d to Mana	%+d to Mana		55	8
+t	10	stamina	0	0				0	8
+t	11	maxstamina	19	0	%+d Maximum Stamina	%+d Maximum Stamina		51	8
+t	12	level	0	0				0	0
+t	13	experience	0	0				0	0
+t	14	gold	0	0				0	0
+t	15	goldbank	0	0				0	0
+t	16	item_armor_percent	19	0	%+d%% Enhanced Defense	%+d%% Enhanced Defense		74	0
+t	17	item_maxdamage_percent	19	0	%+d%% Enhanced Maximum Damage	%+d%% Enhanced Maximum Damage		129	0
+t	18	item_mindamage_percent	19	0	%+d%% Enhanced Minimum Damage	%+d%% Enhanced Minimum Damage		130	0
+t	19	tohit	19	0	%+d to Attack Rating	%+d to Attack Rating		115	0
+t	20	toblock	19	0	%d%% Increased Chance of Blocking	%d%% Increased Chance of Blocking		134	0
+t	21	mindamage	19	0	%+d to Minimum Damage	%+d to Minimum Damage		127	0
+t	22	maxdamage	19	0	%+d to Maximum Damage	%+d to Maximum Damage		126	0
+t	23	secondary_mindamage	19	0	%+d to Minimum Damage	%+d to Minimum Damage		124	0
+t	24	secondary_maxdamage	19	0	%+d to Maximum Damage	%+d to Maximum Damage		123	0
+t	25	damagepercent	19	0	%+d%% Enhanced Damage	%+d%% Enhanced Damage		88	0
+t	26	manarecovery	0	0				0	0
+t	27	manarecoverybonus	19	0	Regenerate Mana %d%%	Regenerate Mana %d%%		52	0
+t	28	staminarecoverybonus	19	0	Heal Stamina Plus %d%%	Heal Stamina Plus %d%%		48	0
+t	29	lastexp	0	0				0	0
+t	30	nextexp	0	0				0	0
+t	31	armorclass	19	0	%+d Defense	%+d Defense		71	0
+t	32	armorclass_vs_missile	19	0	%+d Defense vs. Missile	%+d Defense vs. Missile		69	0
+t	33	armorclass_vs_hth	19	0	%+d Defense vs. Melee	%+d Defense vs. Melee		70	0
+t	34	normal_damage_reduction	19	0	Damage Reduced by %d	Damage Reduced by %d		22	0
+t	35	magic_damage_reduction	19	0	Magic Damage Reduced by %d	Magic Damage Reduced by %d		21	0
+t	36	damageresist	29	0	Physical Damage Received Reduced by %d%%	Physical Damage Received Increased by %d%%		22	0
+t	37	magicresist	19	0	Magic Resist %+d%%	Magic Resist %+d%%		41	0
+t	38	maxmagicresist	19	0	%+d%% to Maximum Magic Resist	%+d%% to Maximum Magic Resist		46	0
+t	39	fireresist	19	0	Fire Resist %+d%%	Fire Resist %+d%%		36	0
+t	40	maxfireresist	19	0	%+d%% to Maximum Fire Resist	%+d%% to Maximum Fire Resist		42	0
+t	41	lightresist	19	0	Lightning Resist %+d%%	Lightning Resist %+d%%		38	0
+t	42	maxlightresist	19	0	%+d%% to Maximum Lightning Resist	%+d%% to Maximum Lightning Resist		43	0
+t	43	coldresist	19	0	Cold Resist %+d%%	Cold Resist %+d%%		40	0
+t	44	maxcoldresist	19	0	%+d%% to Maximum Cold Resist	%+d%% to Maximum Cold Resist		44	0
+t	45	poisonresist	19	0	Poison Resist %+d%%	Poison Resist %+d%%		34	0
+t	46	maxpoisonresist	19	0	%+d%% to Maximum Poison Resist	%+d%% to Maximum Poison Resist		45	0
+t	47	damageaura	0	0				0	0
+t	48	firemindam	19	0	%+d to Minimum Fire Damage	%+d to Minimum Fire Damage		102	0
+t	49	firemaxdam	19	0	%+d to Maximum Fire Damage	%+d to Maximum Fire Damage		101	0
+t	50	lightmindam	19	0	%+d to Minimum Lightning Damage	%+d to Minimum Lightning Damage		99	0
+t	51	lightmaxdam	19	0	%+d to Maximum Lightning Damage	%+d to Maximum Lightning Damage		98	0
+t	52	magicmindam	19	0	%+d magic damage	%+d magic damage		104	0
+t	53	magicmaxdam	19	0	%+d magic damage	%+d magic damage		103	0
+t	54	coldmindam	19	0	%+d to Minimum Cold Damage	%+d to Minimum Cold Damage		96	0
+t	55	coldmaxdam	19	0	%+d to Maximum Cold Damage	%+d to Maximum Cold Damage		95	0
+t	56	coldlength	0	0				0	0
+t	57	poisonmindam	19	0	%+d to Minimum Poison Damage	%+d to Minimum Poison Damage		92	0
+t	58	poisonmaxdam	19	0	%+d to Maximum Poison Damage	%+d to Maximum Poison Damage		91	0
+t	59	poisonlength	0	0				0	0
+t	60	lifedrainmindam	19	0	%d%% Life stolen per hit	%d%% Life stolen per hit		88	0
+t	61	lifedrainmaxdam	0	0				0	0
+t	62	manadrainmindam	19	0	%d%% Mana stolen per hit	%d%% Mana stolen per hit		89	0
+t	63	manadrainmaxdam	0	0				0	0
+t	64	stamdrainmindam	0	0				0	0
+t	65	stamdrainmaxdam	0	0				0	0
+t	66	stunlength	0	0				0	0
+t	67	velocitypercent	0	0				0	0
+t	68	attackrate	0	0				0	0
+t	69	other_animrate	0	0				0	0
+t	70	quantity	0	0				0	0
+t	71	value	0	0				0	0
+t	72	durability	0	0				0	0
+t	73	maxdurability	0	0				0	0
+t	74	hpregen	19	0	Replenish Life %+d	Drain Life %d		56	0
+t	75	item_maxdurability_percent	19	0	Increase Maximum Durability %d%%	Increase Maximum Durability %d%%		3	0
+t	76	item_maxhp_percent	19	0	Increase Maximum Life %d%%	Increase Maximum Life %d%%		58	0
+t	77	item_maxmana_percent	19	0	Increase Maximum Mana %d%%	Increase Maximum Mana %d%%		54	0
+t	78	item_attackertakesdamage	19	0	Attacker Takes Damage of %d	Attacker Takes Damage of %d		13	0
+t	79	item_goldbonus	19	0	%d%% Extra Gold from Monsters	%d%% Extra Gold from Monsters		10	0
+t	80	item_magicbonus	19	0	%d%% Better Chance of Getting Magic Items	%d%% Better Chance of Getting Magic Items		8	0
+t	81	item_knockback	19	0	Knockback	Knockback		76	0
+t	82	item_timeduration	0	0				0	0
+t	83	item_addclassskills	13	0	%+d to Amazon Skill Levels	%+d to Amazon Skill Levels		150	0
+t	84	unsentparam1	0	0				0	0
+t	85	item_addexperience	19	0	%+d%% to Experience Gained	%+d%% to Experience Gained		11	0
+t	86	item_healafterkill	19	0	%+d Life after each Kill	%+d Life after each Kill		16	0
+t	87	item_reducedprices	19	0	Reduces all Vendor Prices %d%%	Reduces all Vendor Prices %d%%		8	0
+t	88	item_doubleherbduration	0	0				0	0
+t	89	item_lightradius	19	0	%+d to Light Radius	%+d to Light Radius		6	0
+t	90	item_lightcolor	0	0				0	0
+t	91	item_req_percent	19	0	Requirements %+d%%	Requirements %+d%%		0	0
+t	92	item_levelreq	0	0				0	0
+t	93	item_fasterattackrate	19	0	%+d%% Increased Attack Speed	%+d%% Increased Attack Speed		145	0
+t	94	item_levelreqpct	0	0				0	0
+t	95	lastblockframe	0	0				0	0
+t	96	item_fastermovevelocity	19	0	%+d%% Faster Run/Walk	%+d%% Faster Run/Walk		148	0
+t	97	item_nonclassskill	28	0	%+d to %s	%+d to %s		81	0
+t	98	state	0	0				0	0
+t	99	item_fastergethitrate	19	0	%+d%% Faster Hit Recovery	%+d%% Faster Hit Recovery		139	0
+t	100	monster_playercount	0	0				0	0
+t	101	skill_poison_override_length	0	0				0	0
+t	102	item_fasterblockrate	19	0	%+d%% Faster Block Rate	%+d%% Faster Block Rate		136	0
+t	103	skill_bypass_undead	0	0				0	0
+t	104	skill_bypass_demons	0	0				0	0
+t	105	item_fastercastrate	19	0	%+d%% Faster Cast Rate	%+d%% Faster Cast Rate		142	0
+t	106	skill_bypass_beasts	0	0				0	0
+t	107	item_singleskill	27	0	%+d to %s %s	%+d to %s %s		81	0
+t	108	item_restinpeace	19	0	Slain Monsters Rest in Peace	Slain Monsters Rest in Peace		81	0
+t	109	curse_resistance	0	0				0	0
+t	110	item_poisonlengthresist	19	0	Poison Length Reduced by %d%%	Poison Length Reduced by %d%%		18	0
+t	111	item_normaldamage	19	0	Damage %+d	Damage %+d		122	0
+t	112	item_howl	5	0	Hit Causes Monster to Flee %+d%%	Hit Causes Monster to Flee %+d%%		79	0
+t	113	item_stupidity	12	2	Hit Blinds Target	Hit Blinds Target		80	0
+t	114	item_damagetomana	19	0	%+d%% Damage Taken Goes To Mana	%+d%% Damage Taken Goes To Mana		11	0
+t	115	item_ignoretargetac	19	0	Ignore Target's Defense	Ignore Target's Defense		119	0
+t	116	item_fractionaltargetac	19	0	-%d%% Target Defense	-%d%% Target Defense		118	0
+t	117	item_preventheal	19	0	Prevent Monster Heal	Prevent Monster Heal		81	0
+t	118	item_halffreezeduration	19	0	Half Freeze Duration	Half Freeze Duration		19	0
+t	119	item_tohit_percent	19	0	%d%% Bonus to Attack Rating	%d%% Bonus to Attack Rating		117	0
+t	120	item_damagetargetac	19	0	%d to Monster Defense Per Hit	%d to Monster Defense Per Hit		75	0
+t	121	item_demondamage_percent	19	0	%+d%% Damage to Demons	%+d%% Damage to Demons		112	0
+t	122	item_undeaddamage_percent	19	0	%+d%% Damage to Undead	%+d%% Damage to Undead		108	0
+t	123	item_demon_tohit	19	0	%+d to Attack Rating against Demons	%+d to Attack Rating against Demons		110	0
+t	124	item_undead_tohit	19	0	%+d to Attack Rating against Undead	%+d to Attack Rating against Undead		106	0
+t	125	item_throwable	19	0	Throwable	Throwable		5	0
+t	126	item_elemskill	19	0	%+d to Fire Skills	%+d to Fire Skills		155	0
+t	127	item_allskills	19	0	%+d to All Skills	%+d to All Skills		156	0
+t	128	item_attackertakeslightdamage	19	0	Attacker Takes Lightning Damage of %d	Attacker Takes Lightning Damage of %d		14	0
+t	129	ironmaiden_level	0	0				0	0
+t	130	lifetap_level	0	0				0	0
+t	131	thorns_percent	0	0				0	0
+t	132	bonearmor	0	0				0	0
+t	133	bonearmormax	0	0				0	0
+t	134	item_freeze	12	2	Freezes target	Freezes target		78	0
+t	135	item_openwounds	19	0	%+d%% Chance of Open Wounds	%+d%% Chance of Open Wounds		83	0
+t	136	item_crushingblow	19	0	%+d%% Chance of Crushing Blow	%+d%% Chance of Crushing Blow		87	0
+t	137	item_kickdamage	19	0	%+d Kick Damage	%+d Kick Damage		121	0
+t	138	item_manaafterkill	19	0	%+d to Mana after each Kill	%+d to Mana after each Kill		16	0
+t	139	item_healafterdemonkill	19	0	%+d Life after each Demon Kill	%+d Life after each Demon Kill		15	0
+t	140	item_extrablood	0	0				0	0
+t	141	item_deadlystrike	19	0	%+d%% Deadly Strike	%+d%% Deadly Strike		85	0
+t	142	item_absorbfire_percent	19	0	Fire Absorb %+d%%	Fire Absorb %+d%%		23	0
+t	143	item_absorbfire	19	0	%+d Fire Absorb	%+d Fire Absorb		27	0
+t	144	item_absorblight_percent	19	0	Lightning Absorb %+d%%	Lightning Absorb %+d%%		24	0
+t	145	item_absorblight	19	0	%+d Lightning Absorb	%+d Lightning Absorb		29	0
+t	146	item_absorbmagic_percent	19	0	Magic Absorb %+d%%	Magic Absorb %+d%%		26	0
+t	147	item_absorbmagic	19	0	%+d Magic Absorb	%+d Magic Absorb		33	0
+t	148	item_absorbcold_percent	19	0	Cold Absorb %+d%%	Cold Absorb %+d%%		25	0
+t	149	item_absorbcold	19	0	%+d Cold Absorb	%+d Cold Absorb		31	0
+t	150	item_slow	19	0	Slows Target by %d%%	Slows Target by %d%%		77	0
+t	151	item_aura	16	0	Level %d %s Aura When Equipped	Level %d %s Aura When Equipped		157	0
+t	152	item_indesctructible	19	0	Indestructible	Indestructible		160	0
+t	153	item_cannotbefrozen	19	0	Cannot Be Frozen	Cannot Be Frozen		20	0
+t	154	item_staminadrainpct	19	0	%d%% Slower Stamina Drain	%d%% Slower Stamina Drain		49	0
+t	155	item_reanimate	23	0	%0%% Reanimate as: %1	%0%% Reanimate as: %1		17	0
+t	156	item_pierce	19	0	%+d%% Piercing Attack	%+d%% Piercing Attack		132	0
+t	157	item_magicarrow	19	0	Fires Magic Arrows	Fires Magic Arrows		131	0
+t	158	item_explosivearrow	19	0	Fires Explosive Arrows or Bolts	Fires Explosive Arrows or Bolts		133	0
+t	159	item_throw_mindamage	0	0				0	0
+t	160	item_throw_maxdamage	0	0				0	0
+t	161	skill_handofathena	0	0				0	0
+t	162	skill_staminapercent	0	0				0	0
+t	163	skill_passive_staminapercent	0	0				0	0
+t	164	skill_concentration	0	0				0	0
+t	165	skill_enchant	0	0				0	0
+t	166	skill_pierce	0	0				0	0
+t	167	skill_conviction	0	0				0	0
+t	168	skill_chillingarmor	0	0				0	0
+t	169	skill_frenzy	0	0				0	0
+t	170	skill_decrepify	0	0				0	0
+t	171	skill_armor_percent	0	0				0	0
+t	172	alignment	0	0				0	0
+t	173	target0	0	0				0	0
+t	174	target1	0	0				0	0
+t	175	goldlost	0	0				0	0
+t	176	conversion_level	0	0				0	0
+t	177	conversion_maxhp	0	0				0	0
+t	178	unit_dooverlay	0	0				0	0
+t	179	attack_vs_montype	22	0	%d%% to Attack Rating versus	%d%% to Attack Rating versus		108	0
+t	180	damage_vs_montype	22	0	%d%% to Damage versus	%d%% to Damage versus		106	0
+t	181	fade	0	0				0	0
+t	182	armor_override_percent	0	0				0	0
+t	183	lasthitreactframe	0	0				0	0
+t	184	create_season	0	0				0	0
+t	185	bonus_mindamage	0	0				0	0
+t	186	bonus_maxdamage	0	0				0	0
+t	187	item_pierce_cold_immunity	19	0	Monster Cold Immunity is Sundered	Monster Cold Immunity is Sundered		159	0
+t	188	item_addskill_tab	14	0	%+d to Javelin and Spear Skills	%+d to Javelin and Spear Skills		151	0
+t	189	item_pierce_fire_immunity	19	0	Monster Fire Immunity is Sundered	Monster Fire Immunity is Sundered		159	0
+t	190	item_pierce_light_immunity	19	0	Monster Lightning Immunity is Sundered	Monster Lightning Immunity is Sundered		159	0
+t	191	item_pierce_poison_immunity	19	0	Monster Poison Immunity is Sundered	Monster Poison Immunity is Sundered		159	0
+t	192	item_pierce_damage_immunity	19	0	Monster Physical Immunity is Sundered	Monster Physical Immunity is Sundered		159	0
+t	193	item_pierce_magic_immunity	19	0	Monster Magic Immunity is Sundered	Monster Magic Immunity is Sundered		159	0
+t	194	item_numsockets	0	0				0	0
+t	195	item_skillonattack	15	0	%d%% Chance to cast level %d %s on attack	%d%% Chance to cast level %d %s on attack		158	0
+t	196	item_skillonkill	15	0	%d%% Chance to cast level %d %s when you Kill an Enemy	%d%% Chance to cast level %d %s when you Kill an Enemy		158	0
+t	197	item_skillondeath	15	0	%d%% Chance to cast level %d %s when you Die	%d%% Chance to cast level %d %s when you Die		158	0
+t	198	item_skillonhit	15	0	%d%% Chance to cast level %d %s on striking	%d%% Chance to cast level %d %s on striking		158	0
+t	199	item_skillonlevelup	15	0	%d%% Chance to cast level %d %s when you Level-Up	%d%% Chance to cast level %d %s when you Level-Up		158	0
+t	200	item_charge_noconsume	19	0	%+d%% chance for finishing moves to not consume charges	%+d%% chance for finishing moves to not consume charges		157	0
+t	201	item_skillongethit	15	0	%d%% Chance to cast level %d %s when struck	%d%% Chance to cast level %d %s when struck		158	0
+t	202	modifierlist_castid	0	0				0	0
+t	203	passive_mastery_item_req_percent	0	0				0	0
+t	204	item_charged_skill	24	0	Level %d %s (%d/%d Charges)	Level %d %s (%d/%d Charges)		1	0
+t	205	item_noconsume	19	0	%+d%% Chance to not consume Quantity	%+d%% Chance to not consume Quantity		4	0
+t	206	passive_mastery_noconsume	0	0				0	0
+t	207	passive_mastery_replenish_oncrit	0	0				0	0
+t	208	missile_thorns_percent	0	0				0	0
+t	209	passive_mastery_item_level_req_percent	0	0				0	0
+t	210	ua_escalation	0	0				0	0
+t	211	ua_defeated	0	0				0	0
+t	213	passive_mastery_gethit_rate	0	0				0	0
+t	213	passive_mastery_attack_speed	0	0				0	0
+t	214	item_armor_perlevel	19	0	%+d Defense	%+d Defense	(Based on Character Level)	72	0
+t	215	item_armorpercent_perlevel	19	0	%+d%% Enhanced Defense	%+d%% Enhanced Defense	(Based on Character Level)	73	0
+t	216	item_hp_perlevel	19	0	%+d to Life	%+d to Life	(Based on Character Level)	57	8
+t	217	item_mana_perlevel	19	0	%+d to Mana	%+d to Mana	(Based on Character Level)	53	8
+t	218	item_maxdamage_perlevel	19	0	%+d to Maximum Damage	%+d to Maximum Damage	(Based on Character Level)	125	0
+t	219	item_maxdamage_percent_perlevel	19	0	%+d%% Enhanced Maximum Damage	%+d%% Enhanced Maximum Damage	(Based on Character Level)	128	0
+t	220	item_strength_perlevel	19	0	%+d to Strength	%+d to Strength	(Based on Character Level)	66	0
+t	221	item_dexterity_perlevel	19	0	%+d to Dexterity	%+d to Dexterity	(Based on Character Level)	64	0
+t	222	item_energy_perlevel	19	0	%+d to Energy	%+d to Energy	(Based on Character Level)	60	0
+t	223	item_vitality_perlevel	19	0	%+d to Vitality	%+d to Vitality	(Based on Character Level)	62	0
+t	224	item_tohit_perlevel	19	0	%+d to Attack Rating	%+d to Attack Rating	(Based on Character Level)	114	0
+t	225	item_tohitpercent_perlevel	19	0	%d%% Bonus to Attack Rating	%d%% Bonus to Attack Rating	(Based on Character Level)	116	0
+t	226	item_cold_damagemax_perlevel	19	0	%+d to Maximum Cold Damage	%+d to Maximum Cold Damage	(Based on Character Level)	94	0
+t	227	item_fire_damagemax_perlevel	19	0	%+d to Maximum Fire Damage	%+d to Maximum Fire Damage	(Based on Character Level)	100	0
+t	228	item_ltng_damagemax_perlevel	19	0	%+d to Maximum Lightning Damage	%+d to Maximum Lightning Damage	(Based on Character Level)	97	0
+t	229	item_pois_damagemax_perlevel	19	0	%+d to Maximum Poison Damage	%+d to Maximum Poison Damage	(Based on Character Level)	90	0
+t	230	item_resist_cold_perlevel	19	0	Cold Resist %+d%%	Cold Resist %+d%%	(Based on Character Level)	39	0
+t	231	item_resist_fire_perlevel	19	0	Fire Resist %+d%%	Fire Resist %+d%%	(Based on Character Level)	35	0
+t	232	item_resist_ltng_perlevel	19	0	Lightning Resist %+d%%	Lightning Resist %+d%%	(Based on Character Level)	37	0
+t	233	item_resist_pois_perlevel	19	0	Poison Resist %+d%%	Poison Resist %+d%%	(Based on Character Level)	33	0
+t	234	item_absorb_cold_perlevel	19	0	%+d Absorbs Cold Damage	%+d Absorbs Cold Damage	(Based on Character Level)	32	0
+t	235	item_absorb_fire_perlevel	19	0	%+d Absorbs Fire Damage	%+d Absorbs Fire Damage	(Based on Character Level)	28	0
+t	236	item_absorb_ltng_perlevel	19	0	%+d Absorbs Lightning Damage	%+d Absorbs Lightning Damage	(Based on Character Level)	30	0
+t	237	item_absorb_pois_perlevel	0	0				0	0
+t	238	item_thorns_perlevel	19	0	Attacker Takes Damage of %d	Attacker Takes Damage of %d	(Based on Character Level)	12	0
+t	239	item_find_gold_perlevel	19	0	%d%% Extra Gold from Monsters	%d%% Extra Gold from Monsters	(Based on Character Level)	9	0
+t	240	item_find_magic_perlevel	19	0	%d%% Better Chance of Getting Magic Items	%d%% Better Chance of Getting Magic Items	(Based on Character Level)	7	0
+t	241	item_regenstamina_perlevel	19	0	Heal Stamina Plus %d%%	Heal Stamina Plus %d%%	(Based on Character Level)	47	0
+t	242	item_stamina_perlevel	19	0	%+d Maximum Stamina	%+d Maximum Stamina	(Based on Character Level)	50	0
+t	243	item_damage_demon_perlevel	19	0	%+d%% Damage to Demons	%+d%% Damage to Demons	(Based on Character Level)	111	0
+t	244	item_damage_undead_perlevel	19	0	%+d%% Damage to Undead	%+d%% Damage to Undead	(Based on Character Level)	107	0
+t	245	item_tohit_demon_perlevel	19	0	%+d to Attack Rating against Demons	%+d to Attack Rating against Demons	(Based on Character Level)	109	0
+t	246	item_tohit_undead_perlevel	19	0	%+d to Attack Rating against Undead	%+d to Attack Rating against Undead	(Based on Character Level)	105	0
+t	247	item_crushingblow_perlevel	19	0	%+d%% Chance of Crushing Blow	%+d%% Chance of Crushing Blow	(Based on Character Level)	86	0
+t	248	item_openwounds_perlevel	19	0	%+d%% Chance of Open Wounds	%+d%% Chance of Open Wounds	(Based on Character Level)	82	0
+t	249	item_kick_damage_perlevel	19	0	%+d Kick Damage	%+d Kick Damage	(Based on Character Level)	120	0
+t	250	item_deadlystrike_perlevel	19	0	%+d%% Deadly Strike	%+d%% Deadly Strike	(Based on Character Level)	84	0
+t	251	item_find_gems_perlevel	0	0				0	0
+t	252	item_replenish_durability	11	0	Repairs %d durability per second	Repairs %d durability per second		1	0
+t	253	item_replenish_quantity	19	0	Replenishes quantity	Replenishes quantity		2	0
+t	254	item_extra_stack	19	0	Increased Stack Size	Increased Stack Size		4	0
+t	255	item_find_item	0	0				0	0
+t	256	item_slash_damage	0	0				0	0
+t	257	item_slash_damage_percent	0	0				0	0
+t	258	item_crush_damage	0	0				0	0
+t	259	item_crush_damage_percent	0	0				0	0
+t	260	item_thrust_damage	0	0				0	0
+t	261	item_thrust_damage_percent	0	0				0	0
+t	262	item_absorb_slash	0	0				0	0
+t	263	item_absorb_crush	0	0				0	0
+t	264	item_absorb_thrust	0	0				0	0
+t	265	item_absorb_slash_percent	0	0				0	0
+t	266	item_absorb_crush_percent	0	0				0	0
+t	267	item_absorb_thrust_percent	0	0				0	0
+t	268	item_armor_bytime	17	0	%+d Defense	%+d Defense		180	0
+t	269	item_armorpercent_bytime	18	0	%+d%% Enhanced Defense	%+d%% Enhanced Defense		180	0
+t	270	item_hp_bytime	17	0	%+d to Life	%+d to Life		180	0
+t	271	item_mana_bytime	17	0	%+d to Mana	%+d to Mana		180	0
+t	272	item_maxdamage_bytime	17	0	%+d to Maximum Damage	%+d to Maximum Damage		180	0
+t	273	item_maxdamage_percent_bytime	18	0	%+d%% Enhanced Maximum Damage	%+d%% Enhanced Maximum Damage		180	0
+t	274	item_strength_bytime	17	0	%+d to Strength	%+d to Strength		180	0
+t	275	item_dexterity_bytime	17	0	%+d to Dexterity	%+d to Dexterity		180	0
+t	276	item_energy_bytime	17	0	%+d to Energy	%+d to Energy		180	0
+t	277	item_vitality_bytime	17	0	%+d to Vitality	%+d to Vitality		180	0
+t	278	item_tohit_bytime	17	0	%+d to Attack Rating	%+d to Attack Rating		180	0
+t	279	item_tohitpercent_bytime	18	0	%d%% Bonus to Attack Rating	%d%% Bonus to Attack Rating		180	0
+t	280	item_cold_damagemax_bytime	17	0	%+d to Maximum Cold Damage	%+d to Maximum Cold Damage		180	0
+t	281	item_fire_damagemax_bytime	17	0	%+d to Maximum Fire Damage	%+d to Maximum Fire Damage		180	0
+t	282	item_ltng_damagemax_bytime	17	0	%+d to Maximum Lightning Damage	%+d to Maximum Lightning Damage		180	0
+t	283	item_pois_damagemax_bytime	17	0	%+d to Maximum Poison Damage	%+d to Maximum Poison Damage		180	0
+t	284	item_resist_cold_bytime	18	0	Cold Resist %+d%%	Cold Resist %+d%%		180	0
+t	285	item_resist_fire_bytime	18	0	Fire Resist %+d%%	Fire Resist %+d%%		180	0
+t	286	item_resist_ltng_bytime	18	0	Lightning Resist %+d%%	Lightning Resist %+d%%		180	0
+t	287	item_resist_pois_bytime	18	0	Poison Resist %+d%%	Poison Resist %+d%%		180	0
+t	288	item_absorb_cold_bytime	18	0	%+d Absorbs Cold Damage	%+d Absorbs Cold Damage		180	0
+t	289	item_absorb_fire_bytime	18	0	%+d Absorbs Fire Damage	%+d Absorbs Fire Damage		180	0
+t	290	item_absorb_ltng_bytime	18	0	%+d Absorbs Lightning Damage	%+d Absorbs Lightning Damage		180	0
+t	291	item_absorb_pois_bytime	0	0				0	0
+t	292	item_find_gold_bytime	18	0	%d%% Extra Gold from Monsters	%d%% Extra Gold from Monsters		180	0
+t	293	item_find_magic_bytime	18	0	%d%% Better Chance of Getting Magic Items	%d%% Better Chance of Getting Magic Items		180	0
+t	294	item_regenstamina_bytime	18	0	Heal Stamina Plus %d%%	Heal Stamina Plus %d%%		180	0
+t	295	item_stamina_bytime	17	0	%+d Maximum Stamina	%+d Maximum Stamina		180	0
+t	296	item_damage_demon_bytime	18	0	%+d%% Damage to Demons	%+d%% Damage to Demons		180	0
+t	297	item_damage_undead_bytime	18	0	%+d%% Damage to Undead	%+d%% Damage to Undead		180	0
+t	298	item_tohit_demon_bytime	17	0	%+d to Attack Rating against Demons	%+d to Attack Rating against Demons		180	0
+t	299	item_tohit_undead_bytime	17	0	%+d to Attack Rating against Undead	%+d to Attack Rating against Undead		180	0
+t	300	item_crushingblow_bytime	18	0	%+d%% Chance of Crushing Blow	%+d%% Chance of Crushing Blow		180	0
+t	301	item_openwounds_bytime	18	0	%+d%% Chance of Open Wounds	%+d%% Chance of Open Wounds		180	0
+t	302	item_kick_damage_bytime	17	0	%+d Kick Damage	%+d Kick Damage		180	0
+t	303	item_deadlystrike_bytime	18	0	%+d%% Deadly Strike	%+d%% Deadly Strike		180	0
+t	304	item_find_gems_bytime	0	0				0	0
+t	305	item_pierce_cold	19	0	-%d%% to Enemy Cold Resistance	-%d%% to Enemy Cold Resistance		88	0
+t	306	item_pierce_fire	19	0	-%d%% to Enemy Fire Resistance	-%d%% to Enemy Fire Resistance		88	0
+t	307	item_pierce_ltng	19	0	-%d%% to Enemy Lightning Resistance	-%d%% to Enemy Lightning Resistance		88	0
+t	308	item_pierce_pois	19	0	-%d%% to Enemy Poison Resistance	-%d%% to Enemy Poison Resistance		88	0
+t	309	item_damage_vs_monster	0	0				0	0
+t	310	item_damage_percent_vs_monster	0	0				0	0
+t	311	item_tohit_vs_monster	0	0				0	0
+t	312	item_tohit_percent_vs_monster	0	0				0	0
+t	313	item_ac_vs_monster	0	0				0	0
+t	314	item_ac_percent_vs_monster	0	0				0	0
+t	315	firelength	0	0				0	0
+t	316	burningmin	0	0				0	0
+t	317	burningmax	0	0				0	0
+t	318	progressive_damage	0	0				0	0
+t	319	progressive_steal	0	0				0	0
+t	320	progressive_other	0	0				0	0
+t	321	progressive_fire	0	0				0	0
+t	322	progressive_cold	0	0				0	0
+t	323	progressive_lightning	0	0				0	0
+t	324	item_extra_charges	0	0				0	0
+t	325	progressive_tohit	0	0				0	0
+t	326	poison_count	0	0				0	0
+t	327	damage_framerate	0	0				0	0
+t	328	pierce_idx	0	0				0	0
+t	329	passive_fire_mastery	19	0	%+d%% to Fire Skill Damage	%+d%% to Fire Skill Damage		88	0
+t	330	passive_ltng_mastery	19	0	%+d%% to Lightning Skill Damage	%+d%% to Lightning Skill Damage		88	0
+t	331	passive_cold_mastery	19	0	%+d%% to Cold Skill Damage	%+d%% to Cold Skill Damage		88	0
+t	332	passive_pois_mastery	19	0	%+d%% to Poison Skill Damage	%+d%% to Poison Skill Damage		88	0
+t	333	passive_fire_pierce	19	0	-%d%% to Enemy Fire Resistance	-%d%% to Enemy Fire Resistance		88	0
+t	334	passive_ltng_pierce	19	0	-%d%% to Enemy Lightning Resistance	-%d%% to Enemy Lightning Resistance		88	0
+t	335	passive_cold_pierce	19	0	-%d%% to Enemy Cold Resistance	-%d%% to Enemy Cold Resistance		88	0
+t	336	passive_pois_pierce	19	0	-%d%% to Enemy Poison Resistance	-%d%% to Enemy Poison Resistance		88	0
+t	337	passive_critical_strike	0	0				0	0
+t	338	passive_dodge	0	0				0	0
+t	339	passive_avoid	0	0				0	0
+t	340	passive_evade	0	0				0	0
+t	341	passive_warmth	0	0				0	0
+t	342	passive_mastery_melee_th	0	0				0	0
+t	343	passive_mastery_melee_dmg	0	0				0	0
+t	344	passive_mastery_melee_crit	0	0				0	0
+t	345	passive_mastery_throw_th	0	0				0	0
+t	346	passive_mastery_throw_dmg	0	0				0	0
+t	347	passive_mastery_throw_crit	0	0				0	0
+t	348	passive_weaponblock	0	0				0	0
+t	349	passive_summon_resist	0	0				0	0
+t	350	modifierlist_skill	0	0				0	0
+t	351	modifierlist_level	0	0				0	0
+t	352	last_sent_hp_pct	0	0				0	0
+t	353	source_unit_type	0	0				0	0
+t	354	source_unit_id	0	0				0	0
+t	355	shortparam1	0	0				0	0
+t	356	questitemdifficulty	0	0				0	0
+t	357	passive_mag_mastery	19	0	%+d%% to Magic Skill Damage	%+d%% to Magic Skill Damage		88	0
+t	358	passive_mag_pierce	19	0	-%d%% to Enemy Magic Resistance	-%d%% to Enemy Magic Resistance		88	0
+t	359	skill_cooldown	0	0				0	0
+t	360	skill_missile_damage_scale	0	0				0	0
+t	361	psychicward	0	0				0	0
+t	362	psychicwardmax	0	0				0	0
+t	363	skill_channeling_tick	0	0				0	0
+t	364	customization_index	0	0				0	0
+t	365	item_magic_damagemax_perlevel	19	0	%+d to Maximum Magic Damage	%+d to Maximum Magic Damage	(Based on Character Level)	100	0
+t	366	passive_dmg_pierce	19	0	-%d%% to Enemy Physical Damage Resistance	-%d%% to Enemy Physical Damage Resistance		88	0
+t	367	heraldtier	0	0				0	0
+k	0	Attack
+k	1	Kick
+k	2	Throw
+k	3	Unsummon
+k	4	Left Hand Throw
+k	5	Left Hand Swing
+k	6	Magic Arrow
+k	7	Fire Arrow
+k	8	Inner Sight
+k	9	Critical Strike
+k	10	Jab
+k	11	Cold Arrow
+k	12	Multiple Shot
+k	13	Dodge
+k	14	Power Strike
+k	15	Poison Javelin
+k	16	Exploding Arrow
+k	17	Slow Missiles
+k	18	Avoid
+k	19	Impale
+k	20	Lightning Bolt
+k	21	Ice Arrow
+k	22	Guided Arrow
+k	23	Penetrate
+k	24	Charged Strike
+k	25	Plague Javelin
+k	26	Strafe
+k	27	Immolation Arrow
+k	28	Decoy
+k	29	Evade
+k	30	Fend
+k	31	Freezing Arrow
+k	32	Valkyrie
+k	33	Pierce
+k	34	Lightning Strike
+k	35	Lightning Fury
+k	36	Fire Bolt
+k	37	Warmth
+k	38	Charged Bolt
+k	39	Ice Bolt
+k	40	Frozen Armor
+k	41	Inferno
+k	42	Static Field
+k	43	Telekinesis
+k	44	Frost Nova
+k	45	Ice Blast
+k	46	Blaze
+k	47	Fire Ball
+k	48	Nova
+k	49	Lightning
+k	50	Shiver Armor
+k	51	Fire Wall
+k	52	Enchant
+k	53	Chain Lightning
+k	54	Teleport
+k	55	Glacial Spike
+k	56	Meteor
+k	57	Thunder Storm
+k	58	Energy Shield
+k	59	Blizzard
+k	60	Chilling Armor
+k	61	Fire Mastery
+k	62	Hydra
+k	63	Lightning Mastery
+k	64	Frozen Orb
+k	65	Cold Mastery
+k	66	Amplify Damage
+k	67	Teeth
+k	68	Bone Armor
+k	69	Skeleton Mastery
+k	70	Raise Skeleton
+k	71	Dim Vision
+k	72	Weaken
+k	73	Poison Dagger
+k	74	Corpse Explosion
+k	75	Clay Golem
+k	76	Iron Maiden
+k	77	Terror
+k	78	Bone Wall
+k	79	Golem Mastery
+k	80	Raise Skeletal Mage
+k	81	Confuse
+k	82	Life Tap
+k	83	Poison Explosion
+k	84	Bone Spear
+k	85	Blood Golem
+k	86	Attract
+k	87	Decrepify
+k	88	Bone Prison
+k	89	Summon Resist
+k	90	Iron Golem
+k	91	Lower Resist
+k	92	Poison Nova
+k	93	Bone Spirit
+k	94	Fire Golem
+k	95	Revive
+k	96	Sacrifice
+k	97	Smite
+k	98	Might
+k	99	Prayer
+k	100	Resist Fire
+k	101	Holy Bolt
+k	102	Holy Fire
+k	103	Thorns
+k	104	Defiance
+k	105	Resist Cold
+k	106	Zeal
+k	107	Charge
+k	108	Blessed Aim
+k	109	Cleansing
+k	110	Resist Lightning
+k	111	Vengeance
+k	112	Blessed Hammer
+k	113	Concentration
+k	114	Holy Freeze
+k	115	Vigor
+k	116	Conversion
+k	117	Holy Shield
+k	118	Holy Shock
+k	119	Sanctuary
+k	120	Meditation
+k	121	Fist of the Heavens
+k	122	Fanaticism
+k	123	Conviction
+k	124	Redemption
+k	125	Salvation
+k	126	Bash
+k	127	Blade Mastery
+k	128	Axe Mastery
+k	129	Mace Mastery
+k	130	Howl
+k	131	Find Potion
+k	132	Leap
+k	133	Double Swing
+k	134	Polearm Mastery
+k	135	Throwing Mastery
+k	136	Spear Mastery
+k	137	Taunt
+k	138	Shout
+k	139	Stun
+k	140	Double Throw
+k	141	Increased Stamina
+k	142	Find Item
+k	143	Leap Attack
+k	144	Concentrate
+k	145	Iron Skin
+k	146	Battle Cry
+k	147	Frenzy
+k	148	Increased Speed
+k	149	Battle Orders
+k	150	Grim Ward
+k	151	Whirlwind
+k	152	Berserk
+k	153	Natural Resistance
+k	154	War Cry
+k	155	Battle Command
+k	156	Fire Hit
+k	157	UnHolyBolt
+k	158	SkeletonRaise
+k	159	MaggotEgg
+k	160	ShamanFire
+k	161	MagottUp
+k	162	MagottDown
+k	163	MagottLay
+k	164	AndrialSpray
+k	165	Jump
+k	166	Swarm Move
+k	167	Nest
+k	168	Quick Strike
+k	169	VampireFireball
+k	170	VampireFirewall
+k	171	VampireMeteor
+k	172	GargoyleTrap
+k	173	SpiderLay
+k	174	VampireHeal
+k	175	VampireRaise
+k	176	Submerge
+k	177	FetishAura
+k	178	FetishInferno
+k	179	ZakarumHeal
+k	180	Emerge
+k	181	Resurrect
+k	182	Bestow
+k	183	MissileSkill1
+k	184	MonTeleport
+k	185	PrimeLightning
+k	186	PrimeBolt
+k	187	PrimeBlaze
+k	188	PrimeFirewall
+k	189	PrimeSpike
+k	190	PrimeIceNova
+k	191	PrimePoisonball
+k	192	PrimePoisonNova
+k	193	DiabLight
+k	194	DiabCold
+k	195	DiabFire
+k	196	FingerMageSpider
+k	197	DiabWall
+k	198	DiabRun
+k	199	DiabPrison
+k	200	PoisonBallTrap
+k	201	AndyPoisonBolt
+k	202	HireableMissile
+k	203	DesertTurret
+k	204	ArcaneTower
+k	205	MonBlizzard
+k	206	Mosquito
+k	207	CursedBallTrapRight
+k	208	CursedBallTrapLeft
+k	209	MonFrozenArmor
+k	210	MonBoneArmor
+k	211	MonBoneSpirit
+k	212	MonCurseCast
+k	213	HellMeteor
+k	214	RegurgitatorEat
+k	215	MonFrenzy
+k	216	QueenDeath
+k	217	Scroll of Identify
+k	218	Tome of Identify
+k	219	Scroll of Town Portal
+k	220	Tome of Town Portal
+k	221	Raven
+k	222	Plague Poppy
+k	223	Wearwolf
+k	224	Shape Shifting
+k	225	Firestorm
+k	226	Oak Sage
+k	227	Summon Spirit Wolf
+k	228	Wearbear
+k	229	Molten Boulder
+k	230	Arctic Blast
+k	231	Cycle of Life
+k	232	Feral Rage
+k	233	Maul
+k	234	Eruption
+k	235	Cyclone Armor
+k	236	Heart of Wolverine
+k	237	Summon Fenris
+k	238	Rabies
+k	239	Fire Claws
+k	240	Twister
+k	241	Vines
+k	242	Hunger
+k	243	Shock Wave
+k	244	Volcano
+k	245	Tornado
+k	246	Spirit of Barbs
+k	247	Summon Grizzly
+k	248	Fury
+k	249	Armageddon
+k	250	Hurricane
+k	251	Fire Trauma
+k	252	Claw Mastery
+k	253	Psychic Hammer
+k	254	Tiger Strike
+k	255	Dragon Talon
+k	256	Shock Field
+k	257	Blade Sentinel
+k	258	Quickness
+k	259	Fists of Fire
+k	260	Dragon Claw
+k	261	Charged Bolt Sentry
+k	262	Wake of Fire Sentry
+k	263	Weapon Block
+k	264	Cloak of Shadows
+k	265	Cobra Strike
+k	266	Blade Fury
+k	267	Fade
+k	268	Shadow Warrior
+k	269	Claws of Thunder
+k	270	Dragon Tail
+k	271	Lightning Sentry
+k	272	Inferno Sentry
+k	273	Mind Blast
+k	274	Blades of Ice
+k	275	Dragon Flight
+k	276	Death Sentry
+k	277	Blade Shield
+k	278	Venom
+k	279	Shadow Master
+k	280	Royal Strike
+k	281	Wake Of Destruction Sentry
+k	282	Imp Inferno
+k	283	Imp Fireball
+k	284	Baal Taunt
+k	285	Baal Corpse Explode
+k	286	Baal Monster Spawn
+k	287	Catapult Charged Ball
+k	288	Catapult Spike Ball
+k	289	Suck Blood
+k	290	Cry Help
+k	291	Healing Vortex
+k	292	Teleport 2
+k	293	Self-resurrect
+k	294	Vine Attack
+k	295	Overseer Whip
+k	296	Barbs Aura
+k	297	Wolverine Aura
+k	298	Oak Sage Aura
+k	299	Imp Fire Missile
+k	300	Impregnate
+k	301	Siege Beast Stomp
+k	302	MinionSpawner
+k	303	CatapultBlizzard
+k	304	CatapultPlague
+k	305	CatapultMeteor
+k	306	BoltSentry
+k	307	CorpseCycler
+k	308	DeathMaul
+k	309	Defense Curse
+k	310	Blood Mana
+k	311	mon inferno sentry
+k	312	mon death sentry
+k	313	sentry lightning
+k	314	fenris rage
+k	315	Baal Tentacle
+k	316	Baal Nova
+k	317	Baal Inferno
+k	318	Baal Cold Missiles
+k	319	MegademonInferno
+k	320	EvilHutSpawner
+k	321	CountessFirewall
+k	322	ImpBolt
+k	323	Horror Arctic Blast
+k	324	death sentry ltng
+k	325	VineCycler
+k	326	BearSmite
+k	327	Resurrect2
+k	328	BloodLordFrenzy
+k	329	Baal Teleport
+k	330	Imp Teleport
+k	331	Baal Clone Teleport
+k	332	ZakarumLightning
+k	333	VampireMissile
+k	334	MephistoMissile
+k	335	DoomKnightMissile
+k	336	RogueMissile
+k	337	HydraMissile
+k	338	NecromageMissile
+k	339	MonBow
+k	340	MonFireArrow
+k	341	MonColdArrow
+k	342	MonExplodingArrow
+k	343	MonFreezingArrow
+k	344	MonPowerStrike
+k	345	SuccubusBolt
+k	346	MephFrostNova
+k	347	MonIceSpear
+k	348	ShamanIce
+k	349	Diablogeddon
+k	350	Delerium Change
+k	351	NihlathakCorpseExplosion
+k	352	SerpentCharge
+k	353	Trap Nova
+k	354	UnHolyBoltEx
+k	355	ShamanFireEx
+k	356	Imp Fire Missile Ex
+k	357	Interact
+k	358	Loot
+k	359	TownPortal
+k	360	EmoteWheel
+k	361	SwapWeapons
+k	362	Map
+k	363	ShowItems
+k	364	RunToggle
+k	365	MonHolyFreeze
+k	366	MonLeap
+k	367	MonLeapAttack
+k	368	MonHolyFire
+k	369	MonHolyShock
+k	370	CubeLoot
+k	371	Mark of the Bear
+k	372	Mark of the Wolf
+k	373	Summon Goatman
+k	374	Demonic Mastery
+k	375	Death Mark
+k	376	Summon Tainted
+k	377	Summon Defiler
+k	378	Blood Oath
+k	379	Engorge
+k	380	Blood Boil
+k	381	Consume
+k	382	Bind Demon
+k	383	Levitate
+k	384	Eldritch Blast
+k	385	Hex Bane
+k	386	Hex Siphon
+k	387	Psychic Ward
+k	388	Echoing Strike
+k	389	Hex Purge
+k	390	Blade Warp
+k	391	Cleave
+k	392	Mirrored Blades
+k	393	Sigil Lethargy
+k	394	Ring of Fire
+k	395	Miasma Bolt
+k	396	Sigil Rancor
+k	397	Enhanced Entropy
+k	398	Flame Wave
+k	399	Miasma Chains
+k	400	Sigil Death
+k	401	Apocalypse
+k	402	Abyss
+k	403	Sigil Death Explosion
+k	404	Hex Purge Explosion
+k	405	Health Link
+k	406	Cold Fissure
+k	407	Korlic's Leap Attack
+k	408	Cold Enchant
+k	409	Lightning Enchant
+k	410	Talic's Whirlwind
+k	411	Townportal O Skill
+k	412	Fire Twisters
+k	413	Colossal Volcano
+k	414	Colossal Thunder Storm
+k	415	UberAncientsHeal
+k	416	Goatman Stun
+k	417	Goatman Frenzy
+k	418	Goatman Berserk
+k	419	Goatman Cleave
+k	420	Tainted Resist Fire
+k	421	Tainted Fire Bolt
+k	422	Tainted Fire Ball
+k	423	Talic's Fire Pierce
+k	424	Madawc's Lightning Pierce
+k	425	Korlic's Cold Pierce
+k	426	Charged Bolt Disk
+k	427	Korlic's Bash
+k	428	HeraldThorns

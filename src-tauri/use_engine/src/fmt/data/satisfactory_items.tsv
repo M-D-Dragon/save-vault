@@ -1,0 +1,181 @@
+# Satisfactory items: descriptor class, English name, stack size, flags (L liquid or gas, R radioactive).
+# Facts from SatisfactoryTools (greeny, MIT) data1.0.json, which lists the game's own item data.
+BP_EqDescZipLine_C	Zipline	1	
+BP_EquipmentDescriptorBeacon_C	Beacon	100	
+BP_EquipmentDescriptorGasmask_C	Gas Mask	1	
+BP_EquipmentDescriptorHazmatSuit_C	Hazmat Suit	1	
+BP_EquipmentDescriptorHoverPack_C	Hoverpack	1	
+BP_EquipmentDescriptorJetPack_C	Jetpack	1	
+BP_EquipmentDescriptorJumpingStilts_C	Blade Runners	1	
+BP_EquipmentDescriptorNobeliskDetonator_C	Nobelisk Detonator	1	
+BP_EquipmentDescriptorObjectScanner_C	Object Scanner	1	
+BP_EquipmentDescriptorRifle_C	Rifle	1	
+BP_EquipmentDescriptorShockShank_C	Xeno-Zapper	1	
+BP_EquipmentDescriptorStunSpear_C	Xeno-Basher	1	
+BP_ItemDescriptorPortableMiner_C	Portable Miner	50	
+Desc_AlienDNACapsule_C	Alien DNA Capsule	50	
+Desc_AlienPowerFuel_C	Alien Power Matrix	50	
+Desc_AlienProtein_C	Alien Protein	100	
+Desc_AluminaSolution_C	Alumina Solution	50000	L
+Desc_AluminumCasing_C	Aluminum Casing	200	
+Desc_AluminumIngot_C	Aluminum Ingot	100	
+Desc_AluminumPlateReinforced_C	Heat Sink	100	
+Desc_AluminumPlate_C	Alclad Aluminum Sheet	200	
+Desc_AluminumScrap_C	Aluminum Scrap	500	
+Desc_Battery_C	Battery	200	
+Desc_Berry_C	Paleberry	50	
+Desc_Biofuel_C	Solid Biofuel	200	
+Desc_Cable_C	Cable	200	
+Desc_CartridgeChaos_C	Turbo Rifle Ammo	500	
+Desc_CartridgeSmartProjectile_C	Homing Rifle Ammo	500	
+Desc_CartridgeStandard_C	Rifle Ammo	500	
+Desc_Cement_C	Concrete	500	
+Desc_Chainsaw_C	Chainsaw	1	
+Desc_CircuitBoardHighSpeed_C	AI Limiter	100	
+Desc_CircuitBoard_C	Circuit Board	200	
+Desc_Coal_C	Coal	100	
+Desc_ColorCartridge_C	Color Cartridge	200	
+Desc_CompactedCoal_C	Compacted Coal	100	
+Desc_ComputerSuper_C	Supercomputer	50	
+Desc_Computer_C	Computer	50	
+Desc_CoolingSystem_C	Cooling System	100	
+Desc_CopperDust_C	Copper Powder	500	
+Desc_CopperIngot_C	Copper Ingot	100	
+Desc_CopperSheet_C	Copper Sheet	200	
+Desc_CrystalOscillator_C	Crystal Oscillator	100	
+Desc_CrystalShard_C	Power Shard	100	
+Desc_Crystal_C	Blue Power Slug	50	
+Desc_Crystal_mk2_C	Yellow Power Slug	50	
+Desc_Crystal_mk3_C	Purple Power Slug	50	
+Desc_DarkEnergy_C	Dark Matter Residue	50000	L
+Desc_DarkMatter_C	Dark Matter Crystal	200	
+Desc_Diamond_C	Diamonds	200	
+Desc_DissolvedSilica_C	Dissolved Silica	50000	L
+Desc_ElectromagneticControlRod_C	Electromagnetic Control Rod	100	
+Desc_Fabric_C	Fabric	100	
+Desc_FicsiteIngot_C	Ficsite Ingot	100	
+Desc_FicsiteMesh_C	Ficsite Trigon	200	
+Desc_FicsoniumFuelRod_C	Ficsonium Fuel Rod	50	R
+Desc_Ficsonium_C	Ficsonium	100	R
+Desc_Filter_C	Gas Filter	50	
+Desc_FlowerPetals_C	Flower Petals	500	
+Desc_FluidCanister_C	Empty Canister	100	
+Desc_Fuel_C	Packaged Fuel	100	
+Desc_GasTank_C	Empty Fluid Tank	100	
+Desc_GenericBiomass_C	Biomass	200	
+Desc_GoldIngot_C	Caterium Ingot	100	
+Desc_GolfCartGold_C	Golden Factory Cart™	1	
+Desc_GolfCart_C	Factory Cart™	1	
+Desc_GunpowderMK2_C	Smokeless Powder	100	
+Desc_Gunpowder_C	Black Powder	200	
+Desc_HUBParts_C	HUB Parts	1	
+Desc_HatcherParts_C	Hatcher Remains	50	
+Desc_HazmatFilter_C	Iodine-Infused Filter	50	
+Desc_HeavyOilResidue_C	Heavy Oil Residue	50000	L
+Desc_HighSpeedConnector_C	High-Speed Connector	100	
+Desc_HighSpeedWire_C	Quickwire	500	
+Desc_HogParts_C	Hog Remains	50	
+Desc_IonizedFuel_C	Ionized Fuel	50000	L
+Desc_IronIngot_C	Iron Ingot	100	
+Desc_IronPlateReinforced_C	Reinforced Iron Plate	100	
+Desc_IronPlate_C	Iron Plate	200	
+Desc_IronRod_C	Iron Rod	200	
+Desc_IronScrew_C	Screw	500	
+Desc_Leaves_C	Leaves	500	
+Desc_LiquidBiofuel_C	Liquid Biofuel	50000	L
+Desc_LiquidFuel_C	Fuel	50000	L
+Desc_LiquidOil_C	Crude Oil	50000	L
+Desc_LiquidTurboFuel_C	Turbofuel	50000	L
+Desc_Medkit_C	Medicinal Inhaler	50	
+Desc_ModularFrameFused_C	Fused Modular Frame	50	
+Desc_ModularFrameHeavy_C	Heavy Modular Frame	50	
+Desc_ModularFrameLightweight_C	Radio Control Unit	50	
+Desc_ModularFrame_C	Modular Frame	50	
+Desc_MotorLightweight_C	Turbo Motor	50	
+Desc_Motor_C	Motor	50	
+Desc_Mycelia_C	Mycelia	200	
+Desc_NitricAcid_C	Nitric Acid	50000	L
+Desc_NitrogenGas_C	Nitrogen Gas	50000	L
+Desc_NobeliskCluster_C	Cluster Nobelisk	50	
+Desc_NobeliskExplosive_C	Nobelisk	50	
+Desc_NobeliskGas_C	Gas Nobelisk	50	
+Desc_NobeliskNuke_C	Nuke Nobelisk	50	
+Desc_NobeliskShockwave_C	Pulse Nobelisk	50	
+Desc_NonFissibleUranium_C	Non-Fissile Uranium	500	R
+Desc_NuclearFuelRod_C	Uranium Fuel Rod	50	R
+Desc_NuclearWaste_C	Uranium Waste	500	R
+Desc_Nut_C	Beryl Nut	100	
+Desc_OreBauxite_C	Bauxite	100	
+Desc_OreCopper_C	Copper Ore	100	
+Desc_OreGold_C	Caterium Ore	100	
+Desc_OreIron_C	Iron Ore	100	
+Desc_OreUranium_C	Uranium	100	R
+Desc_PackagedAlumina_C	Packaged Alumina Solution	100	
+Desc_PackagedBiofuel_C	Packaged Liquid Biofuel	100	
+Desc_PackagedIonizedFuel_C	Packaged Ionized Fuel	100	
+Desc_PackagedNitricAcid_C	Packaged Nitric Acid	100	
+Desc_PackagedNitrogenGas_C	Packaged Nitrogen Gas	100	
+Desc_PackagedOilResidue_C	Packaged Heavy Oil Residue	100	
+Desc_PackagedOil_C	Packaged Oil	100	
+Desc_PackagedRocketFuel_C	Packaged Rocket Fuel	100	
+Desc_PackagedSulfuricAcid_C	Packaged Sulfuric Acid	100	
+Desc_PackagedWater_C	Packaged Water	100	
+Desc_Parachute_C	Parachute	1	
+Desc_PetroleumCoke_C	Petroleum Coke	200	
+Desc_Plastic_C	Plastic	200	
+Desc_PlutoniumCell_C	Encased Plutonium Cell	200	R
+Desc_PlutoniumFuelRod_C	Plutonium Fuel Rod	50	R
+Desc_PlutoniumPellet_C	Plutonium Pellet	100	R
+Desc_PlutoniumWaste_C	Plutonium Waste	500	R
+Desc_PolymerResin_C	Polymer Resin	200	
+Desc_PressureConversionCube_C	Pressure Conversion Cube	50	
+Desc_QuantumEnergy_C	Excited Photonic Matter	50000	L
+Desc_QuantumOscillator_C	Superposition Oscillator	100	
+Desc_QuartzCrystal_C	Quartz Crystal	200	
+Desc_RawQuartz_C	Raw Quartz	100	
+Desc_RebarGunProjectile_C	Rebar Gun	1	
+Desc_Rebar_Explosive_C	Explosive Rebar	100	
+Desc_Rebar_Spreadshot_C	Shatter Rebar	100	
+Desc_Rebar_Stunshot_C	Stun Rebar	100	
+Desc_ResourceSinkCoupon_C	FICSIT Coupon	500	
+Desc_RocketFuel_C	Rocket Fuel	50000	L
+Desc_Rotor_C	Rotor	100	
+Desc_Rubber_C	Rubber	200	
+Desc_SAMFluctuator_C	SAM Fluctuator	100	
+Desc_SAMIngot_C	Reanimated SAM	100	
+Desc_SAM_C	SAM	100	
+Desc_Shroom_C	Bacon Agaric	50	
+Desc_Silica_C	Silica	200	
+Desc_SingularityCell_C	Singularity Cell	50	
+Desc_SpaceElevatorPart_10_C	Biochemical Sculptor	50	
+Desc_SpaceElevatorPart_11_C	Ballistic Warp Drive	50	
+Desc_SpaceElevatorPart_12_C	AI Expansion Server	50	
+Desc_SpaceElevatorPart_1_C	Smart Plating	50	
+Desc_SpaceElevatorPart_2_C	Versatile Framework	50	
+Desc_SpaceElevatorPart_3_C	Automated Wiring	50	
+Desc_SpaceElevatorPart_4_C	Modular Engine	50	
+Desc_SpaceElevatorPart_5_C	Adaptive Control Unit	50	
+Desc_SpaceElevatorPart_6_C	Magnetic Field Generator	50	
+Desc_SpaceElevatorPart_7_C	Assembly Director System	50	
+Desc_SpaceElevatorPart_8_C	Thermal Propulsion Rocket	50	
+Desc_SpaceElevatorPart_9_C	Nuclear Pasta	50	
+Desc_SpikedRebar_C	Iron Rebar	100	
+Desc_SpitterParts_C	Spitter Remains	50	
+Desc_Stator_C	Stator	100	
+Desc_SteelIngot_C	Steel Ingot	100	
+Desc_SteelPipe_C	Steel Pipe	200	
+Desc_SteelPlateReinforced_C	Encased Industrial Beam	100	
+Desc_SteelPlate_C	Steel Beam	200	
+Desc_StingerParts_C	Stinger Remains	50	
+Desc_Stone_C	Limestone	100	
+Desc_Sulfur_C	Sulfur	100	
+Desc_SulfuricAcid_C	Sulfuric Acid	50000	L
+Desc_TemporalProcessor_C	Neural-Quantum Processor	100	
+Desc_TimeCrystal_C	Time Crystal	200	
+Desc_TurboFuel_C	Packaged Turbofuel	100	
+Desc_UraniumCell_C	Encased Uranium Cell	200	R
+Desc_WAT1_C	Somersloop	50	
+Desc_WAT2_C	Mercer Sphere	50	
+Desc_Water_C	Water	50000	L
+Desc_Wire_C	Wire	500	
+Desc_Wood_C	Wood	200	

@@ -615,6 +615,7 @@ export default function Editor() {
   const engineBadge = useMemo(() => {
     if (!doc) return "";
     if (doc.format === "sqlite") return "SQLite 3";
+    if (doc.format.startsWith("game:")) return doc.format.slice(5);
     if (isFromSoftware) return "FromSoftware (.sl2)";
     if (layerNames.includes("palworld") || layerNames.includes("palworld_oodle")) return t("editor.engine.palworld");
     if (doc.format === "gvas") return t("editor.engine.gvas");
@@ -1149,6 +1150,7 @@ export default function Editor() {
                 <span>
                   {[
                     !isPastedCode && t("editor.warnClose"),
+                    doc.note,
                     layerNames.includes("palworld_oodle") && t("editor.warnOodle"),
                     doc.partial && t("editor.warnPartial"),
                     doc.truncated && t("editor.warnTruncated", { count: doc.fields.length }),

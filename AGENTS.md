@@ -47,6 +47,7 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/src/crypto.rs` | Déchiffrement & cryptanalyse (AES-128/192/256 ECB/CBC/CTR/CFB, Unity ES3 PBKDF2, Unreal AES/Header, XOR, RC4) |
 | `src-tauri/src/decoders/` | Suite complète de 173+ couches jeux, conteneurs, cartes consoles, `sumfind`, correctifs binaire (`fix_binary_checksums`) et fichiers compagnons (`companions`) |
 | `src-tauri/src/apollo/` | Base embarquée de 2 400 patchs consoles PlayStation / PSP / PSV / PS4 (`patches.xz`) et moteur de re-signature |
+| `src-tauri/use_engine/` | Moteur complet `universal-save-editor` (`TreeDoc`, `formats`, 446 parseurs de jeux nommés dans `fmt/`) |
 | `src-tauri/src/oodle.rs` | Décompression / compression Oodle via DLL système ou `oozextract` en repli |
 | `src-tauri/src/par.rs` | Parallélisation multi-cœur pour décompression/traitement de gros conteneurs |
 | `src-tauri/src/renpy_sign.rs` | Re-signature ECDSA P-256 pour sauvegardes Ren'Py signées |

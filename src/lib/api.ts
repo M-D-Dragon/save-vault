@@ -83,7 +83,7 @@ export interface AutoDecryptInfo {
 }
 
 export interface SaveDocument {
-  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite" | "dat1" | "msgpack" | "bethesda" | "bnd4" | "nbt" | "redengine" | "aot2" | "esf" | "reengine" | "northlight" | "gtasa_de";
+  format: "json" | "ini" | "binary" | "gvas" | "nrbf" | "sol" | "renpy" | "reg" | "xml" | "wgs" | "sqlite" | "dat1" | "msgpack" | "bethesda" | "bnd4" | "nbt" | "redengine" | "aot2" | "esf" | "reengine" | "northlight" | "gtasa_de" | (string & {});
   /**
    * Couches retirées automatiquement : gzip, zlib, base64, lzstring, unity_binary, palworld…
    * Une étiquette peut porter un détail après « : » (`palworld:31`, `base64:url,nopad`) : il doit
@@ -97,6 +97,7 @@ export interface SaveDocument {
   sizeBytes: number;
   rawText?: string;
   autoDecrypt?: AutoDecryptInfo;
+  note?: string;
 }
 export interface FieldChange {
   path: string[];

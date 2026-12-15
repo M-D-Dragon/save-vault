@@ -1,6 +1,6 @@
 [package]
 name = "save-vault"
-version = "0.2.0"
+version = "0.2.1"
 description = "Save Manager & Editor pour jeux PC"
 edition = "2021"
 
@@ -32,6 +32,7 @@ oozextract = { version = "0.5", default-features = false }
 zstd = "0.13"
 # Éditeur SQLite visuel (.sqlite / .db) avec transactions atomiques
 rusqlite = { version = "0.32", features = ["bundled"] }
+use_engine = { path = "use_engine" }
 # Décodage et déchiffrement étendus (670+ jeux PC & consoles)
 aes = "0.8"
 blowfish = "0.9"

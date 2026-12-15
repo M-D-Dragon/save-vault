@@ -1,0 +1,1835 @@
+00000A	Bobby pin	Misc	FalloutNV.esm
+00000F	Bottle cap	Misc	FalloutNV.esm
+004240	5.56mm round	Ammo	FalloutNV.esm
+004241	10mm round	Ammo	FalloutNV.esm
+004321	10mm SMG	Weapons	FalloutNV.esm
+004322	Alien blaster	Weapons	FalloutNV.esm
+004323	BB gun	Weapons	FalloutNV.esm
+004324	Brass knuckles	Weapons	FalloutNV.esm
+004326	Combat knife	Weapons	FalloutNV.esm
+004328	Tire iron	Weapons	FalloutNV.esm
+00432D	Flamer	Weapons	FalloutNV.esm
+00432E	Gatling laser	Weapons	FalloutNV.esm
+004330	Frag grenade	Weapons	FalloutNV.esm
+004331	Pulse grenade	Weapons	FalloutNV.esm
+004332	Plasma grenade	Weapons	FalloutNV.esm
+004333	Hunting rifle	Weapons	FalloutNV.esm
+004334	Knife	Weapons	FalloutNV.esm
+004336	Laser rifle	Weapons	FalloutNV.esm
+004337	Lead pipe	Weapons	FalloutNV.esm
+00433A	Bottlecap mine	Weapons	FalloutNV.esm
+00433C	Frag mine	Weapons	FalloutNV.esm
+00433D	Plasma mine	Weapons	FalloutNV.esm
+00433E	Pulse mine	Weapons	FalloutNV.esm
+00433F	Minigun	Weapons	FalloutNV.esm
+004340	Missile launcher	Weapons	FalloutNV.esm
+004344	Plasma rifle	Weapons	FalloutNV.esm
+004345	Police baton	Weapons	FalloutNV.esm
+004346	Pool cue	Weapons	FalloutNV.esm
+00434C	Sawed-off shotgun	Weapons	FalloutNV.esm
+00434E	Shishkebab	Weapons	FalloutNV.esm
+00434F	10mm pistol	Weapons	FalloutNV.esm
+004351	Sledgehammer	Weapons	FalloutNV.esm
+004352	Super sledge	Weapons	FalloutNV.esm
+004353	Sniper rifle	Weapons	FalloutNV.esm
+004354	Spiked knuckles	Weapons	FalloutNV.esm
+004485	Microfusion cell	Ammo	FalloutNV.esm
+00E928	Workbench crate (Can hold random skill books)	Aid	FalloutNV.esm
+011A0C	White Glove Society members key	Keys	FalloutNV.esm
+014C08	T-45d power helmet	Apparel	FalloutNV.esm
+014E13	T-45d power armor	Apparel	FalloutNV.esm
+015163	Buffout	Aid	FalloutNV.esm
+015164	Jet	Aid	FalloutNV.esm
+015165	Mentats	Aid	FalloutNV.esm
+015166	Psycho	Aid	FalloutNV.esm
+015167	RadAway	Aid	FalloutNV.esm
+015168	Rad-X	Aid	FalloutNV.esm
+015169	Stimpak	Aid	FalloutNV.esm
+015196	Fresh apple	Aid	FalloutNV.esm
+015197	Beer	Aid	FalloutNV.esm
+015198	Brahmin steak	Aid	FalloutNV.esm
+015199	Fresh carrot	Aid	FalloutNV.esm
+01519A	Iguana bits	Aid	FalloutNV.esm
+01519B	Iguana-on-a-stick	Aid	FalloutNV.esm
+01519C	Crunchy mutfruit	Aid	FalloutNV.esm
+01519D	Noodles	Aid	FalloutNV.esm
+01519E	Nuka-Cola	Aid	FalloutNV.esm
+01519F	Fresh pear	Aid	FalloutNV.esm
+0151A0	Fresh potato	Aid	FalloutNV.esm
+0151A1	Scotch	Aid	FalloutNV.esm
+0151A3	Purified water	Aid	FalloutNV.esm
+0151A4	Dirty water	Aid	FalloutNV.esm
+018DE5	Brahmin-skin outfit	Apparel	FalloutNV.esm
+01B01F	Crutch	Misc	FalloutNV.esm
+01B5BD	Enclave scientist outfit	Apparel	FalloutNV.esm
+01BA00	Wasteland wanderer outfit	Apparel	FalloutNV.esm
+01C295	Tinted reading glasses	Apparel	FalloutNV.esm
+01C296	Reading glasses	Apparel	FalloutNV.esm
+01CBDB	Wasteland settler outfit	Apparel	FalloutNV.esm
+01CBDC	Vault lab uniform	Apparel	FalloutNV.esm
+01EA6D	Pre-War casualwear	Apparel	FalloutNV.esm
+01EDC5	Brotherhood of Steel holotag	Misc	FalloutNV.esm
+01F21F	Teddy bear	Misc	FalloutNV.esm
+020420	Combat armor	Apparel	FalloutNV.esm
+020423	Leather armor	Apparel	FalloutNV.esm
+020426	Combat helmet	Apparel	FalloutNV.esm
+020429	Sheriff's duster	Apparel	FalloutNV.esm
+02042F	Raider painspike armor	Apparel	FalloutNV.esm
+020432	Raider psycho-tic helmet	Apparel	FalloutNV.esm
+020772	Energy cell	Ammo	FalloutNV.esm
+020799	Mini nuke	Ammo	FalloutNV.esm
+0220FB	Motorcycle gas tank	Misc	FalloutNV.esm
+0220FC	Pilot light	Misc	FalloutNV.esm
+0220FE	Motorcycle handbrake	Misc	FalloutNV.esm
+0220FF	Vacuum cleaner	Misc	FalloutNV.esm
+022100	Leaf blower	Misc	FalloutNV.esm
+022101	Firehose nozzle	Misc	FalloutNV.esm
+022102	Conductor	Misc	FalloutNV.esm
+022103	Empty Nuka-Cola bottle	Misc	FalloutNV.esm
+022104	Tin can	Misc	FalloutNV.esm
+022105	Turpentine	Misc	FalloutNV.esm
+022106	Abraxo cleaner	Misc	FalloutNV.esm
+022107	Lunchbox	Misc	FalloutNV.esm
+022108	Cherry bomb	Misc	FalloutNV.esm
+022109	Sensor module	Misc	FalloutNV.esm
+02210A	Wonderglue	Misc	FalloutNV.esm
+02210B	Deathclaw hand	Misc	FalloutNV.esm
+02210C	Leather belt	Misc	FalloutNV.esm
+02210D	Medical brace	Misc	FalloutNV.esm
+02210E	Paint gun	Misc	FalloutNV.esm
+02210F	Radscorpion poison gland	Misc	FalloutNV.esm
+022111	Surgical tubing	Misc	FalloutNV.esm
+022112	Steam gauge assembly	Misc	FalloutNV.esm
+022113	Pressure cooker	Misc	FalloutNV.esm
+0250A3	Bonesaw	Misc	FalloutNV.esm
+0250A4	Scissors	Misc	FalloutNV.esm
+0250A5	Scalpel	Misc	FalloutNV.esm
+0250A6	Tweezers	Misc	FalloutNV.esm
+0250A7	Forceps	Misc	FalloutNV.esm
+0250A8	Empty syringe	Misc	FalloutNV.esm
+025235	Medical clipboard	Misc	FalloutNV.esm
+025236	Finance clipboard	Misc	FalloutNV.esm
+025237	Earnings clipboard	Misc	FalloutNV.esm
+025238	Clipboard	Misc	FalloutNV.esm
+02541B	Pot	Misc	FalloutNV.esm
+02541C	Tin plate	Misc	FalloutNV.esm
+025421	Coffee pot	Misc	FalloutNV.esm
+025E03	Lawn mower blade	Misc	FalloutNV.esm
+0289C3	Switchblade	Weapons	FalloutNV.esm
+028EAD	Recon armor helmet	Apparel	FalloutNV.esm
+028FF9	Pre-War baseball cap	Apparel	FalloutNV.esm
+028FFA	Ballcap with glasses	Apparel	FalloutNV.esm
+029171	Nuka-Cola truck	Misc	FalloutNV.esm
+02935B	BBs	Ammo	FalloutNV.esm
+029364	Alien power cell	Ammo	FalloutNV.esm
+029371	Flamer fuel	Ammo	FalloutNV.esm
+02937E	.44 Magnum round	Ammo	FalloutNV.esm
+029383	Missile	Ammo	FalloutNV.esm
+0293A9	Salisbury Steak	Aid	FalloutNV.esm
+02B385	Roving trader outfit	Apparel	FalloutNV.esm
+02B40B	Baseball	Misc	FalloutNV.esm
+02B40E	Basketball	Misc	FalloutNV.esm
+02B410	Baseball glove	Misc	FalloutNV.esm
+02B412	Pool ball	Misc	FalloutNV.esm
+02B415	2-ball	Misc	FalloutNV.esm
+02B417	5-ball	Misc	FalloutNV.esm
+02B419	8-ball	Misc	FalloutNV.esm
+02B41B	10-ball	Misc	FalloutNV.esm
+02B41D	13-ball	Misc	FalloutNV.esm
+02B41F	Cue ball	Misc	FalloutNV.esm
+02C5F6	Triangle	Misc	FalloutNV.esm
+02DD80	Sheriff's hat	Apparel	FalloutNV.esm
+02E376	Strange meat	Aid	FalloutNV.esm
+03064D	Recon armor	Apparel	FalloutNV.esm
+031020	Ant nectar	Aid	FalloutNV.esm
+031944	Scrap metal	Misc	FalloutNV.esm
+031948	Crispy squirrel bits	Aid	FalloutNV.esm
+031949	Squirrel on a stick	Aid	FalloutNV.esm
+03194A	Squirrel stew	Aid	FalloutNV.esm
+032C74	Vodka	Aid	FalloutNV.esm
+032C75	Whiskey	Aid	FalloutNV.esm
+033068	Ant queen pheromones	Aid	FalloutNV.esm
+033078	Radiation suit	Apparel	FalloutNV.esm
+03307A	Advanced radiation suit	Apparel	FalloutNV.esm
+03307C	Raider sadist armor	Apparel	FalloutNV.esm
+03307D	Raider badlands armor	Apparel	FalloutNV.esm
+03307E	Raider blastmaster armor	Apparel	FalloutNV.esm
+03307F	Metal armor	Apparel	FalloutNV.esm
+033080	Metal helmet	Apparel	FalloutNV.esm
+033598	Hockey mask	Apparel	FalloutNV.esm
+03359C	Junk food	Aid	FalloutNV.esm
+033BC6	Fission battery	Misc	FalloutNV.esm
+03403C	Big Book of Science	Aid	FalloutNV.esm
+03403D	Dean's Electronics	Aid	FalloutNV.esm
+03403E	Guns and Bullets	Aid	FalloutNV.esm
+03403F	Pugilism Illustrated	Aid	FalloutNV.esm
+034040	Grognak the Barbarian	Aid	FalloutNV.esm
+034041	Nikola Tesla and You	Aid	FalloutNV.esm
+034042	Tales of a Junktown Jerky Vendor	Aid	FalloutNV.esm
+034043	D.C. Journal of Internal Medicine	Aid	FalloutNV.esm
+034044	Lying, Congressional Style	Aid	FalloutNV.esm
+034045	Chinese Army: Special Ops Training Manual	Aid	FalloutNV.esm
+034046	Tumblers Today	Aid	FalloutNV.esm
+034049	Mutfruit	Aid	FalloutNV.esm
+03404A	Wine	Aid	FalloutNV.esm
+03404B	Yao guai meat	Aid	FalloutNV.esm
+03404C	Mole rat meat	Aid	FalloutNV.esm
+03404F	Human flesh	Aid	FalloutNV.esm
+034050	Dog meat	Aid	FalloutNV.esm
+034051	Blood pack	Aid	FalloutNV.esm
+034057	Ashtray	Misc	FalloutNV.esm
+03405E	Brahmin skull	Misc	FalloutNV.esm
+034062	Camera	Misc	FalloutNV.esm
+034067	Pre-War money	Misc	FalloutNV.esm
+034068	Carton of cigarettes	Misc	FalloutNV.esm
+034069	Pack of cigarettes	Misc	FalloutNV.esm
+03406C	Coffee mug	Misc	FalloutNV.esm
+03406E	Cutting board	Misc	FalloutNV.esm
+03406F	Box of detergent	Misc	FalloutNV.esm
+034070	Dog bowl	Misc	FalloutNV.esm
+034078	Fork	Misc	FalloutNV.esm
+03407B	Cup	Misc	FalloutNV.esm
+034088	Iron	Misc	FalloutNV.esm
+03409C	Metal cooking pan	Misc	FalloutNV.esm
+03409D	Paperweight	Misc	FalloutNV.esm
+0340A0	Ceramic dinner plate	Misc	FalloutNV.esm
+0340A4	Plunger	Misc	FalloutNV.esm
+0340A7	Metal cooking pot	Misc	FalloutNV.esm
+0340AD	Rake	Misc	FalloutNV.esm
+0340B5	Shot glass	Misc	FalloutNV.esm
+0340BB	Spatula	Misc	FalloutNV.esm
+0340BC	Metal spoon	Misc	FalloutNV.esm
+0340C8	Pre-War hat	Apparel	FalloutNV.esm
+0340CD	Pre-War bonnet	Apparel	FalloutNV.esm
+0340CF	Dirty pre-War casualwear	Apparel	FalloutNV.esm
+0340D0	Pre-War spring outfit	Apparel	FalloutNV.esm
+0340D1	Dirty pre-War spring outfit	Apparel	FalloutNV.esm
+0340D7	Lab technician outfit	Apparel	FalloutNV.esm
+0340D9	Scientist outfit	Apparel	FalloutNV.esm
+0340DE	Enclave officer uniform	Apparel	FalloutNV.esm
+0340E6	Sexy sleepwear	Apparel	FalloutNV.esm
+0340FA	Wasteland scout uniform	Apparel	FalloutNV.esm
+0340FD	Eyeglasses	Apparel	FalloutNV.esm
+0340FE	Wasteland doctor fatigues	Apparel	FalloutNV.esm
+0340FF	Wasteland surgeon outfit	Apparel	FalloutNV.esm
+03411A	RobCo jumpsuit	Apparel	FalloutNV.esm
+034122	Merc charmer outfit	Apparel	FalloutNV.esm
+034123	Merc troublemaker outfit	Apparel	FalloutNV.esm
+034124	Merc adventurer outfit	Apparel	FalloutNV.esm
+034126	Eulogy Jones' hat	Apparel	FalloutNV.esm
+038E0C	Cave fungus	Aid	FalloutNV.esm
+03A73A	Medical brace	Misc	FalloutNV.esm
+03C345	Ant meat	Aid	FalloutNV.esm
+03E54A	Regulator duster	Apparel	FalloutNV.esm
+040DCB	Ice cold Nuka-Cola	Aid	FalloutNV.esm
+043E94	Stealth Boy	Aid	FalloutNV.esm
+050E44	Party hat	Apparel	FalloutNV.esm
+050F8F	Med-X	Aid	FalloutNV.esm
+050F92	Mysterious Stranger's .44 Magnum	Weapons	FalloutNV.esm
+05516B	Hot plate	Misc	FalloutNV.esm
+05B52C	Cigarette	Misc	FalloutNV.esm
+05B59F	Dinner plate	Misc	FalloutNV.esm
+05B633	Drinking glass	Misc	FalloutNV.esm
+05B634	Intact garden gnome	Misc	FalloutNV.esm
+05B635	Damaged garden gnome	Misc	FalloutNV.esm
+05B636	Glass pitcher	Misc	FalloutNV.esm
+05B637	Hammer	Misc	FalloutNV.esm
+05B638	Harmonica	Misc	FalloutNV.esm
+05B639	Butter knife (common)	Misc	FalloutNV.esm
+05B63A	Butter knife (uncommon)	Misc	FalloutNV.esm
+05B63B	Milk bottle	Misc	FalloutNV.esm
+05B63C	Pencil	Misc	FalloutNV.esm
+05B63D	White plate	Misc	FalloutNV.esm
+05B63E	Red plate	Misc	FalloutNV.esm
+05B63F	Green plate	Misc	FalloutNV.esm
+05B640	Big spoon	Misc	FalloutNV.esm
+05B641	Spork	Misc	FalloutNV.esm
+05B6CA	Bent tin can	Misc	FalloutNV.esm
+05B6CB	Whet stone	Misc	FalloutNV.esm
+05B6CD	Large whiskey bottle	Misc	FalloutNV.esm
+05B6CE	Empty whiskey bottle	Misc	FalloutNV.esm
+05B6D0	Wrench	Misc	FalloutNV.esm
+05B6E8	Raider blastmaster helmet	Apparel	FalloutNV.esm
+05BB63	Pre-War relaxedwear	Apparel	FalloutNV.esm
+05BB66	Pre-War parkstroller outfit	Apparel	FalloutNV.esm
+05BB6F	Dirty pre-War relaxedwear	Apparel	FalloutNV.esm
+05BB70	Dirty pre-War parkstroller outfit	Apparel	FalloutNV.esm
+05C682	Dirty pre-War businesswear	Apparel	FalloutNV.esm
+05C99F	Sunglasses	Apparel	FalloutNV.esm
+05C9A1	Tortiseshell glasses	Apparel	FalloutNV.esm
+05F183	Ophthalmascope	Misc	FalloutNV.esm
+0604DE	Finger	Misc	FalloutNV.esm
+066C71	Dirty pre-War spring outfit	Apparel	FalloutNV.esm
+06835F	Sheet music book	Misc	FalloutNV.esm
+06A80C	Duck and Cover!	Aid	FalloutNV.esm
+06B53C	.308 round	Ammo	FalloutNV.esm
+06B53D	5mm round	Ammo	FalloutNV.esm
+06B53E	Electron charge pack	Ammo	FalloutNV.esm
+06EEE7	Mutilated arm	Misc	FalloutNV.esm
+06F2D8	Mutilated leg	Misc	FalloutNV.esm
+06F2D9	Mutilated organs	Misc	FalloutNV.esm
+06F2DA	Mutilated torso	Misc	FalloutNV.esm
+073D57	Bandana	Apparel	FalloutNV.esm
+074170	Mutilated skull	Misc	FalloutNV.esm
+074296	Head wrap	Apparel	FalloutNV.esm
+074EE1	Flour	Misc	FalloutNV.esm
+075201	Brotherhood T-45d power armor	Apparel	FalloutNV.esm
+078644	Raider arclight helmet	Apparel	FalloutNV.esm
+078645	Raider wastehound helmet	Apparel	FalloutNV.esm
+078647	Enclave officer hat	Apparel	FalloutNV.esm
+078648	Roving trader hat	Apparel	FalloutNV.esm
+07C10D	Bloatfly meat	Aid	FalloutNV.esm
+07CBCC	Wood chipper	Misc	FalloutNV.esm
+07E173	Strange meat pie	Aid	FalloutNV.esm
+07EA1B	Cateye	Aid	FalloutNV.esm
+07EA24	Varmint rifle	Weapons	FalloutNV.esm
+07EA25	Grenade launcher	Weapons	FalloutNV.esm
+07EA26	40mm grenade	Ammo	FalloutNV.esm
+07EA27	.22LR round	Ammo	FalloutNV.esm
+080592	Jail key	Keys	FalloutNV.esm
+0810E8	REPCONN Basement Key	Keys	FalloutNV.esm
+081792	Bright Brotherhood robe	Apparel	FalloutNV.esm
+0842D7	Thrust control modules	Misc	FalloutNV.esm
+0842E0	Ranger Station Charlie audio log 1	Misc	FalloutNV.esm
+0842E2	Ranger Station Charlie audio log 2	Misc	FalloutNV.esm
+0854CF	Brotherhood scribe robe	Apparel	FalloutNV.esm
+085ABB	Fire ant nectar	Aid	FalloutNV.esm
+087AEA	Thrust control modules	Misc	FalloutNV.esm
+08C551	Sugar Bombs	Aid	FalloutNV.esm
+08C552	Cram	Aid	FalloutNV.esm
+08C554	Dandy Boy Apples	Aid	FalloutNV.esm
+08C556	BlamCo Mac & Cheese	Aid	FalloutNV.esm
+08C558	InstaMash	Aid	FalloutNV.esm
+08C55A	Fancy Lads Snack Cakes	Aid	FalloutNV.esm
+08C55C	YumYum Deviled Eggs	Aid	FalloutNV.esm
+08C55E	Pork n' Beans	Aid	FalloutNV.esm
+08C560	Bubblegum	Aid	FalloutNV.esm
+08C562	Potato Crisps	Aid	FalloutNV.esm
+08C564	Gum drops	Aid	FalloutNV.esm
+08C83C	Merc veteran outfit	Apparel	FalloutNV.esm
+08E664	Dinky the T-Rex souvenir	Misc	FalloutNV.esm
+08E665	Rocket souvenir	Misc	FalloutNV.esm
+08ECF5	12 gauge shotgun shell	Ammo	FalloutNV.esm
+08ECFF	.50 MG	Ammo	FalloutNV.esm
+08ED02	.357 Magnum round	Ammo	FalloutNV.esm
+08ED03	9mm round	Ammo	FalloutNV.esm
+08ED0A	Riot shotgun	Weapons	FalloutNV.esm
+08ED0B	Hunting shotgun	Weapons	FalloutNV.esm
+08ED0C	Lever-action shotgun	Weapons	FalloutNV.esm
+08F0C1	Harland's key	Keys	FalloutNV.esm
+08F213	12.7mm pistol	Weapons	FalloutNV.esm
+08F215	.44 Magnum revolver	Weapons	FalloutNV.esm
+08F216	.357 Magnum revolver	Weapons	FalloutNV.esm
+08F217	9mm SMG	Weapons	FalloutNV.esm
+08F218	Silenced .22 SMG	Weapons	FalloutNV.esm
+08F21A	Cowboy repeater	Weapons	FalloutNV.esm
+08F21C	Anti-materiel rifle	Weapons	FalloutNV.esm
+0906CF	Plasma caster	Weapons	FalloutNV.esm
+0906DA	Incinerator	Weapons	FalloutNV.esm
+0906DF	Light machine gun	Weapons	FalloutNV.esm
+09071F	Recharger pistol	Weapons	FalloutNV.esm
+09073B	Laser RCW	Weapons	FalloutNV.esm
+090A6A	Grenade machinegun	Weapons	FalloutNV.esm
+090A6B	Pulse gun	Weapons	FalloutNV.esm
+090B7E	Dino Bite storeroom key	Keys	FalloutNV.esm
+0943F2	Pre-War book	Misc	FalloutNV.esm
+094BD1	Davison's key	Keys	FalloutNV.esm
+096C40	25mm grenade	Ammo	FalloutNV.esm
+09A807	Toaster	Misc	FalloutNV.esm
+09A809	Chessboard	Misc	FalloutNV.esm
+09AA4E	Empty soda bottle	Misc	FalloutNV.esm
+09B186	Motorcycle helmet	Apparel	FalloutNV.esm
+09B188	Biker goggles	Apparel	FalloutNV.esm
+09B189	Stormchaser hat	Apparel	FalloutNV.esm
+09C957	Radroach meat	Aid	FalloutNV.esm
+0A01DD	Nail board	Weapons	FalloutNV.esm
+0A29D6	Ruby's casserole	Aid	FalloutNV.esm
+0A3045	Merc grunt outfit	Apparel	FalloutNV.esm
+0A41AE	Hidden Valley bunker key	Keys	FalloutNV.esm
+0A472E	Powder Gang soldier outfit	Apparel	FalloutNV.esm
+0A472F	Powder Gang plain outfit	Apparel	FalloutNV.esm
+0A4730	Powder Gang guard armor	Apparel	FalloutNV.esm
+0A4731	Powder Gang simple outfit	Apparel	FalloutNV.esm
+0A6F77	T-51b power armor	Apparel	FalloutNV.esm
+0A6F78	T-51b power helmet	Apparel	FalloutNV.esm
+0A9E69	Small ruined book	Misc	FalloutNV.esm
+0A9E6A	Small scorched book	Misc	FalloutNV.esm
+0A9E6B	Small destroyed book	Misc	FalloutNV.esm
+0A9E6C	Large burned book	Misc	FalloutNV.esm
+0A9E6D	Large ruined book	Misc	FalloutNV.esm
+0A9E6E	Large scorched book	Misc	FalloutNV.esm
+0A9E6F	Large destroyed book	Misc	FalloutNV.esm
+0A9E70	Small burned book	Misc	FalloutNV.esm
+0AB491	Police hat	Apparel	FalloutNV.esm
+0ABD17	Mole rat wonder meat	Aid	FalloutNV.esm
+0ACD5A	Brotherhood elder's robe	Apparel	FalloutNV.esm
+0ACDA4	Sunglasses	Apparel	FalloutNV.esm
+0AFF3D	Bison Steve maintenance key	Keys	FalloutNV.esm
+0B1056	Grimy pre-War businesswear	Apparel	FalloutNV.esm
+0B1DF4	Isotope-239 igniting agent	Misc	FalloutNV.esm
+0B2943	Rolling pin	Weapons	FalloutNV.esm
+0B7F53	Boone's beret	Apparel	FalloutNV.esm
+0B83CC	Bill of sale	Misc	FalloutNV.esm
+0B83FD	Jeannie May's safe key	Keys	FalloutNV.esm
+0BA0F3	Dynamite	Weapons	FalloutNV.esm
+0BF6FD	Handyman jumpsuit	Apparel	FalloutNV.esm
+0C5D24	Pre-War book	Misc	FalloutNV.esm
+0C5D34	Merc cruiser outfit	Apparel	FalloutNV.esm
+0C8E07	Naughty nightwear	Apparel	FalloutNV.esm
+0C9CF4	Ultrajet	Aid	FalloutNV.esm
+0CB05C	Doctor's bag	Aid	FalloutNV.esm
+0CB549	Explorer's gear	Apparel	FalloutNV.esm
+0CB54B	Lucky shades	Apparel	FalloutNV.esm
+0CB5A9	Fixer	Aid	FalloutNV.esm
+0CB605	All-purpose science suit	Apparel	FalloutNV.esm
+0CB60D	Pre-War casualwear	Apparel	FalloutNV.esm
+0CB60E	Sleepwear	Apparel	FalloutNV.esm
+0CB60F	Pre-War parkstroller outfit	Apparel	FalloutNV.esm
+0CCEBF	1st Recon beret	Apparel	FalloutNV.esm
+0CCEF1	Storage room safe	Misc	FalloutNV.esm
+0CCEF2	Super stimpak	Aid	FalloutNV.esm
+0CCFC9	Check on Ranger Station Charlie	Misc	FalloutNV.esm
+0CCFCB	Message: Khan hospitality	Misc	FalloutNV.esm
+0CCFCC	Midnight ranch attacks	Misc	FalloutNV.esm
+0CD182	Old Lady Gibson's Key	Keys	FalloutNV.esm
+0CD18B	Dino toy	Misc	FalloutNV.esm
+0CD21D	Stealthboy shipment update	Misc	FalloutNV.esm
+0CD270	Beret	Apparel	FalloutNV.esm
+0CD50D	Bumper sword	Weapons	FalloutNV.esm
+0CD50E	Rebar club	Weapons	FalloutNV.esm
+0CD539	Trail carbine	Weapons	FalloutNV.esm
+0CD53A	Caravan shotgun	Weapons	FalloutNV.esm
+0CDB54	Military orders	Misc	FalloutNV.esm
+0CDF63	Destroyed party hat	Apparel	FalloutNV.esm
+0CE26D	Ranger hat	Apparel	FalloutNV.esm
+0CE549	Boone's scoped hunting rifle	Weapons	FalloutNV.esm
+0CE552	Space suit	Apparel	FalloutNV.esm
+0CE553	NCR Ranger patrol armor	Apparel	FalloutNV.esm
+0CE569	Machete	Weapons	FalloutNV.esm
+0CE88D	The Screams of Brahmin	Misc	FalloutNV.esm
+0CE88E	Nighttime sniper	Misc	FalloutNV.esm
+0CEA5F	Rebound	Aid	FalloutNV.esm
+0CED8C	Steady	Aid	FalloutNV.esm
+0CEE21	Space suit helmet	Apparel	FalloutNV.esm
+0E2BEC	Tesla cannon	Weapons	FalloutNV.esm
+0E2BFC	Heavy incinerator	Weapons	FalloutNV.esm
+0E2C6F	Antivenom	Aid	FalloutNV.esm
+0E2C76	Administration key	Keys	FalloutNV.esm
+0E2C86	Lucky	Weapons	FalloutNV.esm
+0E2C95	Primm Slim corrupted memory block	Misc	FalloutNV.esm
+0E2DAE	Cell block B key	Keys	FalloutNV.esm
+0E2DD0	Desperado cowboy hat	Apparel	FalloutNV.esm
+0E2F40	Vance's lucky hat	Apparel	FalloutNV.esm
+0E2F64	Grilled mantis	Aid	FalloutNV.esm
+0E2F65	Gecko steak	Aid	FalloutNV.esm
+0E2F67	Pinyon nuts	Aid	FalloutNV.esm
+0E2F68	Wasteland omelet	Aid	FalloutNV.esm
+0E2F6A	Atomic cocktail	Aid	FalloutNV.esm
+0E2F6C	Nuka-Cola Victory	Aid	FalloutNV.esm
+0E2F6D	Nuka-Cola Quartz	Aid	FalloutNV.esm
+0E32F1	Vikki's bonnet	Apparel	FalloutNV.esm
+0E32F4	Vance's 9mm SMG	Weapons	FalloutNV.esm
+0E3413	Hidden Valley depot key	Keys	FalloutNV.esm
+0E361B	Eastern reflector control terminal password	Misc	FalloutNV.esm
+0E361C	Western reflector control terminal password	Misc	FalloutNV.esm
+0E3755	They didn't shoot the deputy	Misc	FalloutNV.esm
+0E3778	9mm pistol	Weapons	FalloutNV.esm
+0E377A	Silenced .22 pistol	Weapons	FalloutNV.esm
+0E393B	Single shotgun	Weapons	FalloutNV.esm
+0E393F	Ransom note	Misc	FalloutNV.esm
+0E44AA	Note (Hidden Valley)	Misc	FalloutNV.esm
+0E5289	Ranger journal	Misc	FalloutNV.esm
+0E5391	Boxing gloves	Weapons	FalloutNV.esm
+0E58BB	Golden Gloves	Weapons	FalloutNV.esm
+0E5B17	Ratslayer	Weapons	FalloutNV.esm
+0E5B97	Wanted: Deathclaw egg	Misc	FalloutNV.esm
+0E6064	Q-35 matter modulator	Weapons	FalloutNV.esm
+0E60F2	Black Mountain prison password	Misc	FalloutNV.esm
+0E6346	Binoculars	Weapons	FalloutNV.esm
+0E64E7	Repair note	Misc	FalloutNV.esm
+0E6627	Deathclaw egg	Misc	FalloutNV.esm
+0E6749	Great Khan soldier armor	Apparel	FalloutNV.esm
+0E674A	Great Khan suit armor	Apparel	FalloutNV.esm
+0E674B	Great Khan armored leather	Apparel	FalloutNV.esm
+0E674C	Great Khan simple armor	Apparel	FalloutNV.esm
+0E7091	Great Khan spike helmet	Apparel	FalloutNV.esm
+0E7655	Maria	Weapons	FalloutNV.esm
+0E78C6	Construction hat	Apparel	FalloutNV.esm
+0E7A0F	Jenny Millet's Security Keycard	Keys	FalloutNV.esm
+0E7AA8	REPCONN Second Floor Security Card	Keys	FalloutNV.esm
+0E7C18	Drug chemicals	Misc	FalloutNV.esm
+0E7F7C	REPCONN Third Floor Security Card	Keys	FalloutNV.esm
+0E810E	Toy car	Misc	FalloutNV.esm
+0E810F	Cuddles' toy car	Misc	FalloutNV.esm
+0E84A3	Tabitha's room key	Keys	FalloutNV.esm
+0E85F0	N/A	Misc	FalloutNV.esm
+0E86F2	20 gauge shotgun shell	Ammo	FalloutNV.esm
+0E88A1	Justice Bloc HQ security tapes	Misc	FalloutNV.esm
+0E88A2	Vault 11 overseer's terminal password	Misc	FalloutNV.esm
+0E89F3	Fiend battle helmet	Apparel	FalloutNV.esm
+0E8B21	System recording: Vault 11 solution	Misc	FalloutNV.esm
+0E8B22	Automated solution response	Misc	FalloutNV.esm
+0E9440	Matter modulator project	Misc	FalloutNV.esm
+0E9AC1	System recording: Vault 11 front entrance	Misc	FalloutNV.esm
+0E9AD1	Maize	Aid	FalloutNV.esm
+0E9C3B	Service rifle	Weapons	FalloutNV.esm
+0EA7FF	Roy Gottlieb's terminal password	Misc	FalloutNV.esm
+0EACA1	Honey mesquite pod	Aid	FalloutNV.esm
+0EACA3	Coyote tobacco chew	Aid	FalloutNV.esm
+0EACA4	Banana yucca fruit	Aid	FalloutNV.esm
+0EB40B	Evil gnome	Misc	FalloutNV.esm
+0EC01C	Nevada agave fruit	Aid	FalloutNV.esm
+0EC01D	Barrel cactus fruit	Aid	FalloutNV.esm
+0EC01E	Prickly pear fruit	Aid	FalloutNV.esm
+0EC4A4	Salesman Weekly	Aid	FalloutNV.esm
+0EC4A6	Future Weapons Today	Aid	FalloutNV.esm
+0EC4A7	Patriot's Cookbook	Aid	FalloutNV.esm
+0EC4A8	Locksmith's Reader	Aid	FalloutNV.esm
+0EC4A9	Today's Physician	Aid	FalloutNV.esm
+0EC4AA	Tæles of Chivalrie	Aid	FalloutNV.esm
+0EC4AB	Fixin' Things	Aid	FalloutNV.esm
+0EC4AC	Milsurp Review	Aid	FalloutNV.esm
+0EC4AD	¡La Fantoma!	Aid	FalloutNV.esm
+0EC4AE	Meeting People	Aid	FalloutNV.esm
+0EC4AF	Lad's Life	Aid	FalloutNV.esm
+0EC4B0	Boxing Times	Aid	FalloutNV.esm
+0EC4B1	Programmer's Digest	Aid	FalloutNV.esm
+0EDB30	Milling specifications	Misc	FalloutNV.esm
+0EE47B	Legion explorer armor	Apparel	FalloutNV.esm
+0EE47C	Legion recruit armor	Apparel	FalloutNV.esm
+0EE47D	Legion prime armor	Apparel	FalloutNV.esm
+0EE47E	Legion veteran armor	Apparel	FalloutNV.esm
+0EE47F	Legion vexillarius armor	Apparel	FalloutNV.esm
+0EE480	Legion praetorian armor	Apparel	FalloutNV.esm
+0EE481	Legion centurion armor	Apparel	FalloutNV.esm
+0EE482	Explorer hood	Apparel	FalloutNV.esm
+0EE483	Centurion helmet	Apparel	FalloutNV.esm
+0EE484	Vexillarius helmet	Apparel	FalloutNV.esm
+0EE485	Recruit helmet	Apparel	FalloutNV.esm
+0EE486	Recruit decanus helmet	Apparel	FalloutNV.esm
+0EE487	Prime helmet	Apparel	FalloutNV.esm
+0EE488	Prime decanus helmet	Apparel	FalloutNV.esm
+0EE489	Veteran helmet	Apparel	FalloutNV.esm
+0EE48A	Veteran decanus helmet	Apparel	FalloutNV.esm
+0EE68D	Brotherhood T-51b power armor	Apparel	FalloutNV.esm
+0EE68E	Goggles helmet	Apparel	FalloutNV.esm
+0EE68F	Trooper helmet	Apparel	FalloutNV.esm
+0EE690	NCR face wrap armor	Apparel	FalloutNV.esm
+0EE691	NCR bandoleer armor	Apparel	FalloutNV.esm
+0EE692	NCR trooper armor	Apparel	FalloutNV.esm
+0EE693	NCR mantle armor	Apparel	FalloutNV.esm
+0EE6CC	Mantis foreleg	Misc	FalloutNV.esm
+0EEA70	Trail carbine scope	Weapon mods	FalloutNV.esm
+0EEA72	Brush gun forged receiver	Weapon mods	FalloutNV.esm
+0EED39	Cowboy repeater custom action	Weapon mods	FalloutNV.esm
+0EED3A	Cowboy repeater long tube	Weapon mods	FalloutNV.esm
+0EED3B	Cowboy repeater maple stock	Weapon mods	FalloutNV.esm
+0EED3C	9mm pistol scope	Weapon mods	FalloutNV.esm
+0EED3D	9mm pistol extended mags	Weapon mods	FalloutNV.esm
+0EEED7	Varmint rifle silencer	Weapon mods	FalloutNV.esm
+0EEED8	Varmint rifle extended mags	Weapon mods	FalloutNV.esm
+0EEED9	.357 revolver HD cylinder	Weapon mods	FalloutNV.esm
+0EEEDA	.357 revolver long barrel	Weapon mods	FalloutNV.esm
+0EEEDB	Varmint rifle night scope	Weapon mods	FalloutNV.esm
+0EF1CB	Caravaneer outfit	Apparel	FalloutNV.esm
+0EF1CC	Field hand outfit	Apparel	FalloutNV.esm
+0EF1CD	Settler outfit	Apparel	FalloutNV.esm
+0EF1CE	Prospector outfit	Apparel	FalloutNV.esm
+0EF40D	Mantis egg	Misc	FalloutNV.esm
+0EF965	Silent treatment	Misc	FalloutNV.esm
+0EFAE0	Food additive	Misc	FalloutNV.esm
+0EFB23	Vault 3 jumpsuit	Apparel	FalloutNV.esm
+0F062B	This Machine	Weapons	FalloutNV.esm
+0F07CA	McCarran arms request	Misc	FalloutNV.esm
+0F07DA	Vault 3 maintenance key	Keys	FalloutNV.esm
+0F0A2E	Motor-Runner Bounty	Misc	FalloutNV.esm
+0F0B12	Dinner Bell	Weapons	FalloutNV.esm
+0F0F04	Straight razor	Weapons	FalloutNV.esm
+0F0FE8	Hunting shotgun long tube	Weapon mods	FalloutNV.esm
+0F0FE9	Hunting shotgun choke	Weapon mods	FalloutNV.esm
+0F1865	Medical supplies	Aid	FalloutNV.esm
+0F18FC	9mm SMG drums	Weapon mods	FalloutNV.esm
+0F2480	Medical supplies	Misc	FalloutNV.esm
+0F2742	Crimson Caravan invoice	Misc	FalloutNV.esm
+0F3797	Motor-Runner's helmet	Apparel	FalloutNV.esm
+0F47AD	Fiend prisoner key	Keys	FalloutNV.esm
+0F56F5	La Longue Carabine	Weapons	FalloutNV.esm
+0F56F6	Nephi's golf driver	Weapons	FalloutNV.esm
+0F5758	Food processor parts list	Misc	FalloutNV.esm
+0F627C	Activation code	Misc	FalloutNV.esm
+0F81BE	Violet's head	Misc	FalloutNV.esm
+0F81BF	Cook-Cook's head	Misc	FalloutNV.esm
+0F81C0	Driver Nephi's head	Misc	FalloutNV.esm
+0F827F	Explosive charge	Misc	FalloutNV.esm
+0F8891	Teddy bear	Misc	FalloutNV.esm
+0F95C6	Dermot's ledger	Misc	FalloutNV.esm
+0FA299	Cachino's journal	Misc	FalloutNV.esm
+0FB0E9	Marked cards	Misc	FalloutNV.esm
+0FB0EA	Investigate Keith's gambling and drug operations	Misc	FalloutNV.esm
+0FB0EB	Report back to Captain Parker	Misc	FalloutNV.esm
+0FB0EC	Report back to Captain Parker	Misc	FalloutNV.esm
+0FC21C	Corporal White's journal	Misc	FalloutNV.esm
+0FC335	9 iron	Weapons	FalloutNV.esm
+0FC964	Monorail sabotage plans	Misc	FalloutNV.esm
+0FC9BA	Pre-War book	Misc	FalloutNV.esm
+0FC9BF	Pre-War book	Misc	FalloutNV.esm
+0FC9C0	Pre-War book	Misc	FalloutNV.esm
+0FCEBB	Fiend warrior helmet	Apparel	FalloutNV.esm
+0FCEBC	Fiend helmet	Apparel	FalloutNV.esm
+0FD175	Vault 22 jumpsuit	Apparel	FalloutNV.esm
+0FD2CA	Meat vendor list	Misc	FalloutNV.esm
+0FD305	Camp McCarran weapons manifest	Misc	FalloutNV.esm
+0FD771	Vault 3 utility jumpsuit	Apparel	FalloutNV.esm
+0FD78B	Vault 3 overseer password	Misc	FalloutNV.esm
+0FE307	Control tower access code	Keys	FalloutNV.esm
+0FE953	Keely's password	Misc	FalloutNV.esm
+0FE960	NCR MP Confiscated Goods Trunk Key	Keys	FalloutNV.esm
+0FE9F5	Threatening note	Misc	FalloutNV.esm
+0FF576	Grenade rifle	Weapons	FalloutNV.esm
+100633	Rebreather	Apparel	FalloutNV.esm
+100634	Deployable ballast	Misc	FalloutNV.esm
+10291C	Sunset Sarsaparilla deputy badge	Misc	FalloutNV.esm
+10291E	Holotape	Misc	FalloutNV.esm
+103B1B	Empty Sunset Sarsaparilla bottle	Misc	FalloutNV.esm
+103B1C	Sunset Sarsaparilla star bottle cap	Misc	FalloutNV.esm
+103B1D	Pew Pew	Weapons	FalloutNV.esm
+103B1E	Sunset Sarsaparilla	Aid	FalloutNV.esm
+104173	Violet's mangled head	Misc	FalloutNV.esm
+104174	Cook-Cook's mangled head	Misc	FalloutNV.esm
+104175	Driver Nephi's mangled head	Misc	FalloutNV.esm
+10417F	Sonic emitter	Misc	FalloutNV.esm
+104184	Vault 21 jumpsuit	Apparel	FalloutNV.esm
+104A2D	Mister Cuddles	Misc	FalloutNV.esm
+104C23	Benny's suit	Apparel	FalloutNV.esm
+105BCD	Mojave Express delivery order (6 of 6)	Misc	FalloutNV.esm
+105CF5	Lily's vertibird blade	Weapons	FalloutNV.esm
+105CF6	Lily's gauntlet	Weapons	FalloutNV.esm
+106FEA	Marksman carbine	Weapons	FalloutNV.esm
+106FEB	All-American	Weapons	FalloutNV.esm
+107AF2	Janet's Boomer outfit	Apparel	FalloutNV.esm
+107AF3	Boomer outfit for Janet	Misc	FalloutNV.esm
+107DBA	Nellis Missile Metal	Misc	FalloutNV.esm
+107DBB	Nellis Scrap Metal	Misc	FalloutNV.esm
+1083E0	Cattleman cowboy hat	Apparel	FalloutNV.esm
+1083E1	Rawhide cowboy hat	Apparel	FalloutNV.esm
+1093C8	Busted Radio	Misc	FalloutNV.esm
+109A0A	Cleaver	Weapons	FalloutNV.esm
+109A0B	Powder charge	Weapons	FalloutNV.esm
+109A0C	Long-fuse dynamite	Weapons	FalloutNV.esm
+109A92	Boomer jumpsuit	Apparel	FalloutNV.esm
+109A93	Boomer flightsuit	Apparel	FalloutNV.esm
+10A0D0	Welding helmet	Apparel	FalloutNV.esm
+10A13C	Powder Ganger notes	Misc	FalloutNV.esm
+10A1C2	Jack's Love Story	Misc	FalloutNV.esm
+10A1C3	Nellis Solar Array	Misc	FalloutNV.esm
+10A1F6	Sunset Sarsaparilla bottle	Misc	FalloutNV.esm
+10A427	Rattan cowboy hat	Apparel	FalloutNV.esm
+10A428	Old cowboy hat	Apparel	FalloutNV.esm
+10A6FC	Missing laser pistol	Weapons	FalloutNV.esm
+10B3E7	Boomers cap	Apparel	FalloutNV.esm
+10B3E8	Boomers hat	Apparel	FalloutNV.esm
+10B3E9	Boomers helmet	Apparel	FalloutNV.esm
+10B968	9mm SMG light bolt	Weapon mods	FalloutNV.esm
+10BEE9	MP trooper helmet	Apparel	FalloutNV.esm
+10C67C	Jailhouse Rocker	Apparel	FalloutNV.esm
+10C850	Service rifle upgraded springs	Weapon mods	FalloutNV.esm
+10C851	Service rifle forged receiver	Weapon mods	FalloutNV.esm
+10C852	Light machine gun expanded drums	Weapon mods	FalloutNV.esm
+10C854	Laser RCW recycler	Weapon mods	FalloutNV.esm
+10C855	Plasma caster HS electrode	Weapon mods	FalloutNV.esm
+10C857	Grenade machinegun high-speed kit	Weapon mods	FalloutNV.esm
+10C85B	.44 revolver scope	Weapon mods	FalloutNV.esm
+10C85C	.44 revolver heavy frame	Weapon mods	FalloutNV.esm
+10C85D	10mm SMG extended mags	Weapon mods	FalloutNV.esm
+10C85E	10mm SMG recoil compensator	Weapon mods	FalloutNV.esm
+10C85F	Flamer expanded tanks	Weapon mods	FalloutNV.esm
+10C860	Hunting rifle scope	Weapon mods	FalloutNV.esm
+10C861	Hunting rifle custom action	Weapon mods	FalloutNV.esm
+10C862	Hunting rifle extended mag	Weapon mods	FalloutNV.esm
+10C863	Assault carbine extended magazines	Weapon mods	FalloutNV.esm
+10C864	Sniper rifle suppressor	Weapon mods	FalloutNV.esm
+10C865	Sniper rifle carbon fiber parts	Weapon mods	FalloutNV.esm
+10C866	Minigun damped subframe	Weapon mods	FalloutNV.esm
+10C867	Minigun high-speed motor	Weapon mods	FalloutNV.esm
+10C868	Laser rifle scope	Weapon mods	FalloutNV.esm
+10C869	Laser rifle focus optics	Weapon mods	FalloutNV.esm
+10C86A	Laser rifle beam splitter	Weapon mods	FalloutNV.esm
+10C86B	Plasma rifle magnetic accelerator	Weapon mods	FalloutNV.esm
+10C86C	Gatling laser focus optics	Weapon mods	FalloutNV.esm
+10C86D	Gatling laser carbon fiber frame	Weapon mods	FalloutNV.esm
+10C86E	Missile launcher guidance system	Weapon mods	FalloutNV.esm
+10C86F	Silenced .22 SMG expanded drums	Weapon mods	FalloutNV.esm
+10C876	Followers doctor coat	Apparel	FalloutNV.esm
+10CDA4	Arcade's lab coat	Apparel	FalloutNV.esm
+10D2CD	NCR trooper fatigues	Apparel	FalloutNV.esm
+10D8DB	Bounty hunter duster	Apparel	FalloutNV.esm
+10D8DC	Combat armor	Apparel	FalloutNV.esm
+10E1DD	Fancy gambler suit	Apparel	FalloutNV.esm
+10E1DE	Well-heeled gambler suit	Apparel	FalloutNV.esm
+10E1DF	Dapper gambler suit	Apparel	FalloutNV.esm
+10E1E0	Shabby gambler suit	Apparel	FalloutNV.esm
+10EA7F	Dapper gambler hat	Apparel	FalloutNV.esm
+10EA80	Stylish gambler hat	Apparel	FalloutNV.esm
+10EA81	Fancy gambler hat	Apparel	FalloutNV.esm
+10FA88	Benny's suite key	Keys	FalloutNV.esm
+110A74	Kings outfit	Apparel	FalloutNV.esm
+111485	Pacer's Key	Keys	FalloutNV.esm
+112015	Matchbook	Misc	FalloutNV.esm
+112DAF	Memphis Kid outfit	Apparel	FalloutNV.esm
+113214	Omertas stopped buying from Mick	Misc	FalloutNV.esm
+115C39	The King's key	Keys	FalloutNV.esm
+115CD4	Counterfeit passport	Misc	FalloutNV.esm
+115EB1	Absinthe	Aid	FalloutNV.esm
+115EB2	Atomic Wrangler upstairs key	Keys	FalloutNV.esm
+115EB3	Atomic Wrangler room key	Keys	FalloutNV.esm
+115F04	Distinctive cigarette butt	Misc	FalloutNV.esm
+115F05	Engraved cigarette lighter	Misc	FalloutNV.esm
+115F06	The Tops presidential suite key	Keys	FalloutNV.esm
+1161E9	New Vegas passport	Misc	FalloutNV.esm
+116738	Goodsprings schoolhouse safe	Misc	FalloutNV.esm
+11678E	Platinum chip	Misc	FalloutNV.esm
+11689A	Trenchcoat	Apparel	FalloutNV.esm
+11689B	Fedora	Apparel	FalloutNV.esm
+1168A4	White Glove Society mask	Apparel	FalloutNV.esm
+116A3B	Tommy Torini's business card	Misc	FalloutNV.esm
+116E26	Caleb McCaffery's hat	Apparel	FalloutNV.esm
+116E29	Atomic Wrangler bank key	Keys	FalloutNV.esm
+116FF9	Chairmen job offer	Misc	FalloutNV.esm
+11702C	Rum & Nuka	Aid	FalloutNV.esm
+1175A2	Golf ball	Misc	FalloutNV.esm
+1176E3	Viva Las Vegas	Apparel	FalloutNV.esm
+117E37	Philippe's recipes	Misc	FalloutNV.esm
+11836D	Ping pong ball	Misc	FalloutNV.esm
+11909A	Ambassador Crocker's note	Misc	FalloutNV.esm
+11945D	Troike blackmail note	Misc	FalloutNV.esm
+119488	Big Sal's password	Misc	FalloutNV.esm
+1197E8	NCR Embassy Cell Key	Keys	FalloutNV.esm
+119875	Vegas Gate Key	Keys	FalloutNV.esm
+1199DD	Ultra-Luxe freezer key	Keys	FalloutNV.esm
+11A10D	Imitation strange meat pie	Aid	FalloutNV.esm
+11A207	Camera film	Ammo	FalloutNV.esm
+11A208	Codac R9000	Weapons	FalloutNV.esm
+11A581	Schematics - billboard	Misc	FalloutNV.esm
+11A8A0	Dress cane	Weapons	FalloutNV.esm
+11A8B9	Fire axe	Weapons	FalloutNV.esm
+11A8E4	Hatchet	Weapons	FalloutNV.esm
+11AB0B	Gomorrah utility room key	Keys	FalloutNV.esm
+11B9AE	Gecko meat	Aid	FalloutNV.esm
+11BACB	Pimp-Boy 3 Billion	Apparel	FalloutNV.esm
+11BC7E	Thermite	Misc	FalloutNV.esm
+11BC7F	Zoara Club Key	Keys	FalloutNV.esm
+11BEE2	Ambassador Crocker's suit	Apparel	FalloutNV.esm
+11C0E6	Empty Jet inhaler	Misc	FalloutNV.esm
+11C241	Gomorrah office key	Keys	FalloutNV.esm
+11C54A	Cachino's room key	Keys	FalloutNV.esm
+11D244	Sarah's Dresser Key	Keys	FalloutNV.esm
+11D245	Sarah's Room Passcard	Keys	FalloutNV.esm
+11D9CA	Clanden's room key	Keys	FalloutNV.esm
+11D9CB	Nero's Room Key	Keys	FalloutNV.esm
+11D9CC	Snuff tapes	Misc	FalloutNV.esm
+11E46F	Shovel	Weapons	FalloutNV.esm
+11E6B7	Martina's Room Passcard	Keys	FalloutNV.esm
+11ED81	Container of chlorine	Misc	FalloutNV.esm
+11F55A	Disassembled weapons shipment	Misc	FalloutNV.esm
+11F87B	Ranger red scarf outfit	Apparel	FalloutNV.esm
+11F87C	Ranger vest outfit	Apparel	FalloutNV.esm
+11F87D	Ranger casual outfit	Apparel	FalloutNV.esm
+11F87E	Ranger brown hat	Apparel	FalloutNV.esm
+11F87F	Ranger grey hat	Apparel	FalloutNV.esm
+11F880	Ranger tan hat	Apparel	FalloutNV.esm
+11F881	Authority glasses	Apparel	FalloutNV.esm
+11F8C0	Ralph's sexbot holodisk	Misc	FalloutNV.esm
+120331	Investigator's room key	Keys	FalloutNV.esm
+1205BB	Pacer's patient record	Misc	FalloutNV.esm
+120853	Prostitute outfit	Apparel	FalloutNV.esm
+120854	Chained prostitute outfit	Apparel	FalloutNV.esm
+120855	Exposed prostitute outfit	Apparel	FalloutNV.esm
+120D81	Turbo	Aid	FalloutNV.esm
+1210FC	GBRM2KX memory chip	Misc	FalloutNV.esm
+121133	.45-70 Gov't	Ammo	FalloutNV.esm
+121148	Brush gun	Weapons	FalloutNV.esm
+121150	5mm round (Surplus)	Ammo	FalloutNV.esm
+121154	Recharger rifle	Weapons	FalloutNV.esm
+121155	Microfusion breeder	Ammo	FalloutNV.esm
+12115E	Drained small energy cell	Misc	FalloutNV.esm
+121162	.22LR round (Plinking)	Ammo	FalloutNV.esm
+121168	Multiplas rifle	Weapons	FalloutNV.esm
+12116A	NCR Military Police armor	Apparel	FalloutNV.esm
+122005	Camp Forlorn Hope supply shipment	Misc	FalloutNV.esm
+1221C1	C-4 plastic explosive	Weapons	FalloutNV.esm
+1227AE	Jet theft note	Misc	FalloutNV.esm
+1227AF	Jet theft note	Misc	FalloutNV.esm
+122B49	Dixon's Jet	Aid	FalloutNV.esm
+122B4A	Dixon's whiskey	Aid	FalloutNV.esm
+123054	NCR dogtag	Misc	FalloutNV.esm
+124043	Forlorn Hope cell key	Keys	FalloutNV.esm
+1251C9	Van Graff combat armor	Apparel	FalloutNV.esm
+1251CB	Van Graff package	Misc	FalloutNV.esm
+1251CC	Van Graff plasma rifle	Weapons	FalloutNV.esm
+1251CD	Van Graff laser rifle	Weapons	FalloutNV.esm
+1252D1	Automatic surgical unit	Misc	FalloutNV.esm
+1253A1	Forlorn Hope storage key	Keys	FalloutNV.esm
+125844	Mayes request	Misc	FalloutNV.esm
+1258C2	Formal wear	Apparel	FalloutNV.esm
+1258C3	Tuxedo hat	Apparel	FalloutNV.esm
+125AF1	Ted Gunderson's blood	Misc	FalloutNV.esm
+125C30	Howitzer firing mechanism	Misc	FalloutNV.esm
+125F4C	Legion ear	Misc	FalloutNV.esm
+1264FE	Leather armor, reinforced	Apparel	FalloutNV.esm
+1264FF	Metal armor, reinforced	Apparel	FalloutNV.esm
+126500	Combat armor, reinforced	Apparel	FalloutNV.esm
+126D48	Sexton's note	Misc	FalloutNV.esm
+127225	Bag of bottle caps (Santiago)	Misc	FalloutNV.esm
+127226	Bag of bottle caps (Lady Jane)	Misc	FalloutNV.esm
+127227	Bag of bottle caps (Grecks)	Misc	FalloutNV.esm
+127930	Dr. Richards medical report	Misc	FalloutNV.esm
+127C6B	Microphone and stand	Misc	FalloutNV.esm
+127C6C	Mysterious Magnum	Weapons	FalloutNV.esm
+127E45	Liberator	Weapons	FalloutNV.esm
+129164	Techatticup storage key	Keys	FalloutNV.esm
+129254	NCR Ranger combat armor	Apparel	FalloutNV.esm
+12939E	Rat meat	Aid	FalloutNV.esm
+129A44	Ranger Sequoia	Weapons	FalloutNV.esm
+129D1D	Infected brahmin meat	Misc	FalloutNV.esm
+12ADB8	Recompense of the Fallen	Weapons	FalloutNV.esm
+12B039	Empty hydra syringe	Misc	FalloutNV.esm
+12B5AF	Ambassador Phillip Granger's final report	Misc	FalloutNV.esm
+12B5B0	Ambassador Susanna Edith's final report	Misc	FalloutNV.esm
+12B86D	Suave gambler hat	Apparel	FalloutNV.esm
+12B86E	Well-heeled gambler hat	Apparel	FalloutNV.esm
+12B965	Vault 34 jumpsuit	Apparel	FalloutNV.esm
+12B966	Vault 11 jumpsuit	Apparel	FalloutNV.esm
+12B982	NCR Military Police HQ Storage Room Key	Keys	FalloutNV.esm
+12D852	Boxing tape	Weapons	FalloutNV.esm
+13002C	President Kimball's suit	Apparel	FalloutNV.esm
+130041	Detonator	Weapons	FalloutNV.esm
+1300AF	Vault 19 jumpsuit	Apparel	FalloutNV.esm
+130D0B	Radioactive supply cache	Misc	FalloutNV.esm
+130D0C	Great Khan supply cache	Misc	FalloutNV.esm
+130D0D	Great Khans supply cache key	Keys	FalloutNV.esm
+132F2D	President Kimball's itinerary	Misc	FalloutNV.esm
+133058	That Gun	Weapons	FalloutNV.esm
+133107	Vault 34 security terminal password	Misc	FalloutNV.esm
+133108	Vault 34 utility terminal password	Misc	FalloutNV.esm
+133166	Remnants power armor	Apparel	FalloutNV.esm
+133167	Remnants power helmet	Apparel	FalloutNV.esm
+133168	Gannon family Tesla armor	Apparel	FalloutNV.esm
+133169	Gannon family Tesla helmet	Apparel	FalloutNV.esm
+13316A	NCR salvaged power armor	Apparel	FalloutNV.esm
+13316B	Salvaged power helmet	Apparel	FalloutNV.esm
+13316D	Cattle prod	Weapons	FalloutNV.esm
+1343E8	Legion raid plans	Misc	FalloutNV.esm
+13494E	Pile of giant mantis eggs	Misc	FalloutNV.esm
+134995	Stress and the Modern Refugee: A Primer	Misc	FalloutNV.esm
+134996	Tiny, Tiny Babies: All You Need to Know About Pediatric Medicine	Misc	FalloutNV.esm
+1349C2	Legion patrol notes	Misc	FalloutNV.esm
+135128	Old Legion patrol notes	Misc	FalloutNV.esm
+135129	Old Legion raid plans	Misc	FalloutNV.esm
+13512A	Old Legion paperwork	Misc	FalloutNV.esm
+135689	True Police Stories	Aid	FalloutNV.esm
+13568B	Miss Fortune's Bad Luck Bringer	Weapons	FalloutNV.esm
+135A3B	NCR bug	Misc	FalloutNV.esm
+135A3C	Legion patrol notes	Misc	FalloutNV.esm
+135A3D	Legion raid plans	Misc	FalloutNV.esm
+135F1F	Overseer's journal fragment	Misc	FalloutNV.esm
+1364C6	Weathers Slave Key	Keys	FalloutNV.esm
+1367FB	Sergeant Teddy	Misc	FalloutNV.esm
+136A1D	Healing powder	Aid	FalloutNV.esm
+136E13	Lakelurk meat	Aid	FalloutNV.esm
+1370D6	Slave rags	Apparel	FalloutNV.esm
+1370D7	Slave rags	Apparel	FalloutNV.esm
+1370FD	Slave scarf	Apparel	FalloutNV.esm
+13722D	Mayor Steyn's journal	Misc	FalloutNV.esm
+1374AE	Mark of Caesar	Misc	FalloutNV.esm
+1378E6	Pile of fire gecko eggs	Misc	FalloutNV.esm
+1378E7	Pile of night stalker eggs	Misc	FalloutNV.esm
+1378E8	Pile of cazador eggs	Misc	FalloutNV.esm
+1378E9	Pile of deathclaw eggs	Misc	FalloutNV.esm
+1378EA	Pile of radscorpion eggs	Misc	FalloutNV.esm
+137AD6	Redundant failsafe detonator	Misc	FalloutNV.esm
+137B9D	Legion denarius	Misc	FalloutNV.esm
+13830A	Cerulean Robotics key	Keys	FalloutNV.esm
+13849C	Mayor Steyn's journal	Misc	FalloutNV.esm
+138DC2	Vault 34 security armor	Apparel	FalloutNV.esm
+138DC3	Vault 34 security helmet	Apparel	FalloutNV.esm
+13A4D6	$5 NCR	Misc	FalloutNV.esm
+13A4D7	$20 NCR	Misc	FalloutNV.esm
+13A4D8	$100 NCR	Misc	FalloutNV.esm
+13A4D9	Legion aureus	Misc	FalloutNV.esm
+13A6A0	Declaration of Vital Essence	Misc	FalloutNV.esm
+13A727	Overseer's password	Misc	FalloutNV.esm
+13ACA3	Frank Weathers' family	Misc	FalloutNV.esm
+13B2AF	Bark scorpion poison gland	Misc	FalloutNV.esm
+13B2B0	Cazador poison gland	Misc	FalloutNV.esm
+13B2B1	Scrap electronics	Misc	FalloutNV.esm
+13B2B2	Duct tape	Misc	FalloutNV.esm
+13B2B3	Egg timer	Misc	FalloutNV.esm
+13B2B4	White horsenettle	Aid	FalloutNV.esm
+13B2B5	Gecko hide	Misc	FalloutNV.esm
+13B2B6	Golden gecko hide	Misc	FalloutNV.esm
+13B2B7	Fire gecko hide	Misc	FalloutNV.esm
+13B2B8	Nightstalker blood	Misc	FalloutNV.esm
+13B2B9	Xander root	Aid	FalloutNV.esm
+13B2BA	Broc flower	Aid	FalloutNV.esm
+13B2C3	Hydra	Aid	FalloutNV.esm
+13BF53	Caesar's armor	Apparel	FalloutNV.esm
+13C6F9	Vertibird bomb	Misc	FalloutNV.esm
+13D52C	Recipes - Rose's wasteland omelet	Misc	FalloutNV.esm
+13D52D	Tanned fire gecko hide	Misc	FalloutNV.esm
+13D52E	Tanned golden gecko hide	Misc	FalloutNV.esm
+13D52F	Tanned gecko hide	Misc	FalloutNV.esm
+13D531	Caravan lunch	Aid	FalloutNV.esm
+13D534	Time bomb	Weapons	FalloutNV.esm
+13D572	Trail mix	Aid	FalloutNV.esm
+13D851	Lupa's brain	Misc	FalloutNV.esm
+13D852	Rey's brain	Misc	FalloutNV.esm
+13DBEB	Post-War audio log	Misc	FalloutNV.esm
+13E25A	Legate helmet	Apparel	FalloutNV.esm
+13E437	.44 Magnum round (Hollow point)	Ammo	FalloutNV.esm
+13E438	.44 Magnum round (SWC hand load)	Ammo	FalloutNV.esm
+13E439	.22LR round (Hollow point)	Ammo	FalloutNV.esm
+13E43A	9mm round (Hollow point)	Ammo	FalloutNV.esm
+13E43B	10mm round (Hollow point)	Ammo	FalloutNV.esm
+13E43C	.357 Magnum round (Hollow point)	Ammo	FalloutNV.esm
+13E43D	.45-70 Gov't (Hollow point)	Ammo	FalloutNV.esm
+13E43E	.45-70 Gov't (SWC hand load)	Ammo	FalloutNV.esm
+13E43F	5mm round (Armor piercing)	Ammo	FalloutNV.esm
+13E440	5.56mm round (Surplus)	Ammo	FalloutNV.esm
+13E441	5.56mm round (Hollow point)	Ammo	FalloutNV.esm
+13E442	.308 round (Armor piercing)	Ammo	FalloutNV.esm
+13E443	.308 round (Hollow point)	Ammo	FalloutNV.esm
+13E444	.50 MG (Incendiary)	Ammo	FalloutNV.esm
+13E445	.50 MG (Armor piercing)	Ammo	FalloutNV.esm
+13E446	12 gauge shotgun shell (Bean bag)	Ammo	FalloutNV.esm
+13E447	12 gauge shotgun shell (Slug)	Ammo	FalloutNV.esm
+13E448	20 gauge shotgun shell (Slug)	Ammo	FalloutNV.esm
+13E449	25mm grenade (High explosive)	Ammo	FalloutNV.esm
+13E44B	Missile (High explosive)	Ammo	FalloutNV.esm
+13E44C	Missile (High velocity)	Ammo	FalloutNV.esm
+13E475	Andy's room key	Keys	FalloutNV.esm
+13E540	Mean super sledge	Weapons	FalloutNV.esm
+13E541	Henchman message to Andy Scabb	Misc	FalloutNV.esm
+13E5BA	Violetta's brain	Misc	FalloutNV.esm
+13E64D	Papa Khan's Key	Keys	FalloutNV.esm
+13F3A0	Hoover Dam saferoom key	Keys	FalloutNV.esm
+13F80E	Civilian engineer jumpsuit	Apparel	FalloutNV.esm
+13F80F	NCR engineer jumpsuit	Apparel	FalloutNV.esm
+13FE77	Irradiated NCR dogtag	Misc	FalloutNV.esm
+140A68	Weapon repair kit	Aid	FalloutNV.esm
+140A9E	.357 Magnum round (JFP hand load)	Ammo	FalloutNV.esm
+140A9F	5.56mm round (Armor piercing)	Ammo	FalloutNV.esm
+140AA0	.308 round (JSP hand load)	Ammo	FalloutNV.esm
+140AA1	.50 MG (Match hand load)	Ammo	FalloutNV.esm
+140AA2	Case, .357 Magnum	Misc	FalloutNV.esm
+140AA3	Case, .44 Magnum	Misc	FalloutNV.esm
+140AA4	Case, .45-70 Gov't	Misc	FalloutNV.esm
+140AA5	Case, .308	Misc	FalloutNV.esm
+140AA6	Case, .50 MG	Misc	FalloutNV.esm
+140AA7	Case, 10mm	Misc	FalloutNV.esm
+140AA8	10mm round (JHP hand load)	Ammo	FalloutNV.esm
+140AA9	Primer, small pistol	Misc	FalloutNV.esm
+140AAA	Primer, large pistol	Misc	FalloutNV.esm
+140AAB	Primer, large rifle	Misc	FalloutNV.esm
+140AAC	Primer, .50 MG	Misc	FalloutNV.esm
+140AB2	Powder, pistol	Misc	FalloutNV.esm
+140AB3	Powder, rifle	Misc	FalloutNV.esm
+140ADD	Case, 9mm	Misc	FalloutNV.esm
+140ADE	Case, 5mm	Misc	FalloutNV.esm
+140ADF	Case, 5.56mm	Misc	FalloutNV.esm
+140AE0	Primer, small rifle	Misc	FalloutNV.esm
+140AEA	Hull, 20 gauge	Misc	FalloutNV.esm
+140AEB	Hull, 12 gauge	Misc	FalloutNV.esm
+140AEC	Primer, shotshell	Misc	FalloutNV.esm
+140C2F	Lead	Misc	FalloutNV.esm
+140CA8	Tomas's journal	Misc	FalloutNV.esm
+140D46	Metal helmet, reinforced	Apparel	FalloutNV.esm
+1411BB	Blue sector key card	Keys	FalloutNV.esm
+1411BC	Red Sector Key Card	Keys	FalloutNV.esm
+1428EC	Jason Bright's outfit	Apparel	FalloutNV.esm
+1429CF	12.7mm round	Ammo	FalloutNV.esm
+1429D3	Case, 12.7mm	Misc	FalloutNV.esm
+1429E1	Gobi Campaign scout rifle	Weapons	FalloutNV.esm
+1429E2	Thump-Thump	Weapons	FalloutNV.esm
+1429E8	Note from Corporal White	Misc	FalloutNV.esm
+1429E9	Reprimand recommendation	Misc	FalloutNV.esm
+1429F5	Note to Tyrone	Misc	FalloutNV.esm
+143FBA	Blade of the East	Weapons	FalloutNV.esm
+143FDE	Irradiated beer	Aid	FalloutNV.esm
+143FDF	Irr. YumYum D. Eggs	Aid	FalloutNV.esm
+143FE0	Irr. gecko meat	Aid	FalloutNV.esm
+143FE1	Irradiated whiskey	Aid	FalloutNV.esm
+143FE2	Irr. crunchy mutfruit	Aid	FalloutNV.esm
+143FE3	Irradiated mutfruit	Aid	FalloutNV.esm
+143FE4	Irr. banana yucca	Aid	FalloutNV.esm
+143FE5	Irr. barrel cactus	Aid	FalloutNV.esm
+143FE6	Irr. Mac & Cheese	Aid	FalloutNV.esm
+143FE7	Irradiated InstaMash	Aid	FalloutNV.esm
+143FE8	Irradiated Cram	Aid	FalloutNV.esm
+143FE9	Irr. Dandy Boy Apples	Aid	FalloutNV.esm
+143FEA	Irr. Fancy Lads	Aid	FalloutNV.esm
+143FEB	Irradiated Sunset Sarsaparilla	Aid	FalloutNV.esm
+143FEC	Irr. Pork n' Beans	Aid	FalloutNV.esm
+143FED	Irr. Potato Crisps	Aid	FalloutNV.esm
+143FEE	Irr. Salisbury Steak	Aid	FalloutNV.esm
+143FEF	Irradiated scotch	Aid	FalloutNV.esm
+143FF0	Irr. Sugar Bombs	Aid	FalloutNV.esm
+143FF1	Irradiated water	Aid	FalloutNV.esm
+143FF2	Irradiated potato	Aid	FalloutNV.esm
+144674	Legion slave ledger	Misc	FalloutNV.esm
+144675	Legion slave ledger	Misc	FalloutNV.esm
+1449CA	Lakelurk egg	Aid	FalloutNV.esm
+144EB9	Karl's journal	Misc	FalloutNV.esm
+145EC5	Ranger helmet	Apparel	FalloutNV.esm
+146618	Radiation suit package	Misc	FalloutNV.esm
+1466A8	Mildly suspicious package	Misc	FalloutNV.esm
+1466A9	Highly suspicious package	Misc	FalloutNV.esm
+146C79	Dog tag fist	Weapons	FalloutNV.esm
+146C7A	Schematics - dog tag fist	Misc	FalloutNV.esm
+146CCA	Slasher	Aid	FalloutNV.esm
+146CCB	Party Time Mentats	Aid	FalloutNV.esm
+146CCD	Rocket	Aid	FalloutNV.esm
+146D1A	Recipes - Turbo	Misc	FalloutNV.esm
+146F23	Fire helmet	Apparel	FalloutNV.esm
+14722A	Combat helmet, reinforced	Apparel	FalloutNV.esm
+147406	Luke's Find	Keys	FalloutNV.esm
+147620	12.7mm pistol silencer	Weapon mods	FalloutNV.esm
+1476B0	12.7mm submachine gun silencer	Weapon mods	FalloutNV.esm
+147748	Chewed Stealth Boy	Misc	FalloutNV.esm
+1479B3	AER14 prototype	Weapons	FalloutNV.esm
+1482D5	Suspicious package	Misc	FalloutNV.esm
+1482F5	NCR frag grenade	Misc	FalloutNV.esm
+1482F6	NCR radio parts	Misc	FalloutNV.esm
+1482F7	NCR computer parts	Misc	FalloutNV.esm
+1482F8	NCR radio parts	Misc	FalloutNV.esm
+1482F9	NCR computer parts	Misc	FalloutNV.esm
+1482FA	NCR 10mm pistol	Misc	FalloutNV.esm
+1482FB	NCR 9mm submachine gun	Misc	FalloutNV.esm
+1482FC	NCR grenade rifle	Misc	FalloutNV.esm
+148432	Halford's note	Misc	FalloutNV.esm
+148C25	Pretty Pretty Horsies: A History of the Mongol Empire	Misc	FalloutNV.esm
+14B049	Comm station password	Misc	FalloutNV.esm
+14B29E	Camp Guardian daily log	Misc	FalloutNV.esm
+14B2D5	Searchlight Police Station Key	Keys	FalloutNV.esm
+14B2D6	Searchlight Fire Station Key	Keys	FalloutNV.esm
+14BE10	Mercenary note	Misc	FalloutNV.esm
+14C121	Col. Blackwell's Key	Keys	FalloutNV.esm
+14C122	Inventory transfer order	Misc	FalloutNV.esm
+14D2A7	Figaro	Weapons	FalloutNV.esm
+14D2AA	Chopper	Weapons	FalloutNV.esm
+14D2AC	Throwing spear	Weapons	FalloutNV.esm
+14D9AA	Go with Captain Parker to arrest Keith	Misc	FalloutNV.esm
+14DDDA	Gun Runner gate key	Keys	FalloutNV.esm
+14DDDE	Incendiary grenade	Weapons	FalloutNV.esm
+14DE1D	Throwing hatchet	Weapons	FalloutNV.esm
+14E32E	Legion orders	Misc	FalloutNV.esm
+14E834	Destroyed collar	Apparel	FalloutNV.esm
+14EA5A	Holy Frag Grenade	Weapons	FalloutNV.esm
+14EB3C	Euclid's C-Finder	Weapons	FalloutNV.esm
+14F3B0	Ranger station radio security codes	Misc	FalloutNV.esm
+1519E0	Bladed gauntlet	Weapons	FalloutNV.esm
+151D0C	Cram Opener	Weapons	FalloutNV.esm
+151EE1	High Roller's suite key	Keys	FalloutNV.esm
+151F7D	Giant rat meat	Aid	FalloutNV.esm
+1524B3	Mantis gauntlet	Weapons	FalloutNV.esm
+152A48	Ranger Pason report	Misc	FalloutNV.esm
+152A49	Ranger Lineholm report	Misc	FalloutNV.esm
+152C03	Ranger Kudlow report	Misc	FalloutNV.esm
+15430B	Machete gladius	Weapons	FalloutNV.esm
+154400	NCRCF Visitor's Center Key	Keys	FalloutNV.esm
+15448D	REPCONN Planetarium Key	Keys	FalloutNV.esm
+1544BD	Torn diary	Misc	FalloutNV.esm
+1554ED	Override chip	Misc	FalloutNV.esm
+155E66	Displacer glove	Weapons	FalloutNV.esm
+155E6D	Pushy	Weapons	FalloutNV.esm
+1568E6	Love and Hate	Weapons	FalloutNV.esm
+156968	Oh, Baby!	Weapons	FalloutNV.esm
+156F7C	Knock-Knock	Weapons	FalloutNV.esm
+157249	Surgical tools	Misc	FalloutNV.esm
+157381	Counterfeit bottle cap	Misc	FalloutNV.esm
+157BCA	The Humble Cudgel	Weapons	FalloutNV.esm
+157CD2	Gladiator armor	Apparel	FalloutNV.esm
+157FFB	Coyote meat	Aid	FalloutNV.esm
+1582DA	12 gauge shotgun shell (Coin shot)	Ammo	FalloutNV.esm
+1582DF	Energy cell (Over charge)	Ammo	FalloutNV.esm
+1582E0	Energy cell (Max charge)	Ammo	FalloutNV.esm
+158307	40mm grenade (Incendiary)	Ammo	FalloutNV.esm
+15830B	Microfusion cell (Over charge)	Ammo	FalloutNV.esm
+15830C	Microfusion cell (Max charge)	Ammo	FalloutNV.esm
+15830D	Electron charge pack (Over charge)	Ammo	FalloutNV.esm
+15830E	Electron charge pack (Max charge)	Ammo	FalloutNV.esm
+158311	Electron charge pack (Bulk)	Ammo	FalloutNV.esm
+158312	Microfusion cell (Bulk)	Ammo	FalloutNV.esm
+158313	Energy cell (Bulk)	Ammo	FalloutNV.esm
+15837B	Gauss rifle	Weapons	FalloutNV.esm
+158615	Followers lab coat	Apparel	FalloutNV.esm
+15867B	Chief Hanlon's confession	Misc	FalloutNV.esm
+15A37B	Nellis artillery timing details	Misc	FalloutNV.esm
+15A47F	Tesla-Beaton prototype	Weapons	FalloutNV.esm
+15A7B9	Mission statement CB-03	Misc	FalloutNV.esm
+15A7BA	Mission statement XV-56	Misc	FalloutNV.esm
+15A7BB	Revenge note	Misc	FalloutNV.esm
+15A7BC	Mission statement KH-792	Misc	FalloutNV.esm
+15B38D	YCS/186	Weapons	FalloutNV.esm
+15B3A9	Door override card	Keys	FalloutNV.esm
+15BA03	Ballistic fist	Weapons	FalloutNV.esm
+15BA72	Paladin Toaster	Weapons	FalloutNV.esm
+15BA78	Zap glove	Weapons	FalloutNV.esm
+15BC83	Weapons Footlocker Key	Keys	FalloutNV.esm
+15BC9B	Mojave Express delivery order (4 of 6)	Misc	FalloutNV.esm
+15C4AF	Freeside squatter camp note	Misc	FalloutNV.esm
+15C629	Drained microfusion cell	Misc	FalloutNV.esm
+15C62A	Drained electron charge pack	Misc	FalloutNV.esm
+15C631	Drained flamer fuel tank	Misc	FalloutNV.esm
+15C881	Thermic lance	Weapons	FalloutNV.esm
+15CA93	Cassidy Caravans buyout offer	Misc	FalloutNV.esm
+15CC27	Help me!	Misc	FalloutNV.esm
+15D0AC	Tabitha's Equipment Key	Keys	FalloutNV.esm
+15D225	Nightstalker tail	Aid	FalloutNV.esm
+15D909	Crimson Caravan safe key	Keys	FalloutNV.esm
+15D90A	Crimson Caravan - Van Graff agreement	Misc	FalloutNV.esm
+15D914	Doggie treat	Misc	FalloutNV.esm
+15D9AF	Centaur blood	Misc	FalloutNV.esm
+15D9B0	Coyote hide	Misc	FalloutNV.esm
+15D9B1	Dog hide	Misc	FalloutNV.esm
+15D9B2	Fire ant meat	Aid	FalloutNV.esm
+15D9E0	Letter to Gloria	Misc	FalloutNV.esm
+15DB37	Snow globe - Mormon Fort	Misc	FalloutNV.esm
+15DB38	Snow globe - Mt. Charleston	Misc	FalloutNV.esm
+15DB39	Snow globe - Hoover Dam	Misc	FalloutNV.esm
+15DB3A	Snow globe - Goodsprings	Misc	FalloutNV.esm
+15DB3B	Snow globe - Test Site	Misc	FalloutNV.esm
+15DB3C	Snow globe - Nellis AFB	Misc	FalloutNV.esm
+15DB3D	Snow globe - The Strip	Misc	FalloutNV.esm
+15E35D	General Oliver's uniform	Apparel	FalloutNV.esm
+15E3A4	Mushroom Cloud	Aid	FalloutNV.esm
+15E3A5	Desert Salad	Aid	FalloutNV.esm
+15E3FB	Nellis Generator Key	Keys	FalloutNV.esm
+15E5BD	Gecko egg	Misc	FalloutNV.esm
+15E5BE	Fire gecko egg	Misc	FalloutNV.esm
+15E5BF	Golden gecko egg	Misc	FalloutNV.esm
+15E5C0	Mantis egg	Misc	FalloutNV.esm
+15E5C1	Nightstalker egg	Misc	FalloutNV.esm
+15E5C2	Radscorpion egg	Misc	FalloutNV.esm
+15E5CB	Fire ant egg	Aid	FalloutNV.esm
+15E5CC	Ant egg	Aid	FalloutNV.esm
+15E5CD	Cazador egg	Aid	FalloutNV.esm
+15E8ED	.44 Magnum round (Special round)	Ammo	FalloutNV.esm
+15E8EE	.357 Magnum round (.38 special round)	Ammo	FalloutNV.esm
+15EACF	Human remains	Aid	FalloutNV.esm
+15ECAB	Order of Withdrawal	Misc	FalloutNV.esm
+15ECD6	Solar array parts	Misc	FalloutNV.esm
+15EF66	Combat armor, reinforced mark 2	Apparel	FalloutNV.esm
+15EF67	Combat helmet, reinforced mark 2	Apparel	FalloutNV.esm
+15EF9C	Spare medical supplies	Misc	FalloutNV.esm
+15F0E7	Jalapeño pepper	Aid	FalloutNV.esm
+15F0E8	Pinto bean pod	Aid	FalloutNV.esm
+15F0E9	Buffalo gourd seed	Aid	FalloutNV.esm
+15F5F8	Followers safehouse key	Keys	FalloutNV.esm
+15F8C3	Caravan deck	Misc	FalloutNV.esm
+15FBAF	For Carla	Misc	FalloutNV.esm
+15FD5C	Chinese stealth armor	Apparel	FalloutNV.esm
+15FE13	Lottery ticket	Misc	FalloutNV.esm
+15FE47	Lottery ticket	Misc	FalloutNV.esm
+15FF5D	Abilene Kid LE BB gun	Weapons	FalloutNV.esm
+15FFF4	Mercy	Weapons	FalloutNV.esm
+160227	Wasteland Survival Guide	Aid	FalloutNV.esm
+1607BB	Saint James' Room Key	Keys	FalloutNV.esm
+160C40	9mm round (+P)	Ammo	FalloutNV.esm
+160C41	5.56mm round (.223 caliber round)	Ammo	FalloutNV.esm
+161246	Throwing knife	Weapons	FalloutNV.esm
+161270	Legion safehouse key	Keys	FalloutNV.esm
+1613BD	Bitter drink	Aid	FalloutNV.esm
+1613BF	Brahmin meat	Aid	FalloutNV.esm
+1613C0	Bloatfly slider	Aid	FalloutNV.esm
+1613C1	Coyote steak	Aid	FalloutNV.esm
+1613C2	Dog steak	Aid	FalloutNV.esm
+1613C3	Fire ant fricassée	Aid	FalloutNV.esm
+1613C4	Mole rat stew	Aid	FalloutNV.esm
+1613C5	Gecko kebab	Aid	FalloutNV.esm
+1613D0	Bleak venom	Aid	FalloutNV.esm
+1613D3	Recipes - Ruby's spicy casserole	Misc	FalloutNV.esm
+1613D4	12.7mm round (Hollow point)	Ammo	FalloutNV.esm
+1613FF	5mm round (Hollow point)	Ammo	FalloutNV.esm
+16163C	Yeast	Misc	FalloutNV.esm
+16163D	Moonshine	Aid	FalloutNV.esm
+16163E	Recipes - Cass' moonshine	Misc	FalloutNV.esm
+1618BF	Deputy Beagle's journal	Misc	FalloutNV.esm
+1618E2	Getting Janet into Nellis	Misc	FalloutNV.esm
+1618E3	Note from White to Dazzle	Misc	FalloutNV.esm
+1618E4	Anderson's confession	Misc	FalloutNV.esm
+161F18	Brahmin Wellington	Aid	FalloutNV.esm
+161F8C	Die-ary of Trash	Misc	FalloutNV.esm
+162018	Corpse Retrieved	Misc	FalloutNV.esm
+162019	Annabelle	Weapons	FalloutNV.esm
+16290B	Brotherhood Safehouse Key	Keys	FalloutNV.esm
+162950	Searchlight North Mine Key	Keys	FalloutNV.esm
+162998	NCR Safehouse Key	Keys	FalloutNV.esm
+1629B6	CZ57 Avenger	Weapons	FalloutNV.esm
+1629C4	Forlorn Hope letter	Misc	FalloutNV.esm
+162ABD	Strip letter	Misc	FalloutNV.esm
+162B5A	Elaine's letter	Misc	FalloutNV.esm
+162B5B	Fine dining	Misc	FalloutNV.esm
+162C92	Chance's knife	Weapons	FalloutNV.esm
+162C93	How to play Caravan	Misc	FalloutNV.esm
+163119	White Glove Society attire	Apparel	FalloutNV.esm
+163171	NCR emergency radio	Aid	FalloutNV.esm
+1632E0	Differential pressure controller	Misc	FalloutNV.esm
+1632E1	Reverse pulse cleaner	Misc	FalloutNV.esm
+1632E2	HEPA 20 cartridge filter	Misc	FalloutNV.esm
+1638F1	Remote signal transmitter	Misc	FalloutNV.esm
+164009	Sniper nest location	Misc	FalloutNV.esm
+16400A	Forlorn Hope mandate	Misc	FalloutNV.esm
+1645E9	Hidden Valley self-destruct password	Misc	FalloutNV.esm
+1649DD	Legate's armor	Apparel	FalloutNV.esm
+164C56	Hoover Dam key	Keys	FalloutNV.esm
+164E20	Ultra-Luxe penthouse key	Keys	FalloutNV.esm
+165E79	12 gauge shotgun shell (Magnum)	Ammo	FalloutNV.esm
+165E7A	20 gauge shotgun shell (Magnum)	Ammo	FalloutNV.esm
+166640	Ammo box, .22LR plinking (100 rounds)	Ammo	FalloutNV.esm
+16664E	Ammo box, .223 (20 rounds)	Ammo	FalloutNV.esm
+16664F	Ammo box, .38 special (50 rounds)	Ammo	FalloutNV.esm
+166650	Ammo box, 5mm surplus (250 rounds)	Ammo	FalloutNV.esm
+166651	Ammo box, 5.56mm surplus (250 rounds)	Ammo	FalloutNV.esm
+166653	Ammo box, electron charge pack, bulk (100 rounds)	Ammo	FalloutNV.esm
+166654	Ammo box, small energy cell, bulk (100 rounds)	Ammo	FalloutNV.esm
+166655	Ammo box, microfusion cell, bulk (100 rounds)	Ammo	FalloutNV.esm
+166656	Primer box, .50 MG	Misc	FalloutNV.esm
+166657	Primer box, large rifle	Misc	FalloutNV.esm
+166658	Primer box, large pistol	Misc	FalloutNV.esm
+166659	Primer box, small rifle	Misc	FalloutNV.esm
+16665B	Primer box, small pistol	Misc	FalloutNV.esm
+16665C	Jar, rifle powder	Misc	FalloutNV.esm
+16665D	Jar, pistol powder	Misc	FalloutNV.esm
+16665F	Thanks, baby	Misc	FalloutNV.esm
+166660	A tragedy has befallen all mankind	Misc	FalloutNV.esm
+166D4E	Case box, 10mm	Misc	FalloutNV.esm
+166D4F	Case box, 12.7mm	Misc	FalloutNV.esm
+166D50	Case box, 9mm	Misc	FalloutNV.esm
+166D51	Case box, 5mm	Misc	FalloutNV.esm
+166D52	Case box, 5.56mm	Misc	FalloutNV.esm
+166D53	Case box, .357 Magnum	Misc	FalloutNV.esm
+166D54	Case box, .44 Magnum	Misc	FalloutNV.esm
+166D55	Case box, .308	Misc	FalloutNV.esm
+166D56	Case box, .50 MG	Misc	FalloutNV.esm
+166D57	Case box, .45-70 Gov't	Misc	FalloutNV.esm
+166D9B	First Sergeant Astor's log	Misc	FalloutNV.esm
+166F62	Flamer fuel (Homemade)	Ammo	FalloutNV.esm
+16715D	Ultra-Luxe kitchen key	Keys	FalloutNV.esm
+1673CD	Big Boomer	Weapons	FalloutNV.esm
+1673D6	Jake Juice	Aid	FalloutNV.esm
+1673DE	Bon Vivant suite key	Keys	FalloutNV.esm
+1673DF	Dino Dee-lite room key	Keys	FalloutNV.esm
+167475	Silver Sting	Aid	FalloutNV.esm
+167476	Mother Darkness	Aid	FalloutNV.esm
+167477	Tremble	Aid	FalloutNV.esm
+16774E	Missing laser pistol (note)	Misc	FalloutNV.esm
+167E04	Key	Keys	FalloutNV.esm
+167E05	Key	Keys	FalloutNV.esm
+167E06	Key	Keys	FalloutNV.esm
+167E07	Key	Keys	FalloutNV.esm
+167E08	Key	Keys	FalloutNV.esm
+167E0E	Key	Keys	FalloutNV.esm
+167E1B	Worn key	Keys	FalloutNV.esm
+167E1C	Worn key	Keys	FalloutNV.esm
+167E1D	Worn key	Keys	FalloutNV.esm
+167E1E	Worn key	Keys	FalloutNV.esm
+168A6C	Acoustic guitar	Misc	FalloutNV.esm
+16AEF9	ARCHIMEDES II charge	Ammo	FalloutNV.esm
+16D5BA	Bighorner meat	Aid	FalloutNV.esm
+170F87	Empty Sunset Sarsaparilla bottle (no float)	Misc	FalloutNV.esm
+173236	Legion denarius, mangled	Misc	FalloutNV.esm
+1735D2	Vault 13 canteen	Misc	FalloutNV.esm
+17371F	Freeside House Key	Keys	FalloutNV.esm
+173720	Van Graff key	Keys	FalloutNV.esm
+173F7E	Primer box, shotshell	Misc	FalloutNV.esm
+173F81	Hull box, 12 Ga.	Misc	FalloutNV.esm
+173F82	Hull box, 20 Ga.	Misc	FalloutNV.esm
+174093	Lily's assault carbine	Weapons	FalloutNV.esm
+17409D	Jessup's bandana	Apparel	FalloutNV.esm
+174B48	Lucky 38 VIP Keycard	Keys	FalloutNV.esm
+17509C	Schematics - powder charge	Misc	FalloutNV.esm
+175A56	Slave Collar Key	Keys	FalloutNV.esm
+175AA8	Bighorner steak	Aid	FalloutNV.esm
+175AAB	Recipes - Brahmin Wellington	Misc	FalloutNV.esm
+175AAC	Recipes - Brahmin Wellington	Misc	FalloutNV.esm
+175AAE	Cook-Cook's Fiend stew	Aid	FalloutNV.esm
+175AB0	Recipes - Cook-Cook's Fiend stew	Misc	FalloutNV.esm
+175AB2	Recipes - Cook-Cook's Fiend stew	Misc	FalloutNV.esm
+176AC4	Legion denarius	Misc	FalloutNV.esm
+176AC5	Legion denarius, mangled	Misc	FalloutNV.esm
+176AC6	$5 NCR	Misc	FalloutNV.esm
+176AC7	Legion aureus	Misc	FalloutNV.esm
+176AC8	$20 NCR	Misc	FalloutNV.esm
+176AC9	$100 NCR	Misc	FalloutNV.esm
+176E5D	Arcade Gannon's Ripper	Weapons	FalloutNV.esm
+177875	About that bunker at Fortification Hill...	Misc	FalloutNV.esm
+000FBE	Knife spear	Weapons	DeadMoney.esm
+00119D	Bear trap fist	Weapons	DeadMoney.esm
+00119E	Throwing knife spear	Weapons	DeadMoney.esm
+004F04	Vera's Backstage Key	Keys	DeadMoney.esm
+005233	Clinic Basement Key	Keys	DeadMoney.esm
+00581A	Father Elijah's robes	Apparel	DeadMoney.esm
+00661E	Entertainer pass	Misc	DeadMoney.esm
+00661F	Maintenance pass	Misc	DeadMoney.esm
+006622	Suites Maintenance Key	Keys	DeadMoney.esm
+006623	Entertainer pass key	Keys	DeadMoney.esm
+006C17	Vera's Key	Keys	DeadMoney.esm
+006ED6	Vera's outfit	Apparel	DeadMoney.esm
+009237	Sierra Madre maintenance pass	Misc	DeadMoney.esm
+009238	Sierra Madre entertainer pass	Misc	DeadMoney.esm
+009239	Suites security pass	Misc	DeadMoney.esm
+0092EF	Holorifle	Weapons	DeadMoney.esm
+00A5A1	Sierra Madre Office Key	Keys	DeadMoney.esm
+00A5A2	Casino security passcode	Misc	DeadMoney.esm
+00A7A9	Automatic rifle	Weapons	DeadMoney.esm
+00A846	Suites password reminder	Misc	DeadMoney.esm
+00AE31	Cashier's Key	Keys	DeadMoney.esm
+00BBC2	Police pistol	Weapons	DeadMoney.esm
+00BCD9	Prisoner commands	Misc	DeadMoney.esm
+00BD09	Cosmic knife	Weapons	DeadMoney.esm
+00BFBD	Vault security protocols	Misc	DeadMoney.esm
+00C45D	Gas bomb	Weapons	DeadMoney.esm
+00DFCF	Dog command tape	Misc	DeadMoney.esm
+00E1B7	Assassin suit	Apparel	DeadMoney.esm
+00E2D2	Electric box fuse	Misc	DeadMoney.esm
+00E3F0	Sierra Madre armor	Apparel	DeadMoney.esm
+00E3F1	Sierra Madre helmet	Apparel	DeadMoney.esm
+00E7C8	Vera Keyes' "Let the Bright Tomorrow in" song	Misc	DeadMoney.esm
+00E7C9	Vera Keyes' "Go to the Faraway" song	Misc	DeadMoney.esm
+00E7CA	Vera Keyes' "Begin Again" song	Misc	DeadMoney.esm
+00E8A5	Vera's Master Key	Keys	DeadMoney.esm
+00E9F6	Dean Domino's "Saw Her Yesterday" song	Misc	DeadMoney.esm
+00EC9B	Ennis's Key	Keys	DeadMoney.esm
+00EC9E	Remote maintenance terminal password	Misc	DeadMoney.esm
+00ED51	Spliced holotape	Misc	DeadMoney.esm
+00EF0F	Dean's safe key	Keys	DeadMoney.esm
+00EF16	Dean's tuxedo	Apparel	DeadMoney.esm
+00EF19	Embalming fluid	Misc	DeadMoney.esm
+00F2DD	Ghost harvester remains	Misc	DeadMoney.esm
+00F3A4	Dead Money jumpsuit	Apparel	DeadMoney.esm
+00F3B7	Foreman's Key	Keys	DeadMoney.esm
+00FE77	Suites security pass	Misc	DeadMoney.esm
+00FE80	Snow globe - Sierra Madre	Misc	DeadMoney.esm
+00FE8F	Salida del Sol courtyard key	Keys	DeadMoney.esm
+00FFD7	Backstage Key	Keys	DeadMoney.esm
+010395	Sierra Madre martini	Aid	DeadMoney.esm
+010589	Cosmic knife super-heated	Weapons	DeadMoney.esm
+0108EA	Vera Keyes' partitures	Misc	DeadMoney.esm
+010977	Tampico's front desk terminal password	Misc	DeadMoney.esm
+0109F2	Sierra Madre armor, reinforced	Apparel	DeadMoney.esm
+0109F3	Sierra Madre helmet, reinforced	Apparel	DeadMoney.esm
+010A69	Pre-War steak	Aid	DeadMoney.esm
+010B46	Sierra Madre Emergency Maintenance Key	Keys	DeadMoney.esm
+011236	Sierra Madre chip	Misc	DeadMoney.esm
+01140B	Demolition charge	Weapons	DeadMoney.esm
+0119DC	Elijah's holomessage	Misc	DeadMoney.esm
+011B29	Vending machine code - "Super stimpak"	Misc	DeadMoney.esm
+011B2B	Vending machine code - "Demolition charge"	Misc	DeadMoney.esm
+011B2C	Vending machine code - ".357 Magnum rounds"	Misc	DeadMoney.esm
+011B2D	Vending machine code - ".308 rifle rounds"	Misc	DeadMoney.esm
+011B2E	Vending machine code - "RadAway"	Misc	DeadMoney.esm
+011B2F	Vending machine code - "Rad-X"	Misc	DeadMoney.esm
+011B30	Vending machine code - "Weapon repair kit"	Misc	DeadMoney.esm
+011B31	Vending machine code - "Steady"	Misc	DeadMoney.esm
+011B32	Vending machine code - "Rebound"	Misc	DeadMoney.esm
+011B33	Vending machine code - "Buffout"	Misc	DeadMoney.esm
+011B34	Vending machine code - "Mentats"	Misc	DeadMoney.esm
+011B35	Vending machine code - "Wine"	Misc	DeadMoney.esm
+011B36	Vending machine code - "Scotch"	Misc	DeadMoney.esm
+011B37	Vending machine code - "Vodka"	Misc	DeadMoney.esm
+011DE0	Jar of Cloud residue	Misc	DeadMoney.esm
+011DFF	Vending machine code - "Med-X"	Misc	DeadMoney.esm
+012208	Knife spear clean	Weapons	DeadMoney.esm
+012209	Cosmic knife clean	Weapons	DeadMoney.esm
+01227E	Stained note	Misc	DeadMoney.esm
+012280	Journal (ruined store)	Misc	DeadMoney.esm
+012804	Automatic rifle upgraded internals	Weapon mods	DeadMoney.esm
+012805	Holorifle reinforced components	Weapon mods	DeadMoney.esm
+012806	Bear trap fist heavy duty springs	Weapon mods	DeadMoney.esm
+012C38	Ghost Sight	Aid	DeadMoney.esm
+012F3C	Cloud Kiss (potent)	Aid	DeadMoney.esm
+012F3D	Cloud Kiss (weak)	Aid	DeadMoney.esm
+012F3E	Cloud Kiss (lethal)	Aid	DeadMoney.esm
+012F53	Vending machine code - "Return SA armor"	Misc	DeadMoney.esm
+012F55	Vending machine code - "Stimpak"	Misc	DeadMoney.esm
+012F56	Vending machine code - "Return outfit item"	Misc	DeadMoney.esm
+0132D7	Vault turret terminal password	Misc	DeadMoney.esm
+0132D8	Vera Keyes' audition	Misc	DeadMoney.esm
+0132D9	Dean Domino's blackmail evidence	Misc	DeadMoney.esm
+013329	Vending machine code - "Automatic rifle - upgraded internals"	Misc	DeadMoney.esm
+01332A	Vending machine code - "Hologram rifle - reinforced components"	Misc	DeadMoney.esm
+01332B	Vending machine code - "Bear trap fist - heavy duty springs"	Misc	DeadMoney.esm
+01336E	Toxic samples	Misc	DeadMoney.esm
+013410	Vera Keyes' medical report	Misc	DeadMoney.esm
+0136F4	Journal (switching station)	Misc	DeadMoney.esm
+0136F5	Stained page	Misc	DeadMoney.esm
+0136F6	Torn journal	Misc	DeadMoney.esm
+013894	Worker's note	Misc	DeadMoney.esm
+013897	Extracted holotape	Misc	DeadMoney.esm
+0138E8	Recipe: Super-Heated Knife!	Misc	DeadMoney.esm
+013B19	See you in hell asshole	Misc	DeadMoney.esm
+013B1A	Holorifle focus optics	Weapon mods	DeadMoney.esm
+013B1B	Vending machine code - "Hologram rifle - focusing lense"	Misc	DeadMoney.esm
+013B20	Holorifle advanced calibration	Weapon mods	DeadMoney.esm
+013B21	Vending machine code - "Hologram rifle - advanced calibration"	Misc	DeadMoney.esm
+013B3C	Complimentary voucher	Misc	DeadMoney.esm
+013F71	Gold bar	Misc	DeadMoney.esm
+008E17	.45 AP HD slide	Weapon mods	HonestHearts.esm
+008E18	.45 AP silencer	Weapon mods	HonestHearts.esm
+008E1A	.45 Auto pistol	Weapons	HonestHearts.esm
+0093C3	Compass	Misc	HonestHearts.esm
+0093C4	Walkie-talkie	Misc	HonestHearts.esm
+00947B	.45 Auto	Ammo	HonestHearts.esm
+0094BB	Sacred datura root	Aid	HonestHearts.esm
+00990A	Dark datura	Aid	HonestHearts.esm
+00994C	Ghost of She's paw	Misc	HonestHearts.esm
+00996A	.45 Auto SMG compensator	Weapon mods	HonestHearts.esm
+00996B	.45 Auto SMG drums	Weapon mods	HonestHearts.esm
+00996C	.45 Auto SMG	Weapons	HonestHearts.esm
+009DBE	A Light Shining in Darkness	Weapons	HonestHearts.esm
+009E6A	.45 Auto (Hollow point)	Ammo	HonestHearts.esm
+009E6B	.45 Auto (+P)	Ammo	HonestHearts.esm
+009E6C	.45 Auto (Super hand load)	Ammo	HonestHearts.esm
+009E71	Case, .45 Auto	Misc	HonestHearts.esm
+009FEF	Sorrows adorned outfit	Apparel	HonestHearts.esm
+009FF0	Sorrows outfit	Apparel	HonestHearts.esm
+00A38D	Salt-Upon-Wounds' power fist	Weapons	HonestHearts.esm
+00A3DF	Daniel's outfit	Apparel	HonestHearts.esm
+00A3E0	Daniel's hat	Apparel	HonestHearts.esm
+00A672	Sorrows healing powder supply	Misc	HonestHearts.esm
+00A7EC	Joshua Graham's armor	Apparel	HonestHearts.esm
+00A84A	White Legs war totem	Misc	HonestHearts.esm
+00AAEF	Broken compass	Misc	HonestHearts.esm
+00AAFB	General Store desk key	Keys	HonestHearts.esm
+00AE29	White Legs hide armor	Apparel	HonestHearts.esm
+00AE2A	White Legs outfit	Apparel	HonestHearts.esm
+00AE9F	Zion Canyon map	Misc	HonestHearts.esm
+00B435	Salt-Upon-Wounds' helmet	Apparel	HonestHearts.esm
+00BCB4	Fire bomb	Weapons	HonestHearts.esm
+00BCB5	War club	Weapons	HonestHearts.esm
+00BCB6	Tomahawk	Weapons	HonestHearts.esm
+00BCB7	Yao guai gauntlet	Weapons	HonestHearts.esm
+00BCB8	She's Embrace	Weapons	HonestHearts.esm
+00C626	Compliance Regulator	Weapons	HonestHearts.esm
+00C7CC	Mining explosives	Misc	HonestHearts.esm
+00C981	Fishing lodge Cabinet Key	Keys	HonestHearts.esm
+00CC05	War club casings	Weapon mods	HonestHearts.esm
+00CC06	War club honors	Weapon mods	HonestHearts.esm
+00CCBA	Morning Glory's Cache Key	Keys	HonestHearts.esm
+00CCF4	Daturana	Aid	HonestHearts.esm
+00CCF5	Weapon binding ritual	Aid	HonestHearts.esm
+00CCF6	Datura hide	Aid	HonestHearts.esm
+00D103	Chalk's headdress	Apparel	HonestHearts.esm
+00D696	Grand Staircase map holotape	Misc	HonestHearts.esm
+00D925	Year: 2077	Misc	HonestHearts.esm
+00D926	Year: 2078	Misc	HonestHearts.esm
+00D927	Year: 2083	Misc	HonestHearts.esm
+00D928	Year: 2084	Misc	HonestHearts.esm
+00D929	Year: 2095	Misc	HonestHearts.esm
+00D92A	Year: 2096	Misc	HonestHearts.esm
+00D92B	Year: 2096 (II)	Misc	HonestHearts.esm
+00D92C	Year: 2097	Misc	HonestHearts.esm
+00D92D	Year: 2100	Misc	HonestHearts.esm
+00D92E	Year: 2101	Misc	HonestHearts.esm
+00D92F	Year: 2108	Misc	HonestHearts.esm
+00D930	Year: 2113	Misc	HonestHearts.esm
+00D931	Year: 2123	Misc	HonestHearts.esm
+00D932	Year: 2124	Misc	HonestHearts.esm
+00DA3F	Dead Horses stalker armor	Apparel	HonestHearts.esm
+00DD79	Survivalist's rifle	Weapons	HonestHearts.esm
+00E8EE	Follows-Chalk's war club	Weapons	HonestHearts.esm
+00E8EF	Follows-Chalk's .45 Auto pistol	Weapons	HonestHearts.esm
+00E8F0	Waking Cloud's yao guai gauntlet	Weapons	HonestHearts.esm
+00ECBE	Park ranger hat	Apparel	HonestHearts.esm
+00EDF5	Snow globe - Zion National Park	Misc	HonestHearts.esm
+00F6F1	Medical supply kit	Misc	HonestHearts.esm
+00F702	Contaminated medical supply kit	Misc	HonestHearts.esm
+00F848	Green gecko egg	Misc	HonestHearts.esm
+00F84B	Green gecko hide	Misc	HonestHearts.esm
+00F85D	Li'l Scout lunchbox	Misc	HonestHearts.esm
+00F919	Poisoned fire axe	Weapons	HonestHearts.esm
+00F91B	Poisoned machete	Weapons	HonestHearts.esm
+00F91C	Poisoned cleaver	Weapons	HonestHearts.esm
+00F91E	Poisoned throwing spear	Weapons	HonestHearts.esm
+00F948	Datura antivenom	Aid	HonestHearts.esm
+010729	Scripture	Misc	HonestHearts.esm
+010C11	BEWARE - A VENGEFUL SPIRIT STALKS THESE CANYONS	Misc	HonestHearts.esm
+010C71	Desert Ranger combat armor	Apparel	HonestHearts.esm
+010D99	Mining explosives	Misc	HonestHearts.esm
+010E1F	Joshua's Pistol Whippin' .45	Weapons	HonestHearts.esm
+010E5E	Poisoned bladed gauntlet	Weapons	HonestHearts.esm
+010EB0	White Leg Key	Keys	HonestHearts.esm
+01103C	Healing poultice	Aid	HonestHearts.esm
+0110FC	Tanned green gecko hide	Misc	HonestHearts.esm
+0110FE	Gecko-backed leather armor	Apparel	HonestHearts.esm
+011100	Gecko-backed metal armor	Apparel	HonestHearts.esm
+011102	Gecko-backed metal armor, reinforced	Apparel	HonestHearts.esm
+011103	Gecko-backed leather armor, reinforced	Apparel	HonestHearts.esm
+01110A	Blood Shield	Aid	HonestHearts.esm
+011111	Wasteland tequila	Aid	HonestHearts.esm
+011112	Black coffee	Aid	HonestHearts.esm
+011202	Spore carrier sap	Aid	HonestHearts.esm
+01124D	Desert Ranger combat helmet	Apparel	HonestHearts.esm
+0112F5	Compass sensor module	Misc	HonestHearts.esm
+0112F9	Large wasteland tequila	Aid	HonestHearts.esm
+0E2F69	Spore plant pods	Aid	HonestHearts.esm
+009618	Nightstalker squeezin's	Aid	OldWorldBlues.esm
+009701	Protonic inversal axe	Weapons	OldWorldBlues.esm
+0098C4	Thin red paste	Aid	OldWorldBlues.esm
+0098C5	Blood sausage	Aid	OldWorldBlues.esm
+009FFD	Scientist glove	Weapons	OldWorldBlues.esm
+00A130	Corrosive glove	Weapons	OldWorldBlues.esm
+00A135	Sterilizer glove	Weapons	OldWorldBlues.esm
+00A138	Dr. Mobius' glove	Weapons	OldWorldBlues.esm
+00A13E	Dr. Klein's glove	Weapons	OldWorldBlues.esm
+00ACFF	Valence radii-accentuator	Apparel	OldWorldBlues.esm
+00ADBD	Atomic-valence tri-radii-oscillator	Apparel	OldWorldBlues.esm
+00B9CF	LAER	Weapons	OldWorldBlues.esm
+00BB5E	Proton throwing axe	Weapons	OldWorldBlues.esm
+00BB5F	Protonic inversal throwing axe	Weapons	OldWorldBlues.esm
+00BEAA	Prototype X-13 boots	Misc	OldWorldBlues.esm
+00BEAB	Prototype X-13 gloves	Misc	OldWorldBlues.esm
+00BEAC	Prototype X-13 chest plate	Misc	OldWorldBlues.esm
+00C12F	Stealth suit Mk II	Apparel	OldWorldBlues.esm
+00C297	X-2 antenna	Weapons	OldWorldBlues.esm
+00C6F7	Lobotomite goggles	Apparel	OldWorldBlues.esm
+00CDC6	Snow globe - Big MT	Misc	OldWorldBlues.esm
+00D56F	Patient gown	Apparel	OldWorldBlues.esm
+00DBA4	Sonic emitter notice	Misc	OldWorldBlues.esm
+00DBB6	Hazmat darklight cowl	Apparel	OldWorldBlues.esm
+00DBB7	Hazmat suit	Apparel	OldWorldBlues.esm
+00DD48	Betsy Bright's Disciplinary Record	Misc	OldWorldBlues.esm
+00DD49	Midterm Grade Report: Richie Marcus	Misc	OldWorldBlues.esm
+00DD4A	Cherie O' Bannon's After-School Schedule	Misc	OldWorldBlues.esm
+00E0B7	Scientist scrubs	Apparel	OldWorldBlues.esm
+00E0B9	Dr. Klein's scrubs	Apparel	OldWorldBlues.esm
+00E0BA	Dr. Mobius' scrubs	Apparel	OldWorldBlues.esm
+00E0BF	Mad scientist scrubs	Apparel	OldWorldBlues.esm
+00E1B0	Big Mountain Transportalponder!	Weapons	OldWorldBlues.esm
+00E1B8	Sonic emitter - opera singer	Weapons	OldWorldBlues.esm
+00E37E	Sonic emitter - Gabriel's bark	Weapons	OldWorldBlues.esm
+00E381	Sonic emitter - revelation	Weapons	OldWorldBlues.esm
+00E386	Sonic emitter - robo-scorpion	Weapons	OldWorldBlues.esm
+00E389	Sonic emitter - tarantula	Weapons	OldWorldBlues.esm
+00E38D	Primer and powder pack	Misc	OldWorldBlues.esm
+00E39E	K9000 cyberdog gun	Weapons	OldWorldBlues.esm
+00E5C5	X-8 Kennel Key	Keys	OldWorldBlues.esm
+00E689	Lobotomite jumpsuit	Apparel	OldWorldBlues.esm
+00E68A	Lobotomite mask	Apparel	OldWorldBlues.esm
+00E68B	Lobotomite mask and goggles	Apparel	OldWorldBlues.esm
+00E847	X-13 document	Misc	OldWorldBlues.esm
+00F806	Saturnite fist	Weapons	OldWorldBlues.esm
+00F83C	Saturnite fist super-heated	Weapons	OldWorldBlues.esm
+00F996	Emergency shutdown terminal password	Misc	OldWorldBlues.esm
+00FD3C	FIDO	Weapons	OldWorldBlues.esm
+0104E0	Your spine	Misc	OldWorldBlues.esm
+0104E1	Your heart	Misc	OldWorldBlues.esm
+0104E2	Courier's brain (item)	Misc	OldWorldBlues.esm
+0112BA	Christine's CoS silencer rifle	Weapons	OldWorldBlues.esm
+011382	Gabe's bowl	Misc	OldWorldBlues.esm
+01199D	Christine's CoS recon armor	Apparel	OldWorldBlues.esm
+01199E	Elijah's jury-rigged Tesla cannon	Weapons	OldWorldBlues.esm
+011F92	Audio Sample - Gabriel's Bark	Misc	OldWorldBlues.esm
+011F93	Audio Sample - Opera Singer	Misc	OldWorldBlues.esm
+011F94	Audio Sample - Mobius' Robo-scorpion	Misc	OldWorldBlues.esm
+011F95	Audio Sample - Giant Tarantula	Misc	OldWorldBlues.esm
+011F96	Sink Project: Biological Research Station	Misc	OldWorldBlues.esm
+011F97	Sink Project: Auto-Doc	Misc	OldWorldBlues.esm
+011F98	Sink Project: Jukebox	Misc	OldWorldBlues.esm
+011F99	Sink Project: Book Chute	Misc	OldWorldBlues.esm
+011F9C	Sink Project: Toaster	Misc	OldWorldBlues.esm
+011F9D	Sink Project: Sink	Misc	OldWorldBlues.esm
+011F9E	Sink Project: Light Switch 01	Misc	OldWorldBlues.esm
+011F9F	Sink Project: Light Switch 02	Misc	OldWorldBlues.esm
+011FA0	Sink Project: Muggy	Misc	OldWorldBlues.esm
+011FA1	Auto-Doc Upgrade: Hair Styling Enhancements	Misc	OldWorldBlues.esm
+011FA2	Auto-Doc Upgrade: Implant C-13	Misc	OldWorldBlues.esm
+011FA3	Auto-Doc Upgrade: Implant M-5	Misc	OldWorldBlues.esm
+011FA4	Auto-Doc Upgrade: Implant Y-3	Misc	OldWorldBlues.esm
+011FA5	Auto-Doc Upgrade: Implant Y-7	Misc	OldWorldBlues.esm
+011FA9	Book Chute Upgrade: Mulching	Misc	OldWorldBlues.esm
+011FAA	Sink Upgrade: Water Production	Misc	OldWorldBlues.esm
+011FAF	Light Switch 01 Upgrade: "Smart Lights"	Misc	OldWorldBlues.esm
+011FB1	Muggy Upgrade: Parts Production	Misc	OldWorldBlues.esm
+011FB2	Dried white horsenettle	Misc	OldWorldBlues.esm
+011FB4	Dried Nevada agave fruit	Misc	OldWorldBlues.esm
+011FB5	Dried barrel cactus fruit	Misc	OldWorldBlues.esm
+011FB6	Dried pinto bean pod	Misc	OldWorldBlues.esm
+011FB7	Dried banana yucca fruit	Misc	OldWorldBlues.esm
+011FB8	Dried broc flower	Misc	OldWorldBlues.esm
+011FB9	Dried prickly pear fruit	Misc	OldWorldBlues.esm
+011FBA	Dried xander root	Misc	OldWorldBlues.esm
+011FBB	Dried honey mesquite pod	Misc	OldWorldBlues.esm
+011FBC	Dried jalapeño pepper	Misc	OldWorldBlues.esm
+011FBD	Dried maize	Misc	OldWorldBlues.esm
+011FCA	Blank book	Misc	OldWorldBlues.esm
+01213E	Mutant cave fungus	Aid	OldWorldBlues.esm
+0122E7	Light Switch 02 Upgrade: "Mood Lights"	Misc	OldWorldBlues.esm
+012A0B	Dog and lobotomite splicing experiment holotape	Misc	OldWorldBlues.esm
+012A0C	Robot and nightstalker splicing experiment holotape	Misc	OldWorldBlues.esm
+012A0D	Dog and robot splicing experiment holotape	Misc	OldWorldBlues.esm
+0133B1	Salient Green	Aid	OldWorldBlues.esm
+0133B3	Black blood sausage	Aid	OldWorldBlues.esm
+0133B6	Thick red paste	Aid	OldWorldBlues.esm
+013D7E	Auto-Doc Upgrade: Cosmetic Enhancements	Misc	OldWorldBlues.esm
+01418D	Hazmat pod security code	Misc	OldWorldBlues.esm
+0141DC	Borous' Basement Key	Keys	OldWorldBlues.esm
+014248	Deactivated bomb collar	Misc	OldWorldBlues.esm
+014249	Broken detonator	Misc	OldWorldBlues.esm
+014253	Yangtze camp jumpsuit	Apparel	OldWorldBlues.esm
+0142CA	Schematics - K9000 FIDO	Misc	OldWorldBlues.esm
+014747	Patient log: Y-17.0	Misc	OldWorldBlues.esm
+014748	Patient log: Y-17.5	Misc	OldWorldBlues.esm
+014749	Patient log: Y-17.9	Misc	OldWorldBlues.esm
+01495D	Preserved meat	Aid	OldWorldBlues.esm
+01495E	Battle Brew	Aid	OldWorldBlues.esm
+0155C2	K9000 mod - Mentat chow	Weapon mods	OldWorldBlues.esm
+0155C3	Prismatic Lens	Weapon mods	OldWorldBlues.esm
+0155C4	Auxiliary Recharger Chip	Weapon mods	OldWorldBlues.esm
+0155C5	K9000 mod - Resla Roil	Weapon mods	OldWorldBlues.esm
+0155C7	Elijah's Watch journal	Misc	OldWorldBlues.esm
+0155C8	Torn journal page	Misc	OldWorldBlues.esm
+015614	Main Computer Upgrade: K9000 Mod "Resla Roil"	Misc	OldWorldBlues.esm
+015615	Main Computer Upgrade: LAER Mod "Auxiliary Recharger Chip"	Misc	OldWorldBlues.esm
+015616	Main Computer Upgrade: LAER Mod "Prismatic Lens"	Misc	OldWorldBlues.esm
+015617	Main Computer Upgrade: K9000 Mod "Mentat Chow"	Misc	OldWorldBlues.esm
+015AE7	Dr. Klein's glasses	Apparel	OldWorldBlues.esm
+015AE8	Dr. Mobius' glasses	Apparel	OldWorldBlues.esm
+015DD3	Elijah's advanced LAER	Weapons	OldWorldBlues.esm
+01634B	Sink Project: Central Intelligence Unit	Misc	OldWorldBlues.esm
+01634D	VR simulation note	Misc	OldWorldBlues.esm
+0169E5	Recipes - Barter skill book	Misc	OldWorldBlues.esm
+0169E6	Recipes - Energy Weapons skill book	Misc	OldWorldBlues.esm
+0169E7	Recipes - Explosives skill book	Misc	OldWorldBlues.esm
+0169E8	Recipes - Guns skill book	Misc	OldWorldBlues.esm
+0169E9	Recipes - Lockpick skill book	Misc	OldWorldBlues.esm
+0169EA	Recipes - Medicine skill book	Misc	OldWorldBlues.esm
+0169EC	Recipes - Repair skill book	Misc	OldWorldBlues.esm
+0169ED	Recipes - Science skill book	Misc	OldWorldBlues.esm
+0169EE	Recipes - Sneak skill book	Misc	OldWorldBlues.esm
+0169EF	Recipes - Speech skill book	Misc	OldWorldBlues.esm
+0169F0	Recipes - Survival skill book	Misc	OldWorldBlues.esm
+0169F1	Recipes - Unarmed skill book	Misc	OldWorldBlues.esm
+0169F4	Recipes - Melee Weapons skill book	Misc	OldWorldBlues.esm
+016A4B	Proton axe	Weapons	OldWorldBlues.esm
+004687	Snow globe - Lonesome Road	Misc	LonesomeRoad.esm
+0046C3	Red Victory grenade rifle	Weapons	LonesomeRoad.esm
+0046C4	Great Bear grenade rifle	Weapons	LonesomeRoad.esm
+0046C7	Bowie knife	Weapons	LonesomeRoad.esm
+004C35	Flash bang	Weapons	LonesomeRoad.esm
+004C3C	Red Glare	Weapons	LonesomeRoad.esm
+004C4E	Flare gun	Weapons	LonesomeRoad.esm
+00766B	Arc welder	Weapons	LonesomeRoad.esm
+007670	Laser detonator	Weapons	LonesomeRoad.esm
+0076DD	Breathing mask	Apparel	LonesomeRoad.esm
+0076DE	Ulysses' duster	Apparel	LonesomeRoad.esm
+0076E0	Old Glory	Weapons	LonesomeRoad.esm
+0076E3	Satchel charge	Weapons	LonesomeRoad.esm
+007E48	Pvt. Foster's personal journal	Misc	LonesomeRoad.esm
+008855	Riot gear	Apparel	LonesomeRoad.esm
+008856	Riot gear helmet	Apparel	LonesomeRoad.esm
+008857	Advanced riot gear	Apparel	LonesomeRoad.esm
+008858	Shoulder mounted machine gun	Weapons	LonesomeRoad.esm
+008859	Advanced riot gear helmet	Apparel	LonesomeRoad.esm
+00885A	Elite riot gear helmet	Apparel	LonesomeRoad.esm
+00885B	Elite riot gear	Apparel	LonesomeRoad.esm
+008B03	Marked trooper armor	Apparel	LonesomeRoad.esm
+008B04	Marked scout armor	Apparel	LonesomeRoad.esm
+008B05	Blade of the West	Weapons	LonesomeRoad.esm
+008CB9	Industrial hand	Weapons	LonesomeRoad.esm
+008EFF	US Army General outfit	Apparel	LonesomeRoad.esm
+008F00	US Army combat armor	Apparel	LonesomeRoad.esm
+00910D	Mission report	Misc	LonesomeRoad.esm
+00917B	Fiery purgative	Aid	LonesomeRoad.esm
+00917C	Auto-inject stimpak	Aid	LonesomeRoad.esm
+00917D	Auto-inject super stimpak	Aid	LonesomeRoad.esm
+00917E	MRE	Aid	LonesomeRoad.esm
+00917F	Snakebite tourniquet	Aid	LonesomeRoad.esm
+009180	Rushing water	Aid	LonesomeRoad.esm
+009253	Courier duster (Blackjack)	Apparel	LonesomeRoad.esm
+009254	Courier duster (Fighting Chance)	Apparel	LonesomeRoad.esm
+009255	Courier duster (The Great Bear)	Apparel	LonesomeRoad.esm
+009257	Courier duster (Old World Justice)	Apparel	LonesomeRoad.esm
+009258	Red Glare far sighting	Weapon mods	LonesomeRoad.esm
+009259	Red Glare alpha strike	Weapon mods	LonesomeRoad.esm
+00925A	SMMG recoil compensator	Weapon mods	LonesomeRoad.esm
+00925B	SMMG mechanical upgrade	Weapon mods	LonesomeRoad.esm
+00925C	SMMG extended magazine	Weapon mods	LonesomeRoad.esm
+00925D	Red Glare auto launcher	Weapon mods	LonesomeRoad.esm
+00925E	H&H Tools nail gun	Weapons	LonesomeRoad.esm
+00925F	Rocket (Incendiary)	Ammo	LonesomeRoad.esm
+009261	Nails	Ammo	LonesomeRoad.esm
+009262	Rocket	Ammo	LonesomeRoad.esm
+009263	Rocket (High explosive)	Ammo	LonesomeRoad.esm
+0092E8	Marked tribal armor	Apparel	LonesomeRoad.esm
+0092E9	Marked patrol armor	Apparel	LonesomeRoad.esm
+0092EA	Marked beast tribal helmet	Apparel	LonesomeRoad.esm
+0092EF	Hopeville Silo - 2nd level security code	Misc	LonesomeRoad.esm
+0092F0	Hopeville Silo - 1st level security code	Misc	LonesomeRoad.esm
+00930F	Tunneler hide	Misc	LonesomeRoad.esm
+00A19C	For whoever finds this....	Misc	LonesomeRoad.esm
+00A2CF	Sunflower Summers' diary	Misc	LonesomeRoad.esm
+00A606	Blood-Nap	Weapons	LonesomeRoad.esm
+00A905	Warehouse stash key	Keys	LonesomeRoad.esm
+00BBE9	Eyebot upgrade circuit board	Misc	LonesomeRoad.esm
+00BD38	NCR Ranger action reports	Misc	LonesomeRoad.esm
+00BD39	NCR Ranger action reports - addendum	Misc	LonesomeRoad.esm
+00BD3A	NCR Radio distress beacon	Misc	LonesomeRoad.esm
+00C02F	Base service gate key	Keys	LonesomeRoad.esm
+00C620	Hopeville Base - Armory access codes	Misc	LonesomeRoad.esm
+00C716	Armor of the 87th Tribe	Apparel	LonesomeRoad.esm
+00C717	Scorched Sierra power armor	Apparel	LonesomeRoad.esm
+00C7DF	Blank magazine	Misc	LonesomeRoad.esm
+00C9C0	Marked beast helmet	Apparel	LonesomeRoad.esm
+00C9C1	Marked beast eyes helmet	Apparel	LonesomeRoad.esm
+00C9C2	Marked beast face helmet	Apparel	LonesomeRoad.esm
+00CA7D	Rawr's talon	Misc	LonesomeRoad.esm
+00CA88	Fist of the North Rawr	Weapons	LonesomeRoad.esm
+00CA89	Fist of the North Rawr	Weapons	LonesomeRoad.esm
+00CAA0	"Missing" shipment	Misc	LonesomeRoad.esm
+00CBBF	Rocket canister	Misc	LonesomeRoad.esm
+00CD6F	Ulysses log Y-17.15	Misc	LonesomeRoad.esm
+00CD70	Ulysses log Y-17.16	Misc	LonesomeRoad.esm
+00CD71	Ulysses log Y-17.17	Misc	LonesomeRoad.esm
+00CD72	Ulysses log Y-17.21	Misc	LonesomeRoad.esm
+00CD73	Ulysses log Y-17.22	Misc	LonesomeRoad.esm
+00CD90	Ulysses' final message	Misc	LonesomeRoad.esm
+00CD93	Ulysses log Y-17.23	Misc	LonesomeRoad.esm
+00CEEC	Ulysses' mask	Apparel	LonesomeRoad.esm
+00CF39	Bitter drink recipe	Misc	LonesomeRoad.esm
+00D4E1	Roughin' it! bedroll kit	Misc	LonesomeRoad.esm
+00D5CF	Nails (Flechette)	Ammo	LonesomeRoad.esm
+00D6C3	Seymour	Misc	LonesomeRoad.esm
+00D96F	Bravo Team mission orders	Misc	LonesomeRoad.esm
+0284F9	Nuka-Cola Quantum	Aid	LonesomeRoad.esm
+0DF4FA	Flash bang information	Misc	LonesomeRoad.esm
+000802	MF Hyperbreeder Alpha	Weapons	GunRunnersArsenal.esm
+000803	Sprtel-Wood 9700	Weapons	GunRunnersArsenal.esm
+000804	Esther	Weapons	GunRunnersArsenal.esm
+000805	Li'l Devil	Weapons	GunRunnersArsenal.esm
+000806	Bozar	Weapons	GunRunnersArsenal.esm
+000807	Nuka-Breaker	Weapons	GunRunnersArsenal.esm
+000808	Embrace of the Mantis King!	Weapons	GunRunnersArsenal.esm
+000809	Two-Step Goodbye	Weapons	GunRunnersArsenal.esm
+00080A	The Smitty Special	Weapons	GunRunnersArsenal.esm
+00080B	Cleansing Flame	Weapons	GunRunnersArsenal.esm
+00080C	Paciencia	Weapons	GunRunnersArsenal.esm
+00080D	Sleepytyme	Weapons	GunRunnersArsenal.esm
+00080E	Medicine Stick	Weapons	GunRunnersArsenal.esm
+00080F	Gehenna	Weapons	GunRunnersArsenal.esm
+000810	Greased Lightning	Weapons	GunRunnersArsenal.esm
+000811	Time bomb, high yield	Weapons	GunRunnersArsenal.esm
+000812	Battle rifle	Weapons	GunRunnersArsenal.esm
+000813	5.56mm pistol	Weapons	GunRunnersArsenal.esm
+000814	Tin grenade	Weapons	GunRunnersArsenal.esm
+000815	Fat mine	Weapons	GunRunnersArsenal.esm
+000817	Katana	Weapons	GunRunnersArsenal.esm
+000818	Nuka-grenade	Weapons	GunRunnersArsenal.esm
+00081B	25mm grenade APW	Weapons	GunRunnersArsenal.esm
+000822	12.7mm SMG laser sight	Weapon mods	GunRunnersArsenal.esm
+000823	12.7mm SMG stacked magazine	Weapon mods	GunRunnersArsenal.esm
+000824	12.7mm SMG suppressor	Weapon mods	GunRunnersArsenal.esm
+000825	25mm G. APW exp. drum	Weapon mods	GunRunnersArsenal.esm
+000826	25mm G. APW long barrel	Weapon mods	GunRunnersArsenal.esm
+000827	25mm G. APW upgraded int.	Weapon mods	GunRunnersArsenal.esm
+000828	Anti-mat. rifle CF parts	Weapon mods	GunRunnersArsenal.esm
+000829	Anti-mat. rifle custom bolt	Weapon mods	GunRunnersArsenal.esm
+00082A	Anti-mat. rifle suppressor	Weapon mods	GunRunnersArsenal.esm
+00082B	Assault carb. ext. mags	Weapon mods	GunRunnersArsenal.esm
+00082C	Assault carb. forged receiver	Weapon mods	GunRunnersArsenal.esm
+00082D	Assault carb. light bolt	Weapon mods	GunRunnersArsenal.esm
+00082E	Baseball bat cork core	Weapon mods	GunRunnersArsenal.esm
+00082F	Baseball bat maple body	Weapon mods	GunRunnersArsenal.esm
+000830	Baseball bat nails	Weapon mods	GunRunnersArsenal.esm
+000831	Chainsaw alloy frame	Weapon mods	GunRunnersArsenal.esm
+000832	Chainsaw carbide teeth	Weapon mods	GunRunnersArsenal.esm
+000833	Chainsaw HD chain	Weapon mods	GunRunnersArsenal.esm
+000834	Hunting rev. match barrel	Weapon mods	GunRunnersArsenal.esm
+000836	Hunting rev. 6-shot cylinder	Weapon mods	GunRunnersArsenal.esm
+000837	Katana authentic blade	Weapon mods	GunRunnersArsenal.esm
+000838	Katana balanced grip	Weapon mods	GunRunnersArsenal.esm
+000839	Katana protective sheath	Weapon mods	GunRunnersArsenal.esm
+00083A	Laser pistol combat sights	Weapon mods	GunRunnersArsenal.esm
+00083B	Laser pistol focus optics	Weapon mods	GunRunnersArsenal.esm
+00083C	Laser pistol recycler	Weapon mods	GunRunnersArsenal.esm
+00083D	Plasma Def. hi-cap terminal	Weapon mods	GunRunnersArsenal.esm
+00083E	Plasma Def. scope	Weapon mods	GunRunnersArsenal.esm
+00083F	Plasma Def. sheath stabilizer	Weapon mods	GunRunnersArsenal.esm
+000840	Plas. pistol hi-energy ionizer	Weapon mods	GunRunnersArsenal.esm
+000841	Plas. pistol mag. accelerator	Weapon mods	GunRunnersArsenal.esm
+000842	Plas. pistol recycler	Weapon mods	GunRunnersArsenal.esm
+000843	Power fist chromed tubes	Weapon mods	GunRunnersArsenal.esm
+000844	Power fist hi-cap valves	Weapon mods	GunRunnersArsenal.esm
+000845	Power fist ported chambers	Weapon mods	GunRunnersArsenal.esm
+000846	Ripper carbide teeth	Weapon mods	GunRunnersArsenal.esm
+000847	Ripper HD chain	Weapon mods	GunRunnersArsenal.esm
+000849	Tri-beam LR focus optics	Weapon mods	GunRunnersArsenal.esm
+00084A	Tri-beam LR HD caps	Weapon mods	GunRunnersArsenal.esm
+00084B	Tri-beam LR hi-cap terminal	Weapon mods	GunRunnersArsenal.esm
+00084C	Baseball bat	Weapons	GunRunnersArsenal.esm
+00084D	Laser pistol	Weapons	GunRunnersArsenal.esm
+00084E	12.7mm SMG	Weapons	GunRunnersArsenal.esm
+00084F	Anti-materiel rifle	Weapons	GunRunnersArsenal.esm
+000850	Assault carbine	Weapons	GunRunnersArsenal.esm
+000851	Chainsaw	Weapons	GunRunnersArsenal.esm
+000852	Hunting revolver	Weapons	GunRunnersArsenal.esm
+000853	Plasma Defender	Weapons	GunRunnersArsenal.esm
+000854	Tri-beam laser rifle	Weapons	GunRunnersArsenal.esm
+000855	Plasma pistol	Weapons	GunRunnersArsenal.esm
+000856	Power fist	Weapons	GunRunnersArsenal.esm
+000857	Ripper	Weapons	GunRunnersArsenal.esm
+00085B	.50 MG (Explosive)	Ammo	GunRunnersArsenal.esm
+00085C	20 gauge shotgun shell (Pulse slug)	Ammo	GunRunnersArsenal.esm
+00085D	12 gauge shotgun shell (Pulse slug)	Ammo	GunRunnersArsenal.esm
+00085E	12 gauge shotgun shell (Flechette)	Ammo	GunRunnersArsenal.esm
+00085F	12 gauge shotgun shell (Dragon's Breath)	Ammo	GunRunnersArsenal.esm
+000860	20 gauge shotgun shell (3/0 buck)	Ammo	GunRunnersArsenal.esm
+000861	12 gauge shotgun shell (4/0 buck)	Ammo	GunRunnersArsenal.esm
+000862	12 gauge shotgun shell (4/0 buck mag., Hand Loader)	Ammo	GunRunnersArsenal.esm
+000863	20 gauge shotgun shell (3/0 buck mag., Hand Loader)	Ammo	GunRunnersArsenal.esm
+000865	Missile (Hive)	Ammo	GunRunnersArsenal.esm
+000866	Mini nuke (Low yield)	Ammo	GunRunnersArsenal.esm
+000867	Mini nuke (Timed)	Ammo	GunRunnersArsenal.esm
+000868	Mini nuke (Big Kid)	Ammo	GunRunnersArsenal.esm
+000869	25mm grenade (Timed)	Ammo	GunRunnersArsenal.esm
+00086A	25mm grenade (Pulse)	Ammo	GunRunnersArsenal.esm
+00086B	25mm grenade (Plasma)	Ammo	GunRunnersArsenal.esm
+00086D	40mm grenade (Pulse)	Ammo	GunRunnersArsenal.esm
+00086E	40mm grenade (Plasma)	Ammo	GunRunnersArsenal.esm
+00086F	5.56mm round (Match, Hand Load)	Ammo	GunRunnersArsenal.esm
+000870	9mm round (JHP, Hand Load)	Ammo	GunRunnersArsenal.esm
+000871	5mm round (JSP, Hand Load)	Ammo	GunRunnersArsenal.esm
+000872	Energy cell (Optimized, Vigilant Recycler)	Ammo	GunRunnersArsenal.esm
+000873	Microfusion cell (Optimized, Vigilant Recycler)	Ammo	GunRunnersArsenal.esm
+000874	Electron charge pack (Optimized, Vigilant Recycler)	Ammo	GunRunnersArsenal.esm
+000875	Flamer fuel (Optimized, Vigilant Recycler)	Ammo	GunRunnersArsenal.esm
+0008C8	MFC grenade	Weapons	GunRunnersArsenal.esm
+0008C9	MFC cluster	Weapons	GunRunnersArsenal.esm
+000A09	Mini nuke (Tiny Tots)	Ammo	GunRunnersArsenal.esm
+000A2B	12.7mm round (JHP, Hand Load)	Ammo	GunRunnersArsenal.esm
+000AC3	Fat Man	Weapons	GunRunnersArsenal.esm
+00421C	Baseball bat	Weapons	GunRunnersArsenal.esm
+00432C	Fat Man	Weapons	GunRunnersArsenal.esm
+004335	Laser pistol	Weapons	GunRunnersArsenal.esm
+004343	Plasma pistol	Weapons	GunRunnersArsenal.esm
+004347	Power fist	Weapons	GunRunnersArsenal.esm
+004349	Ripper	Weapons	GunRunnersArsenal.esm
+08F214	Hunting revolver	Weapons	GunRunnersArsenal.esm
+08F21E	Assault carbine	Weapons	GunRunnersArsenal.esm
+090727	Plasma Defender	Weapons	GunRunnersArsenal.esm
+0E2BF4	Tri-beam laser rifle	Weapons	GunRunnersArsenal.esm
+10C1AD	Fat Man Little Boy kit	Weapon mods	GunRunnersArsenal.esm
+1429D1	12.7mm SMG	Weapons	GunRunnersArsenal.esm
+15FE44	Chainsaw	Weapons	GunRunnersArsenal.esm
+1735E0	Lightweight leather armor	Apparel	CaravanPack.esm
+1735E3	Sturdy caravan shotgun	Weapons	CaravanPack.esm
+10C858	10mm pistol extended mags	Weapon mods	ClassicPack.esm
+10C859	10mm pistol laser sight	Weapon mods	ClassicPack.esm
+129878	10mm pistol silencer	Weapon mods	ClassicPack.esm
+1735D1	Armored Vault 13 jumpsuit	Apparel	ClassicPack.esm
+1735D4	Weathered 10mm pistol	Weapons	ClassicPack.esm
+10C856	Grenade rifle long barrel	Weapon mods	MercenaryPack.esm
+1735E1	Lightweight metal armor	Apparel	MercenaryPack.esm
+1735E4	Mercenary's grenade rifle	Weapons	MercenaryPack.esm
+1735E2	Tribal raiding armor	Apparel	TribalPack.esm
+1735E5	Broad machete	Weapons	TribalPack.esm

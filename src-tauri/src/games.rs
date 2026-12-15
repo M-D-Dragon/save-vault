@@ -42,7 +42,9 @@ pub const EDITABLE_EXT: &[&str] = &[
     "fch", "mcworld", "hg", "zks", "civ5save", "civ6save", "civ7save", "dloop", "sv4", "sv6", "dci", "vms", "vmu",
     "mcd", "mcr", "psv", "psu", "cbs", "xps", "max", "dsv", "srm", "sro", "bup", "cms", "pcsave", "cres", "ccrs",
     "sr3s_pc", "sr4s_pc", "zwei", "jkr", "fsav", "player", "split", "dsav", "pcc", "me1", "xcomsave", "bic", "mca",
-    "mcc", "alf", "dr2s", "dsf", "deadspace2saved", "ff7", "lsf", "sii", "sro",
+    "mcc", "alf", "dr2s", "dsf", "deadspace2saved", "ff7", "lsf", "sii",
+    "d2s", "d2i", "d2x", "sss", "d2c", "a7s", "rcdat", "civbeyondswordsave", "sgd", "csav", "pcsav", "ff8",
+    "ps2", "mcs", "psx", "eep", "fla", "sa1", "sa2", "scop", "toml", "yaml", "yml", "plist", "cbor", "bson", "chr",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
 pub const NOT_SAVE_EXT: &[&str] = &[

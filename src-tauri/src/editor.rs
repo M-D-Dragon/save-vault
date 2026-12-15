@@ -54,6 +54,8 @@ pub struct SaveDocument {
     pub raw_text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_decrypt: Option<crate::crypto::AutoDecryptInfo>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -158,7 +160,8 @@ pub struct Loaded {
     pub inner: Vec<u8>,
 }
 
-pub fn load(path: &str) -> Result<Loaded> {
+/// Lit les octets bruts d'un fichier autorisé en gérant les erreurs Windows EFS / verrous.
+fn read_raw_checked(path: &str) -> Result<(PathBuf, Vec<u8>)> {
     let p = checked(path)?;
     #[cfg(windows)]
     {
@@ -176,6 +179,10 @@ pub fn load(path: &str) -> Result<Loaded> {
             }
         }
     }
+    let meta = fs::metadata(&p)?;
+    if meta.len() > MAX_BYTES {
+        return msg(format!("Fichier trop volumineux ({} Mo, max 128 Mo).", meta.len() / (1024 * 1024)));
+    }
     let raw = match fs::read(&p) {
         Ok(b) => b,
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && crate::wgs::is_wgs_path(&p) => {
@@ -192,32 +199,18 @@ pub fn load(path: &str) -> Result<Loaded> {
         }
         Err(e) => return Err(e.into()),
     };
+    Ok((p, raw))
+}
+
+pub fn load(path: &str) -> Result<Loaded> {
+    let (p, raw) = read_raw_checked(path)?;
     let (layers, inner) = codec::unwrap_with_opts(&raw, Some(&p), None, None)?;
     Ok(Loaded { path: p, layers, inner })
 }
 
 #[allow(dead_code)]
 pub fn load_with_opts(path: &str, password: Option<&str>, zip_entry: Option<&str>) -> Result<Loaded> {
-    let p = checked(path)?;
-    let meta = fs::metadata(&p)?;
-    if meta.len() > MAX_BYTES {
-        return msg(format!("Fichier trop volumineux ({} Mo, max 128 Mo).", meta.len() / (1024 * 1024)));
-    }
-    let raw = match fs::read(&p) {
-        Ok(b) => b,
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && crate::wgs::is_wgs_path(&p) => {
-            return msg(
-                "Ce fichier Xbox PC / Microsoft Store est protégé ou verrouillé par Windows (EFS / GamingServices). Fermez le jeu ou vérifiez vos droits d'accès.",
-            );
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-            return crate::error::coded(
-                "PERMISSION_DENIED",
-                "Accès refusé au fichier de sauvegarde (fermez le jeu ou vérifiez EFS/antivirus).",
-            );
-        }
-        Err(e) => return Err(e.into()),
-    };
+    let (p, raw) = read_raw_checked(path)?;
     let (layers, inner) = codec::unwrap_with_opts(&raw, Some(&p), password, zip_entry)?;
     Ok(Loaded { path: p, layers, inner })
 }
@@ -1014,14 +1007,187 @@ pub(crate) fn document(layers: &[Layer], inner: &[u8]) -> SaveDocument {
         size_bytes: inner.len(),
         raw_text: codec::text_of(inner).map(|t| t.to_string()),
         auto_decrypt: None,
+        note: None,
+    }
+}
+
+fn flatten_tree_doc_walk(
+    v: &Value,
+    ptr: &str,
+    editable: &HashMap<String, usize>,
+    path: &mut Vec<String>,
+    out: &mut Vec<Field>,
+    truncated: &mut bool,
+) {
+    if *truncated {
+        return;
+    }
+    match v {
+        Value::Object(m) => {
+            for (k, child) in m {
+                path.push(k.clone());
+                let cptr = format!("{ptr}/{}", use_engine::json_view::pointer_escape(k));
+                flatten_tree_doc_walk(child, &cptr, editable, path, out, truncated);
+                path.pop();
+                if *truncated {
+                    return;
+                }
+            }
+        }
+        Value::Array(arr) => {
+            for (i, child) in arr.iter().enumerate() {
+                path.push(i.to_string());
+                let cptr = format!("{ptr}/{i}");
+                flatten_tree_doc_walk(child, &cptr, editable, path, out, truncated);
+                path.pop();
+                if *truncated {
+                    return;
+                }
+            }
+        }
+        leaf => {
+            if !editable.is_empty() && !editable.contains_key(ptr) {
+                return;
+            }
+            if out.len() >= MAX_FIELDS {
+                *truncated = true;
+                return;
+            }
+            let kind = match leaf {
+                Value::Number(_) => "number",
+                Value::String(_) => "string",
+                Value::Bool(_) => "boolean",
+                _ => "null",
+            };
+            out.push(Field {
+                path: path.clone(),
+                kind: kind.into(),
+                value: leaf.clone(),
+            });
+        }
+    }
+}
+
+fn flatten_tree_doc(doc: &use_engine::tree::TreeDoc) -> (Vec<Field>, bool) {
+    let mut out = Vec::new();
+    let mut truncated = false;
+    flatten_tree_doc_walk(&doc.view, "", &doc.editable, &mut Vec::new(), &mut out, &mut truncated);
+    (out, truncated)
+}
+
+fn path_to_pointer(path: &[String]) -> String {
+    if path.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "/{}",
+            path.iter()
+                .map(|s| use_engine::json_view::pointer_escape(s))
+                .collect::<Vec<_>>()
+                .join("/")
+        )
+    }
+}
+
+/// Indique si le résultat `use_engine` doit remplacer l'analyseur générique SaveVault.
+fn prefer_use_engine(dec: &use_engine::formats::Decoded, native: &Parsed) -> bool {
+    match &dec.content {
+        use_engine::formats::Content::Tree(doc) => {
+            let kind = doc.kind_name.as_str();
+            if kind == "INI / config" {
+                return false;
+            }
+            if kind == "SQLite database" && matches!(native, Parsed::Sqlite) {
+                return false;
+            }
+            if kind == "XML" && matches!(native, Parsed::Xml(_)) {
+                return doc.view.pointer("/Unlocks").is_some() || !doc.advanced.is_empty();
+            }
+            if matches!(native, Parsed::MultiNrbf(_)) && kind == ".NET BinaryFormatter stream" {
+                return false;
+            }
+            if matches!(native, Parsed::Gvas(..))
+                && (kind.starts_with("Unreal Engine save")
+                    || kind.starts_with("Unreal save")
+                    || kind.starts_with("Palworld"))
+            {
+                return false;
+            }
+            if matches!(native, Parsed::Json(_)) && dec.layers.is_empty() {
+                return false;
+            }
+            if matches!(native, Parsed::Reg(_)) {
+                return false;
+            }
+            true
+        }
+        use_engine::formats::Content::Json { .. } => {
+            !dec.layers.is_empty() && matches!(native, Parsed::Binary)
+        }
+        use_engine::formats::Content::Text(_) | use_engine::formats::Content::Binary(_) => false,
+    }
+}
+
+fn try_open_use_engine(path: Option<&Path>, raw: &[u8]) -> use_engine::formats::Decoded {
+    use_engine::set_language("fr");
+    use_engine::open_bytes(path, raw, None, None)
+}
+
+fn use_engine_to_save_doc(
+    dec: &use_engine::formats::Decoded,
+    raw_len: usize,
+) -> Option<SaveDocument> {
+    let layers: Vec<String> = dec.layers.iter().map(|l| l.name()).collect();
+    match &dec.content {
+        use_engine::formats::Content::Tree(doc) => {
+            let (fields, truncated) = flatten_tree_doc(doc);
+            let note = dec.hint.clone().or_else(|| doc.note.clone());
+            Some(SaveDocument {
+                format: format!("game:{}", doc.kind_name),
+                layers,
+                fields,
+                truncated,
+                partial: false,
+                size_bytes: raw_len,
+                raw_text: None,
+                auto_decrypt: None,
+                note,
+            })
+        }
+        use_engine::formats::Content::Json { value, .. } => {
+            let mut fields = Vec::new();
+            let mut truncated = false;
+            flatten(value, &mut Vec::new(), &mut fields, &mut truncated);
+            let raw_text = serde_json::to_string_pretty(value).ok();
+            Some(SaveDocument {
+                format: "json".into(),
+                layers,
+                fields,
+                truncated,
+                partial: false,
+                size_bytes: raw_len,
+                raw_text,
+                auto_decrypt: None,
+                note: dec.hint.clone(),
+            })
+        }
+        _ => None,
     }
 }
 
 pub fn read_save_file(path: &str) -> Result<SaveDocument> {
-    let l = load(path)?;
-    let doc = document(&l.layers, &l.inner);
+    let (p, raw) = read_raw_checked(path)?;
+    let native_loaded = codec::unwrap_with_opts(&raw, Some(&p), None, None)?;
+    let native_parsed = parse(&native_loaded.1);
+    let dec = try_open_use_engine(Some(&p), &raw);
+    if prefer_use_engine(&dec, &native_parsed) {
+        if let Some(doc) = use_engine_to_save_doc(&dec, raw.len()) {
+            return Ok(doc);
+        }
+    }
+    let doc = document(&native_loaded.0, &native_loaded.1);
     if doc.format == "binary" {
-        if let Some((mut auto_doc, info)) = crate::crypto::try_auto_decrypt_document(&l.path) {
+        if let Some((mut auto_doc, info)) = crate::crypto::try_auto_decrypt_document(&p) {
             auto_doc.auto_decrypt = Some(info);
             return Ok(auto_doc);
         }
@@ -1337,13 +1503,46 @@ pub fn write_save_file(path: &str, changes: &[FieldChange], dest: Option<&str>) 
     if changes.is_empty() {
         return Ok(());
     }
-    let l = load(path)?;
-    let mut new_inner = apply_changes(&l.inner, changes)?;
-    let _ = crate::decoders::fix_binary_checksums(&l.inner, &mut new_inner);
-    let out = codec::wrap(&l.layers, new_inner)?;
-    commit(&l.path, dest, &out)?;
+    let (p, raw) = read_raw_checked(path)?;
+    let (native_layers, native_inner) = codec::unwrap_with_opts(&raw, Some(&p), None, None)?;
+    let native_parsed = parse(&native_inner);
+    let mut dec = try_open_use_engine(Some(&p), &raw);
+    if prefer_use_engine(&dec, &native_parsed) {
+        match &mut dec.content {
+            use_engine::formats::Content::Tree(doc) => {
+                for ch in changes {
+                    let ptr = path_to_pointer(&ch.path);
+                    doc.set(&ptr, ch.value.clone()).map_err(AppError::Msg)?;
+                }
+            }
+            use_engine::formats::Content::Json { value, .. } => {
+                apply_json(value, changes)?;
+            }
+            _ => return msg("Ce format ne supporte pas la modification par champs."),
+        }
+        let out = use_engine::formats::encode(&dec.layers, &dec.content).map_err(AppError::Msg)?;
+        commit(&p, dest, &out)?;
+        if dest.is_none() {
+            let mut wrote = std::collections::HashSet::new();
+            for (comp_path, comp_bytes) in use_engine::formats::companion_files(&p, &out) {
+                if wrote.insert(comp_path.clone()) {
+                    let _ = commit(&comp_path, None, &comp_bytes);
+                }
+            }
+            for (comp_path, comp_bytes) in crate::decoders::companion_files(&p, &out) {
+                if wrote.insert(comp_path.clone()) {
+                    let _ = commit(&comp_path, None, &comp_bytes);
+                }
+            }
+        }
+        return Ok(());
+    }
+    let mut new_inner = apply_changes(&native_inner, changes)?;
+    let _ = crate::decoders::fix_binary_checksums(&native_inner, &mut new_inner);
+    let out = codec::wrap(&native_layers, new_inner)?;
+    commit(&p, dest, &out)?;
     if dest.is_none() {
-        for (comp_path, comp_bytes) in crate::decoders::companion_files(&l.path, &out) {
+        for (comp_path, comp_bytes) in crate::decoders::companion_files(&p, &out) {
             let _ = commit(&comp_path, None, &comp_bytes);
         }
     }
@@ -1504,10 +1703,25 @@ pub fn compare_with_backup(
         .to_string_lossy()
         .replace('\\', "/");
     let old_raw = backup::read_entry(root, game_id, backup_id, &rel)?;
-    let (_, old_inner) = codec::unwrap_with_opts(&old_raw, Some(Path::new(file_path)), None, None)?;
-    let cur = load(file_path)?;
-    let (old_fields, _) = fields_of(&parse(&old_inner));
-    let (new_fields, _) = fields_of(&parse(&cur.inner));
+    let (p, cur_raw) = read_raw_checked(file_path)?;
+    let old_dec = try_open_use_engine(Some(&p), &old_raw);
+    let cur_dec = try_open_use_engine(Some(&p), &cur_raw);
+    let cur_native_loaded = codec::unwrap_with_opts(&cur_raw, Some(&p), None, None)?;
+    let cur_native_parsed = parse(&cur_native_loaded.1);
+    let (old_fields, new_fields) = if prefer_use_engine(&cur_dec, &cur_native_parsed) {
+        let nf = use_engine_to_save_doc(&cur_dec, cur_raw.len())
+            .map(|d| d.fields)
+            .unwrap_or_default();
+        let of = use_engine_to_save_doc(&old_dec, old_raw.len())
+            .map(|d| d.fields)
+            .unwrap_or_default();
+        (of, nf)
+    } else {
+        let (_, old_inner) = codec::unwrap_with_opts(&old_raw, Some(&p), None, None)?;
+        let (of, _) = fields_of(&parse(&old_inner));
+        let (nf, _) = fields_of(&cur_native_parsed);
+        (of, nf)
+    };
     if old_fields.is_empty() && new_fields.is_empty() {
         return msg("La comparaison n'est disponible que pour les fichiers dont les champs sont lisibles (pas les binaires bruts).");
     }
@@ -2112,5 +2326,58 @@ mod tests {
             assert_eq!(doc.format, expected_fmt, "{rel}");
             assert!(!doc.fields.is_empty(), "{rel}");
         }
+    }
+
+    #[test]
+    fn use_engine_attack_on_titan_2_expose_vrais_champs_et_sauvegarde() {
+        let Some(sb) = Sandbox::new("aot2_engine") else { return };
+        // Sauvegarde synthétique fidèle d'Attack on Titan 2 (`Attack on Titan2_AOT2_PK_WIN0000.dat`), chiffrée par LCG + sum16.
+        const P: usize = 4;
+        const SIZE2: usize = 0x0038_461C;
+        let mut plain = vec![0u8; SIZE2];
+        plain[P..P + 17].copy_from_slice(b"004 06 29 040 003");
+        for (i, n) in [4u32, 6, 29, 40, 3].iter().enumerate() {
+            plain[P + 0x604 + 4 * i..P + 0x608 + 4 * i].copy_from_slice(&n.to_le_bytes());
+        }
+        plain[P + 0x114D74..P + 0x114D78].copy_from_slice(&12_500u32.to_le_bytes()); // Regiment funds
+        plain[P + 0x247A4C..P + 0x247A50].copy_from_slice(&42u32.to_le_bytes()); // Wings of Freedom
+        let ck: u16 = plain[P..][..plain.len() - P - 1]
+            .chunks_exact(2)
+            .fold(0u16, |a, c| a.wrapping_add(u16::from_le_bytes([c[0], c[1]])));
+        let seed: u16 = 0x1234;
+        plain[0..2].copy_from_slice(&ck.to_le_bytes());
+        plain[2..4].copy_from_slice(&seed.to_le_bytes());
+        let mut enc = plain.clone();
+        let mut st = u32::from(seed);
+        let end = enc[P..].len() - enc[P..].len() % 4;
+        for c in enc[P..P + end].chunks_exact_mut(4) {
+            st = st.wrapping_mul(0x5B1A_7851).wrapping_add(0xCE4E);
+            let w = u32::from_le_bytes([c[0], c[1], c[2], c[3]]) ^ st;
+            c.copy_from_slice(&w.to_le_bytes());
+        }
+        let path = sb.file("Attack on Titan2_AOT2_PK_WIN0000.dat", &enc);
+        let doc = read_save_file(&path).unwrap();
+        assert_eq!(doc.format, "game:Attack on Titan 2 save");
+        assert!(doc.fields.iter().any(|f| f.path == ["Resources", "Regiment funds"] && f.value == json!(12_500)));
+        assert!(doc.fields.iter().any(|f| f.path == ["Resources", "Wings of Freedom"] && f.value == json!(42)));
+
+        write_save_file(
+            &path,
+            &[
+                change(&["Resources", "Regiment funds"], json!(999_999)),
+                change(&["Resources", "Wings of Freedom"], json!(500)),
+            ],
+            None,
+        )
+        .unwrap();
+        let doc2 = read_save_file(&path).unwrap();
+        assert_eq!(
+            doc2.fields.iter().find(|f| f.path == ["Resources", "Regiment funds"]).unwrap().value,
+            json!(999_999)
+        );
+        assert_eq!(
+            doc2.fields.iter().find(|f| f.path == ["Resources", "Wings of Freedom"]).unwrap().value,
+            json!(500)
+        );
     }
 }

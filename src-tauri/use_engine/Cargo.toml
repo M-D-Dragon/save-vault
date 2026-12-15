@@ -1,0 +1,50 @@
+[package]
+name = "use_engine"
+version = "0.9.12"
+edition = "2021"
+description = "Moteur d'analyse, déchiffrement et édition multi-jeux issu de universal-save-editor"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+flate2 = "1"
+num-bigint = "0.4"
+num-integer = "0.1"
+base64 = "0.22"
+lz-str = "0.2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+rusty-leveldb = { version = "4", default-features = false }
+p256 = "0.13"
+sha1 = "0.10"
+toml_edit = { version = "0.22", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_yaml = "0.9"
+plist = "1"
+rmpv = "1"
+bson = "2"
+sys-locale = "0.3"
+zstd = "0.13"
+lz4_flex = "0.11"
+lzma-rs = "0.3"
+lzma-rust2 = { version = "0.25", default-features = false, features = ["std"] }
+bzip2 = "0.6"
+aes = "0.8"
+blowfish = "0.9"
+camellia = "0.1"
+des = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+cfb-mode = "0.8"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+hmac = "0.12"
+md-5 = "0.10"
+sha2 = "0.10"
+sha3 = "0.10"
+flash-lso = "0.7"
+lzokay-native = "0.1"
+ciborium = "0.2"
+snap = "1"
+encoding_rs = "0.8"
+d2s = { version = "0.1", default-features = false, features = ["embedded-data"] }
+oozextract = "0.5"
+dirs = "5"
+rusqlite = { version = "0.32", features = ["bundled"] }
+libloading = "0.8"

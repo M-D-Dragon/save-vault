@@ -1,0 +1,716 @@
+00000A	Lockpick	tool	
+00000F	Gold	currency	
+0134AA	Thistle Branch	ingredient	
+01397D	Iron Arrow	ammo	
+01397F	Steel Arrow	ammo	
+0139BB	Orcish Arrow	ammo	
+0139BC	Dwarven Arrow	ammo	
+0139BD	Elven Arrow	ammo	
+0139BE	Glass Arrow	ammo	
+0139BF	Ebony Arrow	ammo	
+0139C0	Daedric Arrow	ammo	
+01895F	Firebrand Wine	food	
+01B3BD	Snowberries	ingredient	
+01BCBC	Jarrin Root	ingredient	
+01C494	Eldergleam Sap	quest	
+01CB81	Eldergleam Sapling	quest	
+01D4EC	Torch	misc	
+023D6F	Pine Thrush Egg	ingredient	
+023D77	Chicken's Egg	ingredient	
+0240D3	Hilt of Mehrunes' Razor	quest	
+0240D4	Pommel Stone of Mehrunes' Razor	quest	
+0240D5	Shards of Mehrunes' Razor	quest	
+0240D6	Scabbard of Mehrunes' Razor	quest	
+02996F	Glenmoril Witch Head	quest	
+02AC62	Sinding's Skin	quest	
+02C35A	Black-Briar Mead	food	
+02D513	Elder Scroll	quest	
+02E4E2	Petty Soul Gem	material	
+02E4E3	Petty Soul Gem (Filled)	material	
+02E4E4	Lesser Soul Gem	material	
+02E4E5	Lesser Soul Gem (Filled)	material	
+02E4E6	Common Soul Gem	material	
+02E4F3	Common Soul Gem (Filled)	material	
+02E4F4	Greater Soul Gem	material	
+02E4FB	Greater Soul Gem (Filled)	material	
+02E4FC	Grand Soul Gem	material	
+02E4FF	Grand Soul Gem (Filled)	material	
+02E500	Black Soul Gem	material	
+02E504	Black Soul Gem (Filled)	material	
+02F44C	Nightshade	ingredient	
+03133B	Alto Wine	food	
+03133C	Wine	food	
+033760	Charcoal	material	
+034182	Ancient Nord Arrow	ammo	
+034C5D	Nord Mead	food	
+034C5E	Ale	food	
+034CDD	Bone Meal	ingredient	
+034CDF	Salt Pile	ingredient	
+034D22	Garlic	ingredient	
+034D31	Elves Ear	ingredient	
+034D32	Frost Mirriam	ingredient	
+03532C	Attunement Sphere	quest	
+036343	Torch	misc	
+036D53	Colovian Brandy	food	
+038341	Falmer Arrow	ammo	
+039647	Golden Claw	quest	
+03988E	Draught of Alteration	potion	
+039899	Philter of Alteration	potion	
+03989A	Elixir of Alteration	potion	
+03989B	Draught of the Defender	potion	
+0398AB	Philter of the Defender	potion	
+0398AC	Elixir of the Defender	potion	
+0398AD	Conjurer's Draught	potion	
+0398EC	Conjurer's Philter	potion	
+0398ED	Conjurer's Elixir	potion	
+0398EE	Draught of Destruction	potion	
+0398F1	Philter of Destruction	potion	
+0398F3	Elixir of Destruction	potion	
+0398F4	Draught of the Knight	potion	
+0398F5	Philter of the Knight	potion	
+0398F6	Elixir of the Knight	potion	
+0398FD	Skirmisher's Draught	potion	
+039903	Skirmisher's Philter	potion	
+039904	Skirmisher's Elixir	potion	
+039930	Potion of Lockpicking	potion	
+039945	Draught of Lockpicking	potion	
+039946	Philter of Lockpicking	potion	
+039948	Elixir of Lockpicking	potion	
+039949	Draught of True Shot	potion	
+03994B	Philter of True Shot	potion	
+03994E	Elixir of True Shot	potion	
+03994F	Draught of Illusion	potion	
+039950	Philter of Illusion	potion	
+039951	Elixir of Illusion	potion	
+039954	Draught of the Warrior	potion	
+039955	Philter of the Warrior	potion	
+039956	Elixir of the Warrior	potion	
+039957	Draught of Pickpocketing	potion	
+039958	Elixir of Pickpocketing	potion	
+039959	Philter of Pickpocketing	potion	
+03995A	Draught of the Healer	potion	
+03995B	Philter of the Healer	potion	
+03995C	Elixir of the Healer	potion	
+03995D	Blacksmith's Draught	potion	
+039962	Blacksmith's Philter	potion	
+039967	Blacksmith's Elixir	potion	
+039968	Draught of Light Feet	potion	
+039969	Philter of Light Feet	potion	
+03996F	Elixir of Light Feet	potion	
+039970	Draught of Haggling	potion	
+039971	Philter of Haggling	potion	
+039973	Elixir of Haggling	potion	
+039974	Draught of the Berserker	potion	
+039980	Philter of the Berserker	potion	
+039AA6	Elixir of the Berserker	potion	
+039B0C	Solution of Vigor	potion	
+039B4A	Potion of Resist Fire	potion	
+039B4B	Philter of Resist Fire	potion	
+039B8A	Potion of Resist Cold	potion	
+039BDF	Philter of Resist Cold	potion	
+039BE1	Potion of Resist Shock	potion	
+039BE3	Philter of Resist Shock	potion	
+039BE4	Potion of Extreme Healing	potion	
+039BE5	Potion of Ultimate Healing	potion	
+039BE6	Potion of Extreme Magicka	potion	
+039BE7	Potion of Ultimate Magicka	potion	
+039BE8	Potion of Stamina	potion	
+039CF3	Potion of Ultimate Stamina	potion	
+039CFB	Enchanter's Potion	potion	
+039D02	Enchanter's Draught	potion	
+039D0A	Enchanter's Philter	potion	
+039D12	Enchanter's Elixir	potion	
+039E52	Potion of Resist Magic	potion	
+039E53	Draught of Resist Magic	potion	
+039E54	Philter of Resist Magic	potion	
+039E55	Elixir of Resist Magic	potion	
+03A3D2	Blank Lexicon	quest	
+03A3DD	Runed Lexicon	quest	
+03A3E4	Lexicon	quest	
+03A5A4	Weak Poison	potion	
+03AC2E	Potion of Waterbreathing	potion	
+03AC2F	Draught of Waterbreathing	potion	
+03AC30	Philter of Waterbreathing	potion	
+03AC31	Elixir of Waterbreathing	potion	
+03AD52	Bear Pelt	material	
+03AD53	Cave Bear Pelt	material	
+03AD54	Snow Bear Pelt	material	
+03AD56	Chaurus Eggs	ingredient	
+03AD57	Chaurus Chitin	material	
+03AD5B	Daedra Heart	ingredient	
+03AD5D	Falmer Ear	ingredient	
+03AD5E	Fire Salts	ingredient	
+03AD5F	Frost Salts	ingredient	
+03AD60	Void Salts	ingredient	
+03AD61	Briar Heart	ingredient	
+03AD63	Ectoplasm	ingredient	
+03AD64	Giant's Toe	ingredient	
+03AD66	Hagraven Feathers	ingredient	
+03AD68	Horker Tusk	material	
+03AD6A	Ice Wraith Teeth	ingredient	
+03AD6C	Mammoth Tusk	material	
+03AD6D	Sabre Cat Pelt	material	
+03AD6E	Sabre Cat Snow Pelt	material	
+03AD6F	Skeever Tail	ingredient	
+03AD70	Slaughterfish Scales	ingredient	
+03AD71	Taproot	ingredient	
+03AD72	Troll Fat	ingredient	
+03AD73	Glow Dust	ingredient	
+03AD74	Wolf Pelt	material	
+03AD75	Ice Wolf Pelt	material	
+03AD76	Vampire Dust	ingredient	
+03AD8E	Goat Hide	material	
+03AD8F	Cow Hide	material	
+03AD90	Deer Hide	material	
+03AD93	Horse Hide	material	
+03ADA3	Dragon Scales	material	
+03ADA4	Dragon Bone	material	
+03E6BB	Opaque Vessel	quest	
+03E6BC	Opaque Vessel	quest	
+03EADD	Potion of Minor Healing	potion	
+03EADE	Potion of Healing	potion	
+03EADF	Potion of Plentiful Healing	potion	
+03EAE0	Potion of Minor Magicka	potion	
+03EAE1	Potion of Magicka	potion	
+03EAE2	Potion of Plentiful Magicka	potion	
+03EAE3	Potion of Vigorous Healing	potion	
+03EAE4	Potion of Vigorous Magicka	potion	
+03EAE5	Potion of Minor Stamina	potion	
+03EAE6	Potion of Extreme Stamina	potion	
+03EAE7	Potion of Plentiful Stamina	potion	
+03EAE8	Potion of Vigorous Stamina	potion	
+03EAE9	Draught of Resist Fire	potion	
+03EAED	Draught of Resist Cold	potion	
+03EAEE	Draught of Resist Shock	potion	
+03EAEF	Elixir of Resist Fire	potion	
+03EAF0	Elixir of Resist Cold	potion	
+03EAF1	Elixir of Resist Shock	potion	
+03EAF2	Potion of Health	potion	
+03EAF4	Draught of Health	potion	
+03EAF5	Philter of Health	potion	
+03EAF6	Solution of Health	potion	
+03EAF7	Potion of Extra Magicka	potion	
+03EAFA	Draught of Extra Magicka	potion	
+03EAFB	Solution of Extra Magicka	potion	
+03EAFC	Philter of Extra Magicka	potion	
+03EAFD	Potion of Enhanced Stamina	potion	
+03EAFE	Solution of Enhanced Stamina	potion	
+03EAFF	Philter of Enhanced Stamina	potion	
+03EB00	Draught of Enhanced Stamina	potion	
+03EB02	Potion of Strength	potion	
+03EB03	Solution of Strength	potion	
+03EB04	Philter of Strength	potion	
+03EB05	Draught of Strength	potion	
+03EB09	Potion of Regeneration	potion	
+03EB0A	Draught of Regeneration	potion	
+03EB0B	Solution of Regeneration	potion	
+03EB0C	Philter of Regeneration	potion	
+03EB0D	Potion of Lasting Potency	potion	
+03EB0E	Draught of Lasting Potency	potion	
+03EB0F	Solution of Lasting Potency	potion	
+03EB10	Philter of Lasting Potency	potion	
+03EB11	Potion of Vigor	potion	
+03EB12	Draught of Vigor	potion	
+03EB14	Philter of Vigor	potion	
+03EB2A	Potion of the Warrior	potion	
+03EB2B	Potion of the Berserker	potion	
+03EB2C	Potion of True Shot	potion	
+03EB2E	Blacksmith's Potion	potion	
+03EB2F	Potion of the Knight	potion	
+03EB30	Skirmisher's Potion	potion	
+03EB31	Potion of Pickpocketing	potion	
+03EB32	Potion of the Defender	potion	
+03EB33	Potion of Light Feet	potion	
+03EB35	Potion of Haggling	potion	
+03EB36	Potion of Alteration	potion	
+03EB37	Conjurer's Potion	potion	
+03EB38	Potion of Destruction	potion	
+03EB39	Potion of Illusion	potion	
+03EB3A	Potion of the Healer	potion	
+03EB3E	Potion of Brief Invisibility	potion	
+03EB3F	Potion of Enduring Invisibility	potion	
+03EB40	Potion of Extended Invisibility	potion	
+03EB41	Potion of Prolonged Invisibility	potion	
+03F4BD	Double-Distilled Skooma	potion	
+03F7F8	Tundra Cotton	ingredient	
+041F95	Mark of Dibella	quest	
+043E26	Wylandriah's Soul Gem	material	
+043E27	Orichalcum Ingot	quest	
+045C28	Lavender	ingredient	
+04B0BA	Wheat	ingredient	
+04B56C	Ruby Dragon Claw	quest	
+04DA00	Fly Amanita	ingredient	
+04DA20	Bleeding Crown	ingredient	
+04DA22	White Cap	ingredient	
+04DA23	Imp Stool	ingredient	
+04DA24	Namira's Rot	ingredient	
+04DA25	Blisterwort	ingredient	
+04DA73	Torchbug Thorax	ingredient	
+04E4E6	Meridia's Beacon	quest	
+05076E	Juniper Berries	ingredient	
+0508CA	Honningbrew Mead	food	
+0516C8	Deathbell	ingredient	
+052695	Charred Skeever Hide	ingredient	
+0555E8	Dragon's Breath Mead	food	
+05566A	Stallion's Potion	potion	
+05598C	Dwemer Puzzle Cube	quest	
+057A7A	Skooma	potion	
+057A7B	Kordir's Skooma	potion	
+057F91	Hanging Moss	ingredient	
+058CFB	Lotus Extract	potion	
+059B86	Nirnroot	ingredient	
+05ACDB	Corundum Ore	material	
+05ACDC	Ebony Ore	material	
+05ACDD	Orichalcum Ore	material	
+05ACDE	Gold Ore	material	
+05ACDF	Silver Ore	material	
+05ACE0	Moonstone Ore	material	
+05ACE1	Malachite Ore	material	
+05ACE2	Quicksilver Ore	material	
+05ACE3	Silver Ingot	material	
+05ACE4	Iron Ingot	material	
+05ACE5	Steel Ingot	material	
+05AD93	Corundum Ingot	material	
+05AD99	Orichalcum Ingot	material	
+05AD9D	Ebony Ingot	material	
+05AD9E	Gold Ingot	material	
+05AD9F	Refined Moonstone	material	
+05ADA0	Quicksilver Ingot	material	
+05ADA1	Refined Malachite	material	
+05AF48	Ebony Claw	quest	
+05B2DF	Quicksilver Ore	quest	
+05F6DF	Vaermina's Torpor	potion	
+063B27	Azura's Star	material	
+063B29	The Black Star	material	
+063B42	Ruby	material	
+063B43	Emerald	material	
+063B44	Sapphire	material	
+063B45	Garnet	material	
+063B46	Amethyst	material	
+063B47	Diamond	material	
+063B5F	Spriggan Sap	ingredient	
+064B2E	Red Apple	food	
+064B2F	Green Apple	food	
+064B30	Boiled Creme Treat	food	
+064B31	Goat Cheese Wedge	food	
+064B32	Eidar Cheese Wedge	food	
+064B33	Goat Cheese Wheel	food	
+064B34	Eidar Cheese Wheel	food	
+064B35	Sliced Goat Cheese	food	
+064B36	Sliced Eidar Cheese	food	
+064B38	Honey Nut Treat	food	
+064B39	Long Taffy Treat	food	
+064B3A	Baked Potatoes	food	
+064B3B	Salmon Steak	food	
+064B3C	Seared Slaughterfish	food	
+064B3D	Sweet Roll	food	
+064B3E	Grilled Leeks	food	
+064B3F	Cabbage	food	
+064B40	Carrot	food	
+064B41	Potato	food	
+064B42	Tomato	food	
+064B43	Apple Pie	food	
+065A64	Cure Poison	potion	
+065A65	Weak Magicka Poison	potion	
+065A66	Weak Stamina Poison	potion	
+065A68	Weak Fear Poison	potion	
+065A69	Weak Frenzy Poison	potion	
+065A6A	Weak Paralysis Poison	potion	
+065A6B	Weak Aversion to Fire	potion	
+065A6C	Weak Aversion to Frost	potion	
+065A6D	Aversion to Shock	potion	
+065A6E	Weak Aversion to Magic	potion	
+065A6F	Weak Lingering Poison	potion	
+065A70	Lingering Magicka Poison	potion	
+065A71	Lingering Stamina Poison	potion	
+065C37	Velvet LeChance	potion	
+065C38	White-Gold Tower	potion	
+065C39	Cliff Racer	potion	
+065C97	Bread	food	
+065C98	Bread	food	
+065C99	Raw Beef	food	
+065C9A	Leg of Goat	food	
+065C9B	Horker Meat	food	
+065C9C	Horse Meat	food	
+065C9D	Pheasant Breast	food	
+065C9E	Raw Rabbit Leg	food	
+065C9F	Salmon Meat	food	
+0663D7	Sapphire Dragon Claw	quest	
+0663E1	Philter of the Phantom	potion	
+0669A2	Venison	food	
+0669A3	Mammoth Cheese Bowl	food	
+0669A4	Mammoth Snout	food	
+0669A5	Leek	food	
+067181	Soul Gem Fragment	quest	
+067182	Soul Gem Fragment	quest	
+067183	Soul Gem Fragment	quest	
+067184	Soul Gem Fragment	quest	
+067185	Soul Gem Fragment	quest	
+06851E	Flawless Amethyst	material	
+06851F	Flawless Diamond	material	
+068520	Flawless Emerald	material	
+068521	Flawless Garnet	material	
+068522	Flawless Ruby	material	
+068523	Flawless Sapphire	material	
+06A106	Warped Soul Gem	quest	
+06A107	Warped Soul Gem	quest	
+06A108	Warped Soul Gem	quest	
+06A109	Warped Soul Gem	quest	
+06A110	Warped Soul Gem	quest	
+06ABCB	Canis Root	ingredient	
+06AC4A	Jazbay Grapes	ingredient	
+06B689	Hagraven Claw	ingredient	
+06BC00	Mudcrab Chitin	ingredient	
+06BC02	Bear Claws	ingredient	
+06BC04	Sabre Cat Tooth	ingredient	
+06BC07	Eye of Sabre Cat	ingredient	
+06BC0A	Large Antlers	ingredient	
+06BC0B	Small Antlers	ingredient	
+06BC0E	Wisp Wrappings	ingredient	
+06BC10	Powdered Mammoth Tusk	ingredient	
+06F950	Scaly Pholiota	ingredient	
+06F993	Firewood	material	
+0705B7	Berit's Ashes	ingredient	
+071CF3	Iron Ore	material	
+0721E8	Cooked Beef	food	
+07224C	Leg of Goat Roast	food	
+07224E	Horker Loaf	food	
+0722B0	Horse Haunch	food	
+0722BB	Mammoth Steak	food	
+0722BD	Venison Chop	food	
+0722C2	Rabbit Haunch	food	
+0722C7	Pheasant Roast	food	
+0727DE	Blue Butterfly Wing	ingredient	
+0727DF	Luna Moth Wing	ingredient	
+0727E0	Butterfly Wing	ingredient	
+073F31	Poison	potion	
+073F32	Potent Poison	potion	
+073F33	Virulent Poison	potion	
+073F34	Deadly Poison	potion	
+073F35	Lingering Poison	potion	
+073F36	Potent Lingering Poison	potion	
+073F37	Malign Lingering Poison	potion	
+073F38	Deadly Lingering Poison	potion	
+073F39	Magicka Poison	potion	
+073F3A	Potent Magicka Poison	potion	
+073F3B	Malign Magicka Poison	potion	
+073F3C	Deadly Magicka Poison	potion	
+073F3D	Enduring Magicka Poison	potion	
+073F3E	Lasting Magicka Poison	potion	
+073F3F	Persisting Magicka Poison	potion	
+073F40	Unceasing Magicka Poison	potion	
+073F41	Stamina Poison	potion	
+073F42	Potent Stamina Poison	potion	
+073F43	Virulent Stamina Poison	potion	
+073F44	Deadly Stamina Poison	potion	
+073F45	Enduring Stamina Poison	potion	
+073F46	Lasting Stamina Poison	potion	
+073F47	Persisting Stamina Poison	potion	
+073F48	Unceasing Stamina Poison	potion	
+073F49	Aversion to Fire	potion	
+073F4A	Potent Aversion to Fire	potion	
+073F4B	Malign Aversion to Fire	potion	
+073F4C	Deadly Aversion to Fire	potion	
+073F4D	Aversion to Frost	potion	
+073F4E	Potent Aversion to Frost	potion	
+073F4F	Malign Aversion to Frost	potion	
+073F50	Deadly Aversion to Frost	potion	
+073F52	Weak Aversion to Shock	potion	
+073F53	Potent Aversion to Shock	potion	
+073F54	Malign Aversion to Shock	potion	
+073F55	Deadly Aversion to Shock	potion	
+073F56	Aversion to Magic	potion	
+073F57	Potent Aversion to Magic	potion	
+073F58	Malign Aversion to Magic	potion	
+073F59	Deadly Aversion to Magic	potion	
+073F5A	Frenzy Poison	potion	
+073F5B	Potent Frenzy Poison	potion	
+073F5C	Virulent Frenzy Poison	potion	
+073F5D	Deadly Frenzy Poison	potion	
+073F5E	Fear Poison	potion	
+073F5F	Potent Fear Poison	potion	
+073F60	Virulent Fear Poison	potion	
+073F61	Deadly Fear Poison	potion	
+073F8B	Weak Vigor Poison	potion	
+073F8C	Vigor Poison	potion	
+073F8D	Potent Vigor Poison	potion	
+073F8E	Malign Vigor Poison	potion	
+073F90	Weak Recovery Poison	potion	
+073F91	Magicka Recovery Poison	potion	
+073F92	Potent Recovery Poison	potion	
+073F93	Malign Recovery Poison	potion	
+073F94	Deadly Recovery Poison	potion	
+074A38	Paralysis Poison	potion	
+074A39	Potent Paralysis Poison	potion	
+074A3A	Virulent Paralysis Poison	potion	
+074A3B	Deadly Paralysis Poison	potion	
+076F17	Falmer Blood Elixir	potion	
+077E1C	Blue Mountain Flower	ingredient	
+077E1D	Red Mountain Flower	ingredient	
+077E1E	Purple Mountain Flower	ingredient	
+07B932	Dwarven Sphere Centurion Arrow	ammo	
+07C260	Glass Claw	quest	
+07E8B7	Swamp Fungal Pod	ingredient	
+07E8C1	Giant Lichen	ingredient	
+07E8C5	Slaughterfish Egg	ingredient	
+07E8C8	Rock Warbler Egg	ingredient	
+07EDF5	Nordic Barnacle	ingredient	
+07EE01	Glowing Mushroom	ingredient	
+0800E4	Leather Strips	material	
+083E64	Grass Pod	ingredient	
+085368	Spiced Wine	food	
+0854FE	Pearl	ingredient	
+085500	Small Pearl	ingredient	
+0889A2	Dragon's Tongue	ingredient	
+08CDFA	Iron Claw	quest	
+08D770	Opaque Vessel	quest	
+09151B	Spider Egg	ingredient	
+09380D	Argonian Ale	potion	
+094E40	Treated Soul Gem	material	
+09DFBB	Unusual Gem	quest	
+09DFF5	Crown of Barenziah	quest	
+09E01F	Potema's Skull	quest	
+09F7A6	Focusing Crystal	quest	
+0A9191	Beehive Husk	ingredient	
+0A9195	Bee	ingredient	
+0A9661	Holy Water	potion	
+0AB375	Diamond Claw	quest	
+0AB7BB	Ivory Dragon Claw	quest	
+0AE723	Potion of Cure Disease	potion	
+0AEBF1	Dwemer Cog	material	
+0AED90	Sleeping Tree Sap	potion	
+0B08C5	Honeycomb	ingredient	
+0B18CD	Human Heart	ingredient	
+0B2183	Creep Cluster	ingredient	
+0B634C	Coral Dragon Claw	quest	
+0B701A	Crimson Nirnroot	ingredient	
+0B91D7	Cyrodilic Brandy	potion	
+0BB956	Orange Dartwing	ingredient	
+0BFB09	Charcoal	material	
+0C5348	Wine	food	
+0C5349	Alto Wine	food	
+0C8861	Dwemer Gear	material	
+0C8864	Large Dwemer Plate Metal	material	
+0C8866	Small Dwemer Plate Metal	material	
+0C8868	Dwemer Gyro	material	
+0C886A	Dwemer Scrap Metal	material	
+0C886C	Bent Dwemer Scrap Metal	material	
+0C886E	Dwemer Lever	material	
+0C8870	Small Dwemer Lever	material	
+0C8872	Large Dwemer Strut	material	
+0C8874	Solid Dwemer Metal	material	
+0C8878	Large Decorative Dwemer Strut	material	
+0CAB52	Practice Arrow	ammo	
+0CADFB	Spiced Beef	food	
+0CD614	Homecooked Meal	food	
+0CD883	Nightshade Extact	potion	
+0CEE9E	Forsworn Arrow	ammo	
+0CF89E	Deer Pelt	material	
+0D055E	Stros M'Kai Rum	potion	
+0D0756	Dragon Heartscales	material	
+0D284D	Deer Hide	material	
+0D363B	Sigil Stone	quest	
+0D4B35	Fox Pelt	material	
+0D4BE7	Snow Fox Pelt	material	
+0D6948	Potion of Glibness	potion	
+0D6949	Draught of Glibness	potion	
+0D697F	Philter of Glibness	potion	
+0D6980	Elixir of Glibness	potion	
+0D8E3F	Moon Sugar	ingredient	
+0DA750	Jagged Crown	quest	
+0DB5D2	Leather	material	
+0DB8A2	Dwarven Metal Ingot	material	
+0DC172	Balmora Blue	potion	
+0DF202	Dragonstone	quest	
+0E2D3D	Ice Wraith Bane	potion	
+0E41B8	Frostbite Venom	potion	
+0E4F0C	Blue Dartwing	ingredient	
+0E6DF5	Esbern's Potion	potion	
+0E738A	Rusty Arrow	ammo	
+0E7EBC	Hawk Beak	ingredient	
+0E7ED0	Hawk Feathers	ingredient	
+0E8448	Charred Skeever Meat	food	
+0E8947	Grilled Chicken Breast	food	
+0EAFD7	Mehrunes' Razor Scabbard	quest	
+0EAFDB	Mehrunes' Razor Gem	quest	
+0EAFDC	Mehrunes' Razor Hilt	quest	
+0EAFDD	Mehrunes' Razor Blade	quest	
+0EAFDF	Nord Hero Arrow	ammo	
+0EBA01	Apple Cabbage Stew	food	
+0EBA02	Cabbage Soup	food	
+0EBA03	Clam Meat	food	
+0EC870	Mora Tapinella	ingredient	
+0ED417	Emerald Dragon Claw	quest	
+0EDB2E	Dog Meat	food	
+0F11C0	Dwarven Oil	ingredient	
+0F2011	Chicken Breast	food	
+0F257E	Jessica's Wine	food	
+0F4314	Beef Stew	food	
+0F4315	Horker Stew	food	
+0F431B	Cabbage Potato Soup	food	
+0F431C	Tomato Soup	food	
+0F431D	Venison Stew	food	
+0F431E	Vegetable Soup	food	
+0F4320	Elsweyr Fondue	food	
+0F693F	Black-Briar Reserve	food	
+0F84A7	Potion of Larceny	potion	
+0F84A8	Draught of Larceny	potion	
+0F84A9	Philter of Larceny	potion	
+0F84AA	Elixir of Larceny	potion	
+0F84AB	Grand Elixir of Larceny	potion	
+0F84AC	Prime Elixir of Larceny	potion	
+0F84AE	Potion of Escape	potion	
+0F84AF	Draught of Escape	potion	
+0F84B0	Philter of Escape	potion	
+0F84B1	Elixir of Escape	potion	
+0F84B2	Grand Elixir of Escape	potion	
+0F84B3	Prime Elixir of Escape	potion	
+0F84B5	Potion of Conflict	potion	
+0F84B6	Draught of Conflict	potion	
+0F84B7	Philter of Conflict	potion	
+0F84B8	Elixir of Conflict	potion	
+0F84B9	Grand Elixir of Conflict	potion	
+0F84BA	Prime Elixir of Conflict	potion	
+0F84BB	Potion of Keenshot	potion	
+0F84BC	Draught of Keenshot	potion	
+0F84BD	Philter of Keenshot	potion	
+0F84BE	Elixir of Keenshot	potion	
+0F84BF	Grand Elixir of Keenshot	potion	
+0F84C0	Prime Elixir of Keenshot	potion	
+0F84C1	Potion of Plunder	potion	
+0F84C2	Draught of Plunder	potion	
+0F84C3	Philter of Plunder	potion	
+0F84C4	Elixir of Plunder	potion	
+0F84C5	Grand Elixir of Plunder	potion	
+0F84C6	Prime Elixir of Plunder	potion	
+0F9642	Ice Wraith Essence	potion	
+0FE6A9	Werewolf Pelt	material	
+0FF9FC	Elixir of Health	potion	
+0FF9FD	Elixir of Extra Magicka	potion	
+0FF9FE	Elixir of Strength	potion	
+0FF9FF	Elixir of Regeneration	potion	
+0FFA00	Elixir of Lasting Potency	potion	
+0FFA01	Elixir of Enhanced Stamina	potion	
+0FFA02	Elixir of Vigor	potion	
+1016B3	Human Flesh	ingredient	
+10211A	Fresh Meat	food	
+10394D	Honey	food	
+106E18	Histcarp	ingredient	
+106E19	Cyrodilic Spadetail	ingredient	
+106E1A	River Betty	ingredient	
+106E1B	Abecean Longfin	ingredient	
+106E1C	Silverside Perch	ingredient	
+107A8A	Mead with Juniper Berry	food	
+1092B8	Right Eye of the Falmer	quest	
+10B0A7	Bound Arrow	ammo	
+10D666	Gourd	food	
+10E44B	Warped Soul Gem	quest	
+000BB3	Steel Bolt	ammo	dawnguard.esm
+002A78	Yellow Mountain Flower	ingredient	dawnguard.esm
+00575B	Aetherium Crest	quest	dawnguard.esm
+00575C	Aetherium Shard	quest	dawnguard.esm
+0059BA	Ancestor Moth Wing	ingredient	dawnguard.esm
+008426	Bloodstone Chalice	quest	dawnguard.esm
+0088EB	Bloodstone Chalice	quest	dawnguard.esm
+0098A0	Bloodcursed Elven Arrow	ammo	dawnguard.esm
+0098A1	Sunhallowed Elven Arrow	ammo	dawnguard.esm
+00B097	Gleamblossom	ingredient	dawnguard.esm
+00D099	Dwarven Bolt	ammo	dawnguard.esm
+00EA6A	Soul Essence Gem	material	dawnguard.esm
+00F1A0	Exploding Steel Bolt of Fire	ammo	dawnguard.esm
+00F1B1	Exploding Dwarven Bolt of Fire	ammo	dawnguard.esm
+00F1B7	Exploding Dwarven Bolt of Ice	ammo	dawnguard.esm
+00F1B9	Exploding Dwarven Bolt of Shock	ammo	dawnguard.esm
+00F1BB	Exploding Steel Bolt of Ice	ammo	dawnguard.esm
+00F1BC	Exploding Steel Bolt of Shock	ammo	dawnguard.esm
+01171D	Crescent Moon Crest	quest	dawnguard.esm
+01171E	Full Moon Crest	quest	dawnguard.esm
+01171F	Half Moon Crest	quest	dawnguard.esm
+0118F9	Elder Scroll (Blood)	quest	dawnguard.esm
+011999	Vale Deer Hide	material	dawnguard.esm
+01199A	Vale Sabre Cat Hide	material	dawnguard.esm
+011A13	Elder Scroll (Sun)	quest	dawnguard.esm
+01391D	Redwater Skooma	potion	dawnguard.esm
+01433C	Aetherium Shard	quest	dawnguard.esm
+01433D	Aetherium Shard	quest	dawnguard.esm
+01433E	Aetherium Shard	quest	dawnguard.esm
+014DC4	Soul Husk	food	dawnguard.esm
+015A1E	Soul Husk Extract	potion	dawnguard.esm
+0176F4	Dragonbone Arrow	ammo	dawnguard.esm
+0183B7	Chaurus Hunter Antennae	ingredient	dawnguard.esm
+0185FB	Poison Bloom	ingredient	dawnguard.esm
+018EF3	Potion of Blood	potion	dawnguard.esm
+0195AA	Shellbug Chitin	material	dawnguard.esm
+016E26	Ashen Grass Pod	ingredient	dragonborn.esm
+017008	Trama Root	ingredient	dragonborn.esm
+0173BB	Control Cube	quest	dragonborn.esm
+017E97	Scathecraw	ingredient	dragonborn.esm
+0195A9	Heart Stone	quest	dragonborn.esm
+01AADD	Potion of Minor Well-being	potion	dragonborn.esm
+01AADE	Potion of Well-being	potion	dragonborn.esm
+01AADF	Potion of Plentiful Well-being	potion	dragonborn.esm
+01AAE0	Potion of Vigorous Well-being	potion	dragonborn.esm
+01AAE1	Potion of Extreme Well-being	potion	dragonborn.esm
+01AAE2	Potion of Ultimate Well-being	potion	dragonborn.esm
+01CAC0	Amethyst Claw, Left Half	quest	dragonborn.esm
+01CAC1	Amethyst Claw, Right Half	quest	dragonborn.esm
+01CD6D	Spawn Ash	ingredient	dragonborn.esm
+01CD6E	Burnt Spriggan Wood	ingredient	dragonborn.esm
+01CD6F	Boar Tusk	ingredient	dragonborn.esm
+01CD71	Ash Hopper Jelly	ingredient	dragonborn.esm
+01CD72	Netch Jelly	ingredient	dragonborn.esm
+01CD74	Ash Creep Cluster	ingredient	dragonborn.esm
+01CD7C	Netch Leather	material	dragonborn.esm
+01FF75	Emperor Parasol Moss	ingredient	dragonborn.esm
+0206E7	Ash Yam	food	dragonborn.esm
+0207E5	Flin	food	dragonborn.esm
+0207E6	Sujamma	food	dragonborn.esm
+02145A	Kagrumez Resonance Gem	quest	dragonborn.esm
+0248CC	Shein	food	dragonborn.esm
+0248CE	Matze	food	dragonborn.esm
+024E0B	Sadri's Sujamma	food	dragonborn.esm
+026239	Stalhrim Arrow	ammo	dragonborn.esm
+02623B	Nordic Arrow	ammo	dragonborn.esm
+02B04E	Chitin Plate	material	dragonborn.esm
+02B06B	Stalhrim	material	dragonborn.esm
+0320DF	Emberbrand Wine	food	dragonborn.esm
+03572F	Ashfire Mead	food	dragonborn.esm
+0390E0	Potion of Waterwalking	potion	dragonborn.esm
+039E4E	Exquisite Sapphire	material	dragonborn.esm
+03BD14	Boar Meat	food	dragonborn.esm
+03BD15	Ash Hopper Meat	food	dragonborn.esm
+03CD5B	Horker and Ash Yam Stew	food	dragonborn.esm
+03CD8E	Felsaad Tern Feathers	ingredient	dragonborn.esm
+03CF72	Cooked Boar Meat	food	dragonborn.esm
+03D125	Ash Hopper Leg	food	dragonborn.esm
+0009DB	Braided Bread	food	hearthfires.esm
+0009DC	Garlic Bread	food	hearthfires.esm
+00300E	Sawn Log	material	hearthfires.esm
+00300F	Nails	material	hearthfires.esm
+003011	Hinge	material	hearthfires.esm
+003012	Lock	material	hearthfires.esm
+003035	Iron Fittings	material	hearthfires.esm
+00303F	Goat Horns	material	hearthfires.esm
+003043	Clay	material	hearthfires.esm
+00306C	Quarried Stone	material	hearthfires.esm
+003533	Apple Dumpling	food	hearthfires.esm
+003534	Jug of Milk	food	hearthfires.esm
+003535	Argonian Bloodwine	food	hearthfires.esm
+003536	Surilie Brothers Wine	food	hearthfires.esm
+003537	Potato Bread	food	hearthfires.esm
+003538	Sack of Flour	food	hearthfires.esm
+003539	Juniper Berry Crostata	food	hearthfires.esm
+00353A	Jazbay Crostata	food	hearthfires.esm
+00353B	Snowberry Crostata	food	hearthfires.esm
+00353C	Butter	food	hearthfires.esm
+00353D	Potato Soup	food	hearthfires.esm
+00353E	Clam Chowder	food	hearthfires.esm
+00353F	Steamed Mudcrab Legs	food	hearthfires.esm
+003540	Mudcrab Legs	food	hearthfires.esm
+003541	Salmon Steak	food	hearthfires.esm
+003545	Salmon Roe	ingredient	hearthfires.esm
+005A68	Straw	material	hearthfires.esm
+005A69	Glass	material	hearthfires.esm
+00F1CC	Hawk's Egg	ingredient	hearthfires.esm
+0117FF	Chicken Dumpling	food	hearthfires.esm
+011801	Lavender Dumpling	food	hearthfires.esm

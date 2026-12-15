@@ -1,0 +1,128 @@
+# Palworld passive skills a Pal can have: id<TAB>English name. Game data via palworld-save-pal (GPL-3.0).
+ElementResist_Normal_1_PAL	Abnormal
+SwimSpeed_up_2	Ace Swimmer
+PAL_oraora	Aggressive
+CraftSpeed_up2	Artisan
+MutationPal_Babysitter	Babysitter
+CollectItem_Berries	Berry Picker
+OctaviaArmorVampire	Blood Is Fuel
+ElementBoost_Dragon_1_PAL	Blood of the Dragon
+ElementResist_Leaf_1_PAL	Botanical Barrier
+PAL_FullStomach_Up_2	Bottomless Stomach
+PAL_ALLAttack_up1	Brave
+Deffence_down2	Brittle
+Deffence_up2	Burly Body
+ElementBoost_Thunder_1_PAL	Capacitor
+ElementBoost_Normal_2_PAL	Celestial Emperor
+ElementResist_Dark_1_PAL	Cheery
+CraftSpeed_down1	Clumsy
+ElementBoost_Ice_1_PAL	Coldblooded
+PAL_conceited	Conceited
+CollectItem_Sweets	Confectioner
+PAL_ALLAttack_down1	Coward
+PAL_FullStomach_Down_1	Dainty Eater
+PAL_ALLAttack_up3	Demon God
+WorldTree_CraftSpeed	Demon’s Hand
+PAL_Sanity_Up_2	Destructive
+Deffence_up3	Diamond Body
+PAL_FullStomach_Down_2	Diet Lover
+WorldTree_MoveSpeed	Dimensional Leap
+ElementBoost_Dragon_2_PAL	Divine Dragon
+Deffence_down1	Downtrodden
+ElementResist_Dragon_1_PAL	Dragonkiller
+ElementBoost_Earth_2_PAL	Earth Emperor
+ElementResist_Earth_1_PAL	Earthquake Resistant
+CoolTimeReduction_Down_1	Easygoing
+CollectItem_Egg	Egg Layer
+Stamina_Up_3	Eternal Engine
+EternalFlame	Eternal Flame
+WorkSuitabilityAddRank_MonsterFarm_1	Farmhand
+PAL_ALLAttack_up2	Ferocious
+SalePrice_Up_2	Fine Furs
+Stamina_Up_2	Fit as a Fiddle
+ElementBoost_Fire_2_PAL	Flame Emperor
+ElementBoost_Leaf_1_PAL	Fragrant Foliage
+PAL_FullStomach_Up_1	Glutton
+WorldTree_ATK_DEF	God of Destruction
+CollectItem_Money	Gold Digger
+Deffence_up1	Hard Skin
+AutoHPRegeneRate_Passive	Healing Coach
+PAL_Sanity_Down_3	Heart of the Immovable King
+ElementResist_Ice_1_PAL	Heated Body
+MutationPal_ExplosionResist	Heavily Armored
+Deffence_up2_2	Heavyweight
+WorldTree_Sanity	Hermit Sage
+PAL_rude	Hooligan
+ElementBoost_Aqua_1_PAL	Hydromaniac
+ElementBoost_Ice_2_PAL	Ice Emperor
+MutationPal_Mutant	Idiosyncratic
+MutationPal_Immortal	Immortality
+CoolTimeReduction_Up_2	Impatient
+Stamina_Up_1	Infinite Stamina
+Nocturnal	Insomnia
+ElementResist_Thunder_1_PAL	Insulated Body
+Invader	Invader
+SwimSpeed_up_3	King of the Waves
+SelfDeathAddItemDrop_up_3	Lavish Hospitality
+Legend	Legend
+RideJumpCount_Increase1	Lightfooted
+TrainerLogging_up1	Logging Foreman
+ElementBoost_Thunder_2_PAL	Lord of Lightning
+ElementBoost_Aqua_2_PAL	Lord of the Sea
+ElementBoost_Dark_2_PAL	Lord of the Underworld
+Rare	Lucky
+Nushi	Lunker
+PAL_masochist	Masochist
+PAL_FullStomach_Down_3	Mastery of Fasting
+PAL_SpiritualInst	Mentally unstable
+NonKilling	Mercy Hit
+CollectItem_Milk	Milk Maker
+TrainerMining_up1	Mine Foreman
+TrainerWorkSpeed_UP_1	Motivational Leader
+Noukin	Musclehead
+NightOwl	Night Owl
+MoveSpeed_up_1	Nimble
+SalePrice_Up_1	Noble
+Alien	Otherworldly Cells
+PAL_ALLAttack_down2	Pacifist
+Test_PalEgg_HatchingSpeed_Up	Philanthropist
+PAL_Sanity_Down_1	Positive Thinker
+ElementBoost_Earth_1_PAL	Power of Gaia
+ElementBoost_Fire_1_PAL	Pyromaniac
+WorkSuitabilityAddRank_MonsterFarm_2	Ranch Master
+ReloadSpeedUp_Passive	Reload Master
+CraftSpeed_up3	Remarkable Craftsmanship
+MoveSpeed_up_2	Runner
+PAL_sadist	Sadist
+WorldTree_DEF	Sanctified Meat Shield
+Salvation	Savior
+CoolTimeReduction_Up_1	Serenity
+CraftSpeed_up1	Serious
+SelfDeathAddItemDrop_up_2	Service-Minded
+SalePrice_Down_1	Shabby
+SelfDeathAddItemDrop_up_1	Sharing is Caring
+Stamina_Down_1	Sickly
+CollectItem_Wool_WhiteMoth	Silk Spinner
+Witch	Siren of the Void
+RideJumpCount_Increase2	Skymarcher
+CraftSpeed_down2	Slacker
+SwimSpeed_up_1	Sleek Stroke
+ElementBoost_Leaf_2_PAL	Spirit Emperor
+ElementBoost_Normal_1_PAL	Spirit of Zen
+TrainerDEF_UP_1	Stronghold Strategist
+ElementResist_Fire_1_PAL	Suntan Lover
+MoveSpeed_up_3	Swift
+CoolTimeReduction_Up_3	Tempest Fury
+WorldTree_ATK	Twin-Edged Holy Blade
+PAL_Sanity_Up_1	Unstable
+Vampire	Vampiric
+TrainerATK_UP_1	Vanguard
+ElementBoost_Dark_1_PAL	Veil of Darkness
+ElementResist_Aqua_1_PAL	Waterproof
+PlayerSP_DecreaseRate_Passive	Wellness Watcher
+MiniNushi	Whopper
+CollectItem_Wool_Alpaca	Wool Maker
+CollectItem_Wool_SheepBall	Wool Maker
+PAL_CorporateSlave	Work Slave
+PAL_Sanity_Down_2	Workaholic
+WorldTree_FullStomach	World Tree Seedbed
