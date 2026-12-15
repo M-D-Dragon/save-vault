@@ -181,22 +181,26 @@ pub fn download_and_prepare(url: &str, asset_name: &str, expected_sha256: Option
 
     // Utilise curl.exe natif Windows (TLS système) avec arguments directs sans interpréteur shell.
     #[cfg(target_os = "windows")]
-    let status = std::process::Command::new("curl.exe")
-        .args([
-            "-f",
-            "-s",
-            "-S",
-            "-L",
-            "--proto",
-            "=https",
-            "--connect-timeout",
-            "15",
-            "-o",
-        ])
-        .arg(&part)
-        .arg(url)
-        .status()
-        .map_err(|e| AppError::Msg(format!("Impossible de lancer curl.exe : {e}")))?;
+    let status = {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("curl.exe")
+            .args([
+                "-f",
+                "-s",
+                "-S",
+                "-L",
+                "--proto",
+                "=https",
+                "--connect-timeout",
+                "15",
+                "-o",
+            ])
+            .arg(&part)
+            .arg(url)
+            .creation_flags(0x0800_0000)
+            .status()
+            .map_err(|e| AppError::Msg(format!("Impossible de lancer curl.exe : {e}")))?
+    };
 
     #[cfg(not(target_os = "windows"))]
     let status = std::process::Command::new("curl")
@@ -235,6 +239,9 @@ pub fn download_and_prepare(url: &str, asset_name: &str, expected_sha256: Option
 /// Lance l'installation ou le remplacement de l'exécutable portable puis demande la fermeture propre de l'app.
 #[cfg(target_os = "windows")]
 pub fn launch_prepared_update(downloaded: &Path) -> Result<()> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
     let lower = downloaded
         .file_name()
         .and_then(|n| n.to_str())
@@ -250,6 +257,7 @@ pub fn launch_prepared_update(downloaded: &Path) -> Result<()> {
         );
         std::process::Command::new("powershell.exe")
             .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| AppError::Msg(format!("Impossible de lancer l'installeur MSI : {e}")))?;
         return Ok(());
@@ -261,6 +269,7 @@ pub fn launch_prepared_update(downloaded: &Path) -> Result<()> {
         );
         std::process::Command::new("powershell.exe")
             .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| AppError::Msg(format!("Impossible de lancer l'installeur NSIS : {e}")))?;
         return Ok(());
@@ -275,6 +284,7 @@ pub fn launch_prepared_update(downloaded: &Path) -> Result<()> {
     );
     std::process::Command::new("powershell.exe")
         .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_cmd])
+        .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .map_err(|e| AppError::Msg(format!("Impossible de lancer le helper de mise à jour : {e}")))?;
     Ok(())

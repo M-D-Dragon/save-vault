@@ -954,8 +954,12 @@ fn fs_is_real_dir(p: &Path) -> bool {
 }
 
 pub fn steam_libraries() -> Vec<PathBuf> {
+    steam_libraries_from(&crate::platform::steam_userdata_dirs())
+}
+
+fn steam_libraries_from(userdata_dirs: &[PathBuf]) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    for ud in crate::platform::steam_userdata_dirs() {
+    for ud in userdata_dirs {
         if let Some(steam) = ud.parent().map(Path::to_path_buf) {
             if fs_is_real_dir(&steam) && !out.contains(&steam) {
                 out.push(steam.clone());
@@ -982,7 +986,7 @@ pub fn steam_libraries() -> Vec<PathBuf> {
     out
 }
 
-fn bases_for(base: Base, steam_libs: &[PathBuf]) -> Vec<PathBuf> {
+fn bases_for(base: Base, steam_libs: &[PathBuf], steam_userdata: &[PathBuf]) -> Vec<PathBuf> {
     match base {
         Base::AppData => dirs::config_dir().filter(|p| fs_is_real_dir(p)).into_iter().collect(),
         Base::LocalAppData => dirs::data_local_dir().filter(|p| fs_is_real_dir(p)).into_iter().collect(),
@@ -1009,7 +1013,7 @@ fn bases_for(base: Base, steam_libs: &[PathBuf]) -> Vec<PathBuf> {
         Base::UserProfile => dirs::home_dir().filter(|p| fs_is_real_dir(p)).into_iter().collect(),
         Base::SteamUser(app) => {
             let mut v = Vec::new();
-            for u in crate::platform::steam_userdata_dirs() {
+            for u in steam_userdata {
                 let Ok(rd) = std::fs::read_dir(&u) else { continue };
                 for e in rd.flatten() {
                     let Ok(ft) = e.file_type() else { continue };
@@ -1135,7 +1139,9 @@ fn is_shared_emulator_path(p: &Path) -> bool {
 /// Découvre sur le disque les dossiers de sauvegarde des 679 jeux du catalogue `GAMES`
 /// (hors dossiers partagés d'émulateurs et conteneurs multi-jeux gérés ailleurs).
 pub fn discover_catalog_saves() -> Vec<CatalogMatch> {
-    let libs = steam_libraries();
+    // Résout les dossiers userdata Steam une seule fois pour tout le catalogue.
+    let steam_ud = crate::platform::steam_userdata_dirs();
+    let libs = steam_libraries_from(&steam_ud);
     let mut out = Vec::new();
     for g in GAMES {
         if SHARED_ENTRY_NAMES.contains(&g.name) {
@@ -1149,7 +1155,7 @@ pub fn discover_catalog_saves() -> Vec<CatalogMatch> {
                 Base::SteamUser(id) => id.parse::<u32>().ok(),
                 _ => None,
             };
-            for root in bases_for(*base, &libs) {
+            for root in bases_for(*base, &libs, &steam_ud) {
                 for dir in expand_safe(&root, rel) {
                     if is_shared_emulator_path(&dir) {
                         continue;

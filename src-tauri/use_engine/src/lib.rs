@@ -65,8 +65,11 @@ pub mod platform {
         let mut dirs_out = Vec::new();
         #[cfg(windows)]
         {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW (0x0800_0000) : évite l'ouverture d'une fenêtre de terminal par appel à reg.exe.
             if let Ok(out) = std::process::Command::new("reg")
                 .args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"])
+                .creation_flags(0x0800_0000)
                 .output()
             {
                 let text = String::from_utf8_lossy(&out.stdout);
