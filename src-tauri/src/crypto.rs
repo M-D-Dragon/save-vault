@@ -2538,7 +2538,7 @@ fn read_save_raw(p: &std::path::Path) -> Result<Vec<u8>> {
 fn unlock_file(path: &str, spec: &DecryptSpec) -> Result<UnlockedFile> {
     let p = editor::checked(path)?;
     let raw = read_save_raw(&p)?;
-    let (outer_layers, after_codec) = codec::unwrap(&raw)?;
+    let (outer_layers, after_codec) = codec::unwrap_transport(&raw)?;
     let (cipher_bytes, outer_text) = strip_outer_text(&after_codec, spec.unwrap_outer_text);
     let decrypted = decrypt_payload(&cipher_bytes, spec)?;
     let (post_layers, used_deflate, inner) = unwrap_post_layers(&decrypted)?;
@@ -2556,7 +2556,7 @@ fn unlock_file(path: &str, spec: &DecryptSpec) -> Result<UnlockedFile> {
 pub fn decrypt_preview(path: &str, spec: &DecryptSpec) -> Result<DecryptedPreview> {
     let unlocked = unlock_file(path, spec)?;
     let mut all_layers: Vec<Layer> = unlocked.outer_layers.clone();
-    all_layers.extend(unlocked.post_layers.iter().copied());
+    all_layers.extend(unlocked.post_layers.iter().cloned());
     let doc = editor::document(&all_layers, &unlocked.inner);
     let detected_format = doc.format.clone();
     let hex_preview = format_hex_preview(&unlocked.inner);
@@ -2737,7 +2737,7 @@ fn printable_ratio(data: &[u8]) -> f64 {
 pub fn analyze_file(path: &str) -> Result<EncryptionAnalysis> {
     let p = editor::checked(path)?;
     let raw = read_save_raw(&p)?;
-    let (_, after_codec) = codec::unwrap(&raw)?;
+    let (_, after_codec) = codec::unwrap_transport(&raw)?;
     let (work, outer_kind) = strip_outer_text(&after_codec, true);
 
     let outer_encoding = match outer_kind {
@@ -3092,7 +3092,7 @@ pub fn crack_xor_with_crib(path: &str, crib: &str, header_skip: usize) -> Result
     }
     let p = editor::checked(path)?;
     let raw = read_save_raw(&p)?;
-    let (_, after_codec) = codec::unwrap(&raw)?;
+    let (_, after_codec) = codec::unwrap_transport(&raw)?;
     let (work, _) = strip_outer_text(&after_codec, true);
     if header_skip >= work.len() {
         return msg("Le décalage d'en-tête dépasse la taille du fichier.");
@@ -3213,7 +3213,7 @@ fn score_and_push(
 pub fn auto_decrypt_all(path: &str, custom_key: Option<&str>) -> Result<Vec<AutoCandidate>> {
     let p = editor::checked(path)?;
     let raw = read_save_raw(&p)?;
-    let (_, after_codec) = codec::unwrap(&raw)?;
+    let (_, after_codec) = codec::unwrap_transport(&raw)?;
     let (work, _) = strip_outer_text(&after_codec, true);
     if work.is_empty() {
         return Ok(vec![]);

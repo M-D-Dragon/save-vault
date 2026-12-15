@@ -112,6 +112,7 @@ pub fn write_binary(path: &str, edits: &[BinaryEdit], dest: Option<&str>) -> Res
         return Ok(());
     }
     let mut l = editor::load(path)?;
+    let orig_inner = l.inner.clone();
     for e in edits {
         let bytes = e.kind.encode(e.value)?;
         let off = e.offset as usize;
@@ -124,8 +125,15 @@ pub fn write_binary(path: &str, edits: &[BinaryEdit], dest: Option<&str>) -> Res
     if l.inner.starts_with(b"BND4") && l.inner.len() >= 0x40 {
         let _ = recalc_bnd4_checksums(&mut l.inner);
     }
+    let _ = crate::decoders::fix_binary_checksums(&orig_inner, &mut l.inner);
     let out = codec::wrap(&l.layers, l.inner)?;
-    editor::commit(&l.path, dest, &out)
+    editor::commit(&l.path, dest, &out)?;
+    if dest.is_none() {
+        for (comp_path, comp_bytes) in crate::decoders::companion_files(&l.path, &out) {
+            let _ = editor::commit(&comp_path, None, &comp_bytes);
+        }
+    }
+    Ok(())
 }
 
 #[derive(Serialize)]

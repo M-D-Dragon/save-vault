@@ -1,6 +1,6 @@
 [package]
 name = "save-vault"
-version = "0.1.3"
+version = "0.2.0"
 description = "Save Manager & Editor pour jeux PC"
 edition = "2021"
 
@@ -32,6 +32,34 @@ oozextract = { version = "0.5", default-features = false }
 zstd = "0.13"
 # Éditeur SQLite visuel (.sqlite / .db) avec transactions atomiques
 rusqlite = { version = "0.32", features = ["bundled"] }
+# Décodage et déchiffrement étendus (670+ jeux PC & consoles)
+aes = "0.8"
+blowfish = "0.9"
+camellia = "0.1"
+des = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+cfb-mode = "0.8"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+hmac = "0.12"
+md-5 = "0.10"
+sha1 = "0.10"
+sha2 = "0.10"
+sha3 = "0.10"
+p256 = "0.13"
+num-bigint = "0.4"
+num-integer = "0.1"
+lz4_flex = "0.11"
+lzma-rs = "0.3"
+lzma-rust2 = { version = "0.25", default-features = false, features = ["std"] }
+bzip2 = "0.6"
+lzokay-native = "0.1"
+snap = "1"
+libloading = "0.8"
+flash-lso = "0.7"
+rusty-leveldb = { version = "4", default-features = false }
+
+[dev-dependencies]
+rand_core = { version = "0.6", features = ["getrandom"] }
 
 [profile.release]
 opt-level = 3

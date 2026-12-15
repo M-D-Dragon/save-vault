@@ -489,6 +489,13 @@ pub fn apply_renpy_changes(save: &RenpySave, changes: &[FieldChange]) -> Result<
                 if name == "log" {
                     continue;
                 }
+                if name == "signatures" {
+                    if let Some(sig) = crate::renpy_sign::sign(&log) {
+                        writer.start_file("signatures", opts)?;
+                        writer.write_all(sig.as_bytes())?;
+                    }
+                    continue;
+                }
                 writer.start_file(name, opts)?;
                 writer.write_all(content)?;
             }

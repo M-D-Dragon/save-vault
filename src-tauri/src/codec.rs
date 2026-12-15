@@ -18,6 +18,8 @@ use flate2::{
     Compression,
 };
 use std::io::{Read, Write};
+use std::path::Path;
+use std::sync::Arc;
 
 const MAX_OUT: u64 = 100 * 1024 * 1024; // garde-fou contre les « bombes » de décompression
 const BOM: [u8; 3] = [0xEF, 0xBB, 0xBF];
@@ -39,7 +41,7 @@ impl Default for B64Style {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Layer {
     Gzip,
     /// Zlib ; l'octet est le second octet de l'en-tête (il indique le niveau de compression).
@@ -76,22 +78,31 @@ pub enum Layer {
     Len32BeZlib(u8),
     /// Tampon texte de taille fixe rempli de zéros en fin de fichier (ex. Outer Wilds `.owsave` 128 Ko).
     NullPad(usize),
+    /// Patch console Apollo (PS3 / PS4 / PSP / PSVita).
+    Apollo {
+        id: String,
+        file: String,
+        var: Option<String>,
+        original: Arc<Vec<u8>>,
+    },
+    /// Couche de déchiffrement / conteneur spécifique issue de `decoders/`.
+    Game(Arc<crate::decoders::GameLayer>),
 }
 
 impl Layer {
     /// Nom de la couche. Les détails de présentation (base64, zlib, Palworld) sont ajoutés après « : »
     /// pour que le front puisse les rendre tels quels à `encode_save_code`.
-    pub fn label(self) -> String {
+    pub fn label(&self) -> String {
         match self {
             Layer::Gzip => "gzip".into(),
-            Layer::Zlib(h) if h == 0x9c => "zlib".into(),
+            Layer::Zlib(h) if *h == 0x9c => "zlib".into(),
             Layer::Zlib(h) => format!("zlib:{h:02x}"),
             Layer::Zstd => "zstd".into(),
             Layer::Lz4Frame => "lz4".into(),
             Layer::Deflate => "deflate".into(),
             Layer::Hex { uppercase: true } => "hex:upper".into(),
             Layer::Hex { uppercase: false } => "hex".into(),
-            Layer::Base64(st) if st == B64Style::default() => "base64".into(),
+            Layer::Base64(st) if *st == B64Style::default() => "base64".into(),
             Layer::Base64(st) => {
                 let mut f = Vec::new();
                 if st.url_safe {
@@ -126,11 +137,13 @@ impl Layer {
             Layer::Utf8Bom => "utf8bom".into(),
             Layer::PalSav(k) => format!("palworld:{k:02x}"),
             Layer::PalOodle => "palworld_oodle".into(),
-            Layer::Len32Zlib(h) if h == 0x9c => "len32_zlib".into(),
+            Layer::Len32Zlib(h) if *h == 0x9c => "len32_zlib".into(),
             Layer::Len32Zlib(h) => format!("len32_zlib:{h:02x}"),
-            Layer::Len32BeZlib(h) if h == 0x9c => "len32_be_zlib".into(),
+            Layer::Len32BeZlib(h) if *h == 0x9c => "len32_be_zlib".into(),
             Layer::Len32BeZlib(h) => format!("len32_be_zlib:{h:02x}"),
             Layer::NullPad(n) => format!("nullpad:{n}"),
+            Layer::Apollo { id, .. } => format!("apollo:{id}"),
+            Layer::Game(g) => g.label(),
         }
     }
 
@@ -455,10 +468,56 @@ fn unwrap_palworld_oodle(cur: &[u8]) -> Option<Vec<u8>> {
 }
 
 pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
+    unwrap_impl(raw, None, None, None, true)
+}
+
+pub fn unwrap_with_opts(
+    raw: &[u8],
+    path: Option<&Path>,
+    password: Option<&str>,
+    zip_entry: Option<&str>,
+) -> Result<(Vec<Layer>, Vec<u8>)> {
+    unwrap_impl(raw, path, password, zip_entry, true)
+}
+
+/// Déballe uniquement les couches de transport (BOM, UTF-16, compression, base64, hex) sans
+/// appliquer les déchiffreurs de jeux ni le craqueur XOR 1 octet (pour l'analyseur crypto).
+pub fn unwrap_transport(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
+    unwrap_impl(raw, None, None, None, false)
+}
+
+fn unwrap_impl(
+    raw: &[u8],
+    path: Option<&Path>,
+    password: Option<&str>,
+    zip_entry: Option<&str>,
+    use_game_decoders: bool,
+) -> Result<(Vec<Layer>, Vec<u8>)> {
     let mut layers = Vec::new();
     let mut cur = raw.to_vec();
+    let mut virtual_entry: Option<String> = None;
 
-    for _ in 0..6 {
+    for _ in 0..10 {
+        // Patch console Apollo (PS3/PS4/PSP/Vita) : exécuté une seule fois sur le chemin ou le nom d'entrée.
+        if use_game_decoders && !layers.iter().any(|l| matches!(l, Layer::Apollo { .. })) {
+            let apollo_name = virtual_entry
+                .as_deref()
+                .map(|e| e.to_string())
+                .or_else(|| path.map(|p| p.to_string_lossy().to_string()));
+            if let Some(ref ap_path) = apollo_name {
+                if let Some(o) = crate::apollo::console::open(ap_path, &cur) {
+                    layers.push(Layer::Apollo {
+                        id: o.id,
+                        file: ap_path.clone(),
+                        var: o.var,
+                        original: Arc::new(cur),
+                    });
+                    cur = o.plain;
+                    continue;
+                }
+            }
+        }
+
         // BOM UTF-8 et UTF-16 (avec BOM, ou sans BOM pour le LE très reconnaissable)
         if cur.starts_with(&BOM) {
             layers.push(Layer::Utf8Bom);
@@ -501,7 +560,8 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
                     cur = out;
                     continue;
                 }
-                Err(_) => break,
+                Err(_) if !use_game_decoders => break,
+                Err(_) => {}
             }
         }
         if cur.starts_with(&[0x28, 0xB5, 0x2F, 0xFD]) {
@@ -582,8 +642,14 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
         }
         if let Some(text) = text_of(&cur) {
             let t = text.trim();
-            if t.starts_with('{') || t.starts_with('[') || t.starts_with('<') {
-                break; // déjà du JSON / XML lisible
+            if (t.starts_with('{') || t.starts_with('[')) && serde_json::from_str::<serde_json::Value>(t).is_ok() {
+                // JSON déjà valide : on ne laisse passer que si un wrapper imbriqué (CrossCode, NestedJson) doit encore être ouvert.
+                let needs_deep = t.len() <= (8 << 20) && (t.contains("AUTO_ENCRYPT") || t.contains("\\\"{"));
+                if !needs_deep {
+                    break;
+                }
+            } else if t.starts_with('<') && crate::xml::is_xml(t.as_bytes()) {
+                break;
             }
 
             if t.contains('%') {
@@ -664,6 +730,35 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
                 continue;
             }
         }
+        if !use_game_decoders {
+            break;
+        }
+        // Préserver les archives natives Elden Ring / Sekiro (BND4 non chiffrées), Remedy Northlight et GVAS Jedi pour les éditeurs dédiés.
+        let keep_bnd4 = crate::bnd4::is_bnd4(&cur) && crate::bnd4::parse_bnd4(&cur).is_some();
+        let keep_northlight = crate::northlight::is_northlight(&cur);
+        let keep_jedi_gvas = cur.starts_with(b"GVAS")
+            && crate::decoders::containers_extra::jedi::open(&cur).is_some();
+        if keep_bnd4 || keep_northlight || keep_jedi_gvas {
+            break;
+        }
+        let mut ctx = crate::decoders::PeelContext::new(path, password, zip_entry);
+        ctx.skip_renpy_zip = true;
+        if let Some((gl, next)) = crate::decoders::peel_one(&cur, &mut ctx) {
+            match &gl {
+                crate::decoders::GameLayer::ZipEntry { name, .. }
+                | crate::decoders::GameLayer::PsSave { name, .. }
+                | crate::decoders::GameLayer::FileBundle { name, .. } => {
+                    virtual_entry = Some(name.clone());
+                }
+                crate::decoders::GameLayer::Ps2Card { file, .. } => {
+                    virtual_entry = Some(file.name.clone());
+                }
+                _ => {}
+            }
+            layers.push(Layer::Game(Arc::new(gl)));
+            cur = next;
+            continue;
+        }
         break;
     }
     Ok((layers, cur))
@@ -672,13 +767,13 @@ pub fn unwrap(raw: &[u8]) -> Result<(Vec<Layer>, Vec<u8>)> {
 pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
     let mut cur = inner;
     for layer in layers.iter().rev() {
-        cur = match *layer {
+        cur = match layer {
             Layer::Gzip => {
                 let mut enc = GzEncoder::new(Vec::new(), Compression::default());
                 enc.write_all(&cur)?;
                 enc.finish()?
             }
-            Layer::Zlib(h) => zlib_bytes(&cur, zlib_compression(h))?,
+            Layer::Zlib(h) => zlib_bytes(&cur, zlib_compression(*h))?,
             Layer::Zstd => zstd::stream::encode_all(&cur[..], 3)?,
             Layer::Lz4Frame => crate::crypto::lz4_frame_wrap_uncompressed(&cur),
             Layer::Deflate => {
@@ -686,11 +781,11 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
                 enc.write_all(&cur)?;
                 enc.finish()?
             }
-            Layer::Base64(st) => b64_encode(&cur, st),
+            Layer::Base64(st) => b64_encode(&cur, *st),
             Layer::Hex { uppercase } => {
                 let mut s = String::with_capacity(cur.len() * 2);
                 for b in &cur {
-                    if uppercase {
+                    if *uppercase {
                         s.push_str(&format!("{b:02X}"));
                     } else {
                         s.push_str(&format!("{b:02x}"));
@@ -701,7 +796,7 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             Layer::FalloutShelter => crate::crypto::encrypt_fallout_shelter(&cur)?,
             Layer::HollowKnight => crate::crypto::wrap_hollow_knight(&cur)?,
             Layer::HollowKnightAes => crate::crypto::encrypt_hollow_knight_aes(&cur)?,
-            Layer::KoeiAot2(seed) => crate::crypto::wrap_koei_aot2(seed, &cur),
+            Layer::KoeiAot2(seed) => crate::crypto::wrap_koei_aot2(*seed, &cur),
             Layer::GuiguCache => crate::crypto::wrap_guigu_cache(&cur),
             Layer::UnityBinary => [b"Binary".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
             Layer::UnityPipes => [b"||".as_slice(), &b64_encode(&cur, B64Style::default())].concat(),
@@ -712,7 +807,7 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             Layer::UrlEncoded => url_encode_bytes(&cur),
             Layer::Utf16Le { bom } => {
                 let s = String::from_utf8(cur).map_err(|_| AppError::Msg("Contenu UTF-16 invalide.".into()))?;
-                let mut res = if bom { vec![0xFF, 0xFE] } else { Vec::new() };
+                let mut res = if *bom { vec![0xFF, 0xFE] } else { Vec::new() };
                 for unit in s.encode_utf16() {
                     res.extend_from_slice(&unit.to_le_bytes());
                 }
@@ -728,8 +823,8 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             }
             Layer::Utf8Bom => [BOM.as_slice(), &cur].concat(),
             Layer::PalSav(_) | Layer::PalOodle => {
-                let kind = match *layer {
-                    Layer::PalSav(k) => k,
+                let kind = match layer {
+                    Layer::PalSav(k) => *k,
                     _ => 0x31,
                 };
                 let uncompressed_len = cur.len() as u32;
@@ -746,7 +841,7 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             }
             Layer::Len32Zlib(h) => {
                 let ulen = u32::try_from(cur.len()).map_err(|_| AppError::Msg("Données trop volumineuses.".into()))?;
-                let comp = zlib_bytes(&cur, zlib_compression(h))?;
+                let comp = zlib_bytes(&cur, zlib_compression(*h))?;
                 let mut out = Vec::with_capacity(4 + comp.len());
                 out.extend_from_slice(&ulen.to_le_bytes());
                 out.extend_from_slice(&comp);
@@ -754,18 +849,22 @@ pub fn wrap(layers: &[Layer], inner: Vec<u8>) -> Result<Vec<u8>> {
             }
             Layer::Len32BeZlib(h) => {
                 let ulen = u32::try_from(cur.len()).map_err(|_| AppError::Msg("Données trop volumineuses.".into()))?;
-                let comp = zlib_bytes(&cur, zlib_compression(h))?;
+                let comp = zlib_bytes(&cur, zlib_compression(*h))?;
                 let mut out = Vec::with_capacity(4 + comp.len());
                 out.extend_from_slice(&ulen.to_be_bytes());
                 out.extend_from_slice(&comp);
                 out
             }
             Layer::NullPad(target_len) => {
-                if cur.len() < target_len {
-                    cur.resize(target_len, 0);
+                if cur.len() < *target_len {
+                    cur.resize(*target_len, 0);
                 }
                 cur
             }
+            Layer::Apollo { id, file, var, original } => {
+                crate::apollo::console::close(id, file, var, original, &cur).map_err(AppError::Msg)?
+            }
+            Layer::Game(g) => crate::decoders::wrap_one(g, cur).map_err(AppError::Msg)?,
         };
     }
     Ok(cur)
@@ -890,7 +989,7 @@ mod tests {
             Layer::PalOodle,
         ];
         for l in all {
-            assert_eq!(Layer::parse_label(&l.label()), Some(l), "{}", l.label());
+            assert_eq!(Layer::parse_label(&l.label()), Some(l.clone()), "{}", l.label());
         }
     }
 

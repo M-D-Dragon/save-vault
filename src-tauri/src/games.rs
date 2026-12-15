@@ -25,7 +25,9 @@ const KNOWN_DB: &str = include_str!("../known_games.json");
 /// Extensions qui prouvent, à elles seule, une sauvegarde de jeu.
 const SAVE_EXT: &[&str] = &[
     "sav", "save", "sl2", "ess", "fos", "rsav", "sr", "savegame", "zsav", "rpgsave", "rmmzsave", "es3", "st", "set",
-    "eu4", "ck3", "hoi4", "v3", "lsv", "whs", "plr", "wld",
+    "eu4", "ck3", "hoi4", "v3", "lsv", "whs", "plr", "wld", "fch", "mcworld", "zks", "civ5save", "civ6save", "civ7save",
+    "dloop", "sv4", "sv6", "dci", "vms", "vmu", "psv", "psu", "cbs", "xps", "max", "dsv", "pcsave", "cres", "ccrs",
+    "sr3s_pc", "sr4s_pc", "zwei", "fsav", "deadspace2saved", "ff7", "dr2s", "dsf",
 ];
 /// Extensions plus ambiguës : acceptées seulement dans les dossiers 100 % jeux (Saved Games, LocalLow).
 const WEAK_EXT: &[&str] = &["dat", "profile", "cache"];
@@ -37,6 +39,10 @@ pub const EDITABLE_EXT: &[&str] = &[
     "sqlite", "db", "txt", "res", "reg", "slot", "savegame", "profile",
     "data", "state", "userdata", "gamesave", "sl2", "sl3", "co2", "st", "set", "cache", "empire_save",
     "chunk", "owsave", "b", "s",
+    "fch", "mcworld", "hg", "zks", "civ5save", "civ6save", "civ7save", "dloop", "sv4", "sv6", "dci", "vms", "vmu",
+    "mcd", "mcr", "psv", "psu", "cbs", "xps", "max", "dsv", "srm", "sro", "bup", "cms", "pcsave", "cres", "ccrs",
+    "sr3s_pc", "sr4s_pc", "zwei", "jkr", "fsav", "player", "split", "dsav", "pcc", "me1", "xcomsave", "bic", "mca",
+    "mcc", "alf", "dr2s", "dsf", "deadspace2saved", "ff7", "lsf", "sii", "sro",
 ];
 /// Fichiers qui ne sont jamais une sauvegarde (médias, logs, documents, code…).
 pub const NOT_SAVE_EXT: &[&str] = &[
@@ -149,6 +155,52 @@ fn short_hash(s: &str) -> String {
 
 pub fn find_steam_dir_pub() -> Option<PathBuf> {
     find_steam_dir()
+}
+
+/// Dossiers racines des bibliothèques Steam installées localement (pour Oodle, etc.).
+pub fn steam_libraries() -> Vec<PathBuf> {
+    let Some(steam_dir) = find_steam_dir() else {
+        return Vec::new();
+    };
+    let mut libs = vec![steam_dir.clone()];
+    if let Ok(vdf) = fs::read_to_string(steam_dir.join("steamapps").join("libraryfolders.vdf")) {
+        for line in vdf.lines() {
+            if let Some(rest) = line.trim().strip_prefix("\"path\"") {
+                if let Some(val) = rest.trim().strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
+                    let lib = PathBuf::from(val.replace("\\\\", "\\"));
+                    if lib.is_dir() && !libs.contains(&lib) {
+                        libs.push(lib);
+                    }
+                }
+            }
+        }
+    }
+    libs
+}
+
+/// Dossiers `Steam/userdata` locaux pour retrouver les IDs de compte Steam.
+pub fn steam_userdata_dirs() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Some(s) = find_steam_dir() {
+        let u = s.join("userdata");
+        if u.is_dir() {
+            out.push(u);
+        }
+    }
+    #[cfg(not(windows))]
+    if let Some(home) = dirs::home_dir() {
+        for rel in [
+            ".local/share/Steam/userdata",
+            ".steam/steam/userdata",
+            "Library/Application Support/Steam/userdata",
+        ] {
+            let p = home.join(rel);
+            if p.is_dir() && !out.contains(&p) {
+                out.push(p);
+            }
+        }
+    }
+    out
 }
 
 /// Retourne une map `steam_app_id -> Nom du jeu` depuis les manifestes `appmanifest_*.acf` locaux.

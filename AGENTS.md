@@ -43,8 +43,13 @@ Prérequis : Node 18+, Rust stable récent. Sous Linux, les bibliothèques syst�
 | `src-tauri/src/games.rs` | Détection des jeux : base connue, dossiers perso, heuristique (section 5) |
 | `src-tauri/known_games.json` | Base des jeux connus (chemins avec jetons `{Documents}`, `{AppData}`…) |
 | `src-tauri/src/backup.rs` | Backup zip, restauration, import, **suppression d'une sauvegarde**, fiche `game.json`, jeux « supprimés » |
-| `src-tauri/src/codec.rs` | Couches gzip / zlib / base64 / LZString, retirées et remises à l'identique |
+| `src-tauri/src/codec.rs` | Couches gzip / zlib / base64 / LZString / `GameLayer` / Apollo, retirées et remises à l'identique |
 | `src-tauri/src/crypto.rs` | Déchiffrement & cryptanalyse (AES-128/192/256 ECB/CBC/CTR/CFB, Unity ES3 PBKDF2, Unreal AES/Header, XOR, RC4) |
+| `src-tauri/src/decoders/` | Suite complète de 173+ couches jeux, conteneurs, cartes consoles, `sumfind`, correctifs binaire (`fix_binary_checksums`) et fichiers compagnons (`companions`) |
+| `src-tauri/src/apollo/` | Base embarquée de 2 400 patchs consoles PlayStation / PSP / PSV / PS4 (`patches.xz`) et moteur de re-signature |
+| `src-tauri/src/oodle.rs` | Décompression / compression Oodle via DLL système ou `oozextract` en repli |
+| `src-tauri/src/par.rs` | Parallélisation multi-cœur pour décompression/traitement de gros conteneurs |
+| `src-tauri/src/renpy_sign.rs` | Re-signature ECDSA P-256 pour sauvegardes Ren'Py signées |
 | `src-tauri/src/editor.rs` | Lecture/écriture JSON, INI, binaire, GVAS, NRBF, SOL ; comparaison avec un backup ; décodage/encodage de codes |
 | `src-tauri/src/bethesda.rs` | Analyseur et éditeur sur place Fallout 1/2/3/NV/4 & Skyrim (`FO4_SAVEGAME`, `FO3SAVEGAME`, `TESV_SAVEGAME`, `SAVE.DAT`) |
 | `src-tauri/src/bnd4.rs` | Analyseur et éditeur FromSoftware `BND4` (*Elden Ring*, *Dark Souls*, *Sekiro*, recalcul MD5 automatique) |
@@ -220,7 +225,7 @@ Flux voulu (ne pas le raccourcir) :
 
 ## 8. Éditeur
 
-- Formats : JSON, INI, XML, GVAS (Unreal Engine, dont Palworld et blobs zlib imbriqués), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), Ren'Py (Pickle / ZIP), Capcom RE Engine (`DSSS` Blowfish-LE + MurmurHash3_32), Remedy Northlight (`.chunk` CRC32), CD Projekt REDengine (*The Witcher 3* `SNFHFZLC`/`NXZS`), *GTA San Andreas Definitive Edition* (`GTASAsf*.sav`), Windows Registry / Unity PlayerPrefs (`.reg`), binaire ; couches gzip / zlib / `Lz4Frame` / `Len32Zlib` / `Len32BeZlib` / `Hex` / `NullPad` / base64 / LZString / préfixe UnityBinary / encodages UTF-16 (LE et BE avec BOM) retirées puis **remises à l'identique** à l'écriture.
+- Formats : JSON, INI, XML, GVAS (Unreal Engine, dont Palworld et blobs zlib imbriqués), NRBF (.NET BinaryFormatter / Unity), SOL (Flash SharedObject), Ren'Py (Pickle / ZIP + re-signature ECDSA P-256), Capcom RE Engine (`DSSS` Blowfish-LE + Autostrong/Mandarin/Lime/Citrus + arbre typé `ree` + MurmurHash3_32), Remedy Northlight (`.chunk` CRC32), CD Projekt REDengine (*The Witcher 2* `DZIP`/LZF, *The Witcher 3* `SNFHFZLC`/`NXZS`, *Cyberpunk 2077* `CSAV`/`CZLF`), *GTA San Andreas Definitive Edition* (`GTASAsf*.sav`), Windows Registry / Unity PlayerPrefs (`.reg`), binaire (avec 32+ correctifs automatiques de sommes de contrôle dans `decoders/companions.rs` et détection générique `sumfind`) ; couches gzip / zlib / zstd / LZ4 / LZMA / XZ / BZip2 / Snappy / LZO1X / LZF / Oodle / `Len32Zlib` / `Len32BeZlib` / `Hex` / `NullPad` / base64 / LZString / `GameLayer` (173 variantes couvrant 570+ titres PC et consoles, cartes mémoire PS1/PS2/Saturn/Dreamcast/DSV et base Apollo de 2 400 patchs) / encodages UTF-16 retirées puis **remises à l'identique** à l'écriture, avec mise à jour des fichiers compagnons.
 - **Déchiffrement automatique à l'ouverture (sans configuration)** : si un fichier se résout initialement en `Parsed::Binary`, `editor::read_save_file` lance `crypto::try_auto_decrypt_document` (scan d'en-têtes jusqu'à 256 Ko, Deflate après en-tête, `RotateBits`, `ByteSwap`, `BitNot`, `ByteShift`, `RollingXor`, solveur statistique Kasiski/IoC pour XOR multi-octets sur JSON/XML/INI sans crib, dérivation automatique de clés depuis le chemin + clés communautaires ES3/Unreal) et charge directement le document structuré dans l'éditeur avec conservation du `DecryptSpec` pour ré-encodage au sauvegarde.
 - **Auto-inspection binaire (`binary::auto_inspect`)** : pour les formats propriétaires sans schéma, `BinaryScanner` extrait automatiquement les chaînes ASCII/UTF-16LE, les balises de sections 4CC et des valeurs numériques candidates modifiables directement.
 - **Support Windows Registry & Unity PlayerPrefs (`.reg` / `.sav`)** :

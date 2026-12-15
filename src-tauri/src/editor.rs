@@ -28,7 +28,7 @@ pub struct EditableFile {
     pub modified: Option<u64>,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Field {
     /// JSON : clés/indices ; INI : [section, clé].
@@ -192,7 +192,33 @@ pub fn load(path: &str) -> Result<Loaded> {
         }
         Err(e) => return Err(e.into()),
     };
-    let (layers, inner) = codec::unwrap(&raw)?;
+    let (layers, inner) = codec::unwrap_with_opts(&raw, Some(&p), None, None)?;
+    Ok(Loaded { path: p, layers, inner })
+}
+
+#[allow(dead_code)]
+pub fn load_with_opts(path: &str, password: Option<&str>, zip_entry: Option<&str>) -> Result<Loaded> {
+    let p = checked(path)?;
+    let meta = fs::metadata(&p)?;
+    if meta.len() > MAX_BYTES {
+        return msg(format!("Fichier trop volumineux ({} Mo, max 128 Mo).", meta.len() / (1024 * 1024)));
+    }
+    let raw = match fs::read(&p) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && crate::wgs::is_wgs_path(&p) => {
+            return msg(
+                "Ce fichier Xbox PC / Microsoft Store est protégé ou verrouillé par Windows (EFS / GamingServices). Fermez le jeu ou vérifiez vos droits d'accès.",
+            );
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            return crate::error::coded(
+                "PERMISSION_DENIED",
+                "Accès refusé au fichier de sauvegarde (fermez le jeu ou vérifiez EFS/antivirus).",
+            );
+        }
+        Err(e) => return Err(e.into()),
+    };
+    let (layers, inner) = codec::unwrap_with_opts(&raw, Some(&p), password, zip_entry)?;
     Ok(Loaded { path: p, layers, inner })
 }
 
@@ -328,7 +354,16 @@ pub fn list_editable_files(save_path: &str) -> Result<Vec<EditableFile>> {
             && fname.starts_with("SRDR")
             && fname.len() > 4
             && fname[4..].chars().all(|c| c.is_ascii_digit());
-        let known = EDITABLE_EXT.contains(&ext.as_str()) || is_wgs_blob || is_rdr2_save;
+        let is_png_save = ext == "png"
+            && md.len() <= (16 * 1024 * 1024)
+            && fs::read(e.path())
+                .map(|b| {
+                    crate::decoders::square_sega_atlus::ff16::looks(&b)
+                        || crate::decoders::square_sega_atlus::khpng::looks(&b)
+                        || crate::decoders::common::png_find(&b, &[*b"gbAs"]).is_some()
+                })
+                .unwrap_or(false);
+        let known = EDITABLE_EXT.contains(&ext.as_str()) || is_wgs_blob || is_rdr2_save || is_png_save;
         let extensionless_binary = ext.is_empty()
             && !fname.starts_with('.')
             && !fname.eq_ignore_ascii_case("thumbs.db")
@@ -396,6 +431,13 @@ pub enum Parsed {
     Aot2(crate::koei_aot2::Aot2Doc),
     Esf(crate::esf::EsfDoc),
     ReEngine(crate::reengine::ReEngineDoc),
+    Ree {
+        start: usize,
+        base: usize,
+        hidden: bool,
+        fields: Vec<Field>,
+        truncated: bool,
+    },
     Northlight(crate::northlight::NorthlightDoc),
     GtaSaDe(crate::gtasa_de::GtaSaDeDoc),
     Sqlite,
@@ -429,6 +471,34 @@ pub fn parse(inner: &[u8]) -> Parsed {
     if crate::esf::is_esf(inner) {
         if let Some(doc) = crate::esf::parse_esf(inner) {
             return Parsed::Esf(doc);
+        }
+    }
+    // Capcom RE Engine déchiffré en clair (DSSS Autostrong / plain DSSS sans somme finale)
+    if crate::decoders::re_engine::autostrong::is_plain(inner) {
+        if let Ok((fields, truncated)) = crate::decoders::re_engine::ree::parse_ree_fields(inner, 0x20, 0, false) {
+            return Parsed::Ree {
+                start: 0x20,
+                base: 0,
+                hidden: false,
+                fields,
+                truncated,
+            };
+        }
+    }
+    if crate::decoders::re_engine::ree::is_plain_dsss(inner) {
+        if let Ok((fields, truncated)) = crate::decoders::re_engine::ree::parse_ree_fields(
+            inner,
+            crate::decoders::re_engine::ree::PLAIN_DSSS_HEADER,
+            0,
+            false,
+        ) {
+            return Parsed::Ree {
+                start: crate::decoders::re_engine::ree::PLAIN_DSSS_HEADER,
+                base: 0,
+                hidden: false,
+                fields,
+                truncated,
+            };
         }
     }
     // Capcom RE Engine (DSSS — Resident Evil 2/3/7/Village)
@@ -538,6 +608,26 @@ pub fn parse(inner: &[u8]) -> Parsed {
     if crate::msgpack::is_msgpack(inner) {
         if let Some(v) = crate::msgpack::parse_msgpack(inner) {
             return Parsed::MsgPack(v);
+        }
+    }
+    if crate::decoders::re_engine::ree::looks(inner) {
+        if let Ok((fields, truncated)) = crate::decoders::re_engine::ree::parse_ree_fields(inner, 0, 8, true) {
+            return Parsed::Ree {
+                start: 0,
+                base: 8,
+                hidden: true,
+                fields,
+                truncated,
+            };
+        }
+        if let Ok((fields, truncated)) = crate::decoders::re_engine::ree::parse_ree_fields(inner, 0, 0, true) {
+            return Parsed::Ree {
+                start: 0,
+                base: 0,
+                hidden: true,
+                fields,
+                truncated,
+            };
         }
     }
     Parsed::Binary
@@ -849,6 +939,14 @@ fn fields_of(parsed: &Parsed) -> (Vec<Field>, bool) {
                 truncated = true;
             }
         }
+        Parsed::Ree {
+            fields: ree_fields,
+            truncated: ree_trunc,
+            ..
+        } => {
+            fields = ree_fields.clone();
+            truncated = *ree_trunc;
+        }
         Parsed::Northlight(doc) => {
             fields = crate::northlight::northlight_to_fields(doc);
             if fields.len() > MAX_FIELDS {
@@ -886,7 +984,7 @@ fn format_name(parsed: &Parsed) -> &'static str {
         Parsed::RedEngine(_) => "redengine",
         Parsed::Aot2(_) => "aot2",
         Parsed::Esf(_) => "esf",
-        Parsed::ReEngine(_) => "reengine",
+        Parsed::ReEngine(_) | Parsed::Ree { .. } => "reengine",
         Parsed::Northlight(_) => "northlight",
         Parsed::GtaSaDe(_) => "gtasa_de",
         Parsed::Sqlite => "sqlite",
@@ -899,6 +997,7 @@ fn is_partial(parsed: &Parsed) -> bool {
         Parsed::Gvas(_, meta) => meta.partial,
         Parsed::Nrbf(doc) => doc.partial,
         Parsed::ReEngine(doc) => doc.partial,
+        Parsed::Ree { truncated, .. } => *truncated,
         _ => false,
     }
 }
@@ -1217,6 +1316,12 @@ pub(crate) fn apply_changes(inner: &[u8], changes: &[FieldChange]) -> Result<Vec
         Parsed::Aot2(mut doc) => crate::koei_aot2::apply_changes(&mut doc, changes)?,
         Parsed::Esf(mut doc) => crate::esf::apply_changes(&mut doc, changes)?,
         Parsed::ReEngine(mut doc) => crate::reengine::apply_changes(&mut doc, changes)?,
+        Parsed::Ree {
+            start,
+            base,
+            hidden,
+            ..
+        } => crate::decoders::re_engine::ree::apply_ree_changes(inner, start, base, hidden, changes)?,
         Parsed::Northlight(mut doc) => crate::northlight::apply_changes(&mut doc, changes)?,
         Parsed::GtaSaDe(mut doc) => crate::gtasa_de::apply_changes(&mut doc, changes)?,
         Parsed::Sqlite => {
@@ -1233,9 +1338,16 @@ pub fn write_save_file(path: &str, changes: &[FieldChange], dest: Option<&str>) 
         return Ok(());
     }
     let l = load(path)?;
-    let new_inner = apply_changes(&l.inner, changes)?;
+    let mut new_inner = apply_changes(&l.inner, changes)?;
+    let _ = crate::decoders::fix_binary_checksums(&l.inner, &mut new_inner);
     let out = codec::wrap(&l.layers, new_inner)?;
-    commit(&l.path, dest, &out)
+    commit(&l.path, dest, &out)?;
+    if dest.is_none() {
+        for (comp_path, comp_bytes) in crate::decoders::companion_files(&l.path, &out) {
+            let _ = commit(&comp_path, None, &comp_bytes);
+        }
+    }
+    Ok(())
 }
 
 /// Applique des modifications à un code collé et renvoie le code ré-encodé avec les mêmes couches.
@@ -1281,7 +1393,13 @@ pub fn write_raw_save_file(path: &str, content: &str, dest: Option<&str>) -> Res
             .map_err(|e| AppError::Msg(format!("JSON invalide : {e}")))?;
     }
     let out = codec::wrap(&l.layers, content.as_bytes().to_vec())?;
-    commit(&l.path, dest, &out)
+    commit(&l.path, dest, &out)?;
+    if dest.is_none() {
+        for (comp_path, comp_bytes) in crate::decoders::companion_files(&l.path, &out) {
+            let _ = commit(&comp_path, None, &comp_bytes);
+        }
+    }
+    Ok(())
 }
 
 fn url_decode(s: &str) -> String {
@@ -1386,7 +1504,7 @@ pub fn compare_with_backup(
         .to_string_lossy()
         .replace('\\', "/");
     let old_raw = backup::read_entry(root, game_id, backup_id, &rel)?;
-    let (_, old_inner) = codec::unwrap(&old_raw)?;
+    let (_, old_inner) = codec::unwrap_with_opts(&old_raw, Some(Path::new(file_path)), None, None)?;
     let cur = load(file_path)?;
     let (old_fields, _) = fields_of(&parse(&old_inner));
     let (new_fields, _) = fields_of(&parse(&cur.inner));
